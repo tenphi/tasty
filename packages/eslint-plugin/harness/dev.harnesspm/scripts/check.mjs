@@ -30,7 +30,7 @@ import { createConfigResolver, isOn } from './project-config.mjs';
 
 const USAGE = `Usage: npx -y @harnesspm/cli run tasty-lint:check <files or folders>... [--strict] [--json]
 
-Lints the files with the Tasty rules of @tenphi/eslint-plugin-tasty only, as
+Lints the files with the Tasty rules of @tastyle/eslint-plugin only, as
 the project's own lint runs them: each file gets the tasty/* rules, their
 options and settings.tasty (such as typeAwareJSX) from the nearest
 .oxlintrc.json, .oxlintrc.jsonc or oxlint.config.* (.ts, .mts, .js, .mjs,
@@ -48,10 +48,10 @@ ESLint's.
 A path is read from the current folder, else from the project root. Each
 problem prints as file:line:col  tasty/<rule>  <severity>  message, with the
 file relative to the project root. The page of each rule reported follows. A
-file named here that imports nothing from @tenphi/tasty or the importSources of
-tasty.config.* gets a note, as the rules may have found no styles in it. Exit
-code: 0 without errors (warnings allowed), 1 with errors, 2 when nothing could
-be linted.
+file named here that imports nothing from the @tastyle packages or the
+importSources of tasty.config.* gets a note, as the rules may have found no
+styles in it. Exit code: 0 without errors (warnings allowed), 1 with errors, 2
+when nothing could be linted.
 
 --strict  also run the strict preset's rules that the config does not set
 --json    print the problems as JSON`;
@@ -253,7 +253,7 @@ for (const file of new Set(namedFiles)) {
     file: show(file),
     message: found
       ? `${show(file)} imports ${found.name} from ${found.source}, which is not in the importSources of tasty.config.*, so the rules did not check its ${found.name}() calls. If that module wraps or re-exports Tasty, list it in importSources, or extend the tasty.config.* its package ships.`
-      : `${show(file)} imports nothing from @tenphi/tasty or the importSources of tasty.config.*, so the rules may have found no styles in it. If its styles come through a package that wraps or re-exports Tasty, list that package in importSources, or extend the tasty.config.* the package ships.`,
+      : `${show(file)} imports nothing from the @tastyle packages or the importSources of tasty.config.*, so the rules may have found no styles in it. If its styles come through a package that wraps or re-exports Tasty, list that package in importSources, or extend the tasty.config.* the package ships.`,
   });
 }
 
@@ -307,7 +307,7 @@ if (options.json) {
   }
   for (const [config, files] of unused) {
     out.push(
-      `Found ${config}, but it does not name @tenphi/eslint-plugin-tasty or a package in the importSources of tasty.config.*, so ${files.length === 1 ? files[0] : `${files.length} files`} got the ${preset} rules, not its own. If it loads the plugin through a package that re-exports it, list that package in importSources.`,
+      `Found ${config}, but it does not name @tastyle/eslint-plugin or a package in the importSources of tasty.config.*, so ${files.length === 1 ? files[0] : `${files.length} files`} got the ${preset} rules, not its own. If it loads the plugin through a package that re-exports it, list that package in importSources.`,
     );
   }
   for (const n of noTastyImport) out.push(n.message);

@@ -1,7 +1,7 @@
 // Drag the slider or use the arrow keys. Watch the face tilt.
 // Double the multiplier for $tilt and inspect the HTML output.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useSlider } from '@uniaria/react/slider';
 
 const Face = tasty({
@@ -11,14 +11,14 @@ const Face = tasty({
     width: 'clamp(12x, 32vw, 18x)',
     aspectRatio: '1',
     radius: 'round',
-    fill: { '': '#accent-surface', lively: '#danger-accent-surface' },
+    fill: { _: '#accent-surface', lively: '#danger-accent-surface' },
     color: '#accent-surface-text',
     display: 'grid',
     placeContent: 'center',
     preset: 'title',
     Smile: {
       textAlign: 'center',
-      transform: { '': 'rotate(180deg)', lively: 'none' },
+      transform: { _: 'rotate(180deg)', lively: 'none' },
     },
   },
   elements: { Smile: 'div' },
@@ -55,7 +55,7 @@ const Dial = tasty({
       '$border-width': '2px',
       border: '#text',
       fill: '#surface',
-      outline: { '': 'none', '@own(focus-visible)': '1ow #accent-text / 0.5x' },
+      outline: { _: 'none', '@own(focus-visible)': '1ow #accent-text / 0.5x' },
     },
   },
   elements: { Rail: 'div' },

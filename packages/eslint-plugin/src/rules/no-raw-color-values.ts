@@ -5,7 +5,7 @@ import { stringStyleValueListeners } from '../style-values.js';
 import { getStringValue, isRawHexColor } from '../utils.js';
 import { scanValueWords } from '../value-words.js';
 import { COLOR_BEARING_PROPERTIES } from '../constants.js';
-import { getNamedColorHex } from '../tasty-source.js';
+import { isNamedColor } from '../tasty-source.js';
 
 type MessageIds =
   'rawHexColor' | 'rawColorFunction' | 'rawNamedColor' | 'rawAttributeColor';
@@ -77,7 +77,6 @@ const COLOR_FUNCTIONS = new Set([
   'okhst',
   'color',
   'device-cmyk',
-  'light-dark',
 ]);
 
 export default createRule<[], MessageIds>({
@@ -135,7 +134,7 @@ export default createRule<[], MessageIds>({
       }
       return propertyKey &&
         COLOR_BEARING_PROPERTIES.has(propertyKey) &&
-        getNamedColorHex().has(word.value.toLowerCase())
+        isNamedColor(word.value.toLowerCase())
         ? 'named'
         : null;
     }

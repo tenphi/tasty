@@ -1,0 +1,85 @@
+{
+  "name": "@tastyle/astro",
+  "version": "3.27.1",
+  "description": "The Astro integration of Tasty: server rendering, hydration and extraction to CSS files",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/astro.d.ts",
+      "import": "./dist/astro.js",
+      "default": "./dist/astro.js"
+    },
+    "./client": {
+      "types": "./dist/astro-client.d.ts",
+      "import": "./dist/astro-client.js",
+      "default": "./dist/astro-client.js"
+    },
+    "./middleware": {
+      "types": "./dist/astro-middleware.d.ts",
+      "import": "./dist/astro-middleware.js",
+      "default": "./dist/astro-middleware.js"
+    },
+    "./middleware-static": {
+      "types": "./dist/astro-middleware-static.d.ts",
+      "import": "./dist/astro-middleware-static.js",
+      "default": "./dist/astro-middleware-static.js"
+    },
+    "./middleware-extract": {
+      "types": "./dist/astro-middleware-extract.d.ts",
+      "import": "./dist/astro-middleware-extract.js",
+      "default": "./dist/astro-middleware-extract.js"
+    },
+    "./middleware-extract-static": {
+      "types": "./dist/astro-middleware-extract-static.d.ts",
+      "import": "./dist/astro-middleware-extract-static.js",
+      "default": "./dist/astro-middleware-extract-static.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "./dist/astro.js",
+    "./dist/astro-client.js",
+    "./dist/astro-middleware.js",
+    "./dist/astro-middleware-static.js",
+    "./dist/astro-middleware-extract.js",
+    "./dist/astro-middleware-extract-static.js"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "packages/astro"
+  },
+  "keywords": [
+    "css-in-js",
+    "styling",
+    "design-system",
+    "astro-integration",
+    "state-aware",
+    "typescript",
+    "dsl"
+  ],
+  "author": "Andrey Yamanov",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/tenphi/tasty/issues"
+  },
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/astro#readme",
+  "dependencies": {
+    "@tastyle/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@tastyle/react": "workspace:*"
+  }
+}

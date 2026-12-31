@@ -1,7 +1,7 @@
 // Collect five stamps. Hold the button down to see pressed win.
 // Move hovered below pressed. Which fill wins now?
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useButton } from '@uniaria/react/button';
 
 const Button = tasty({
@@ -9,19 +9,19 @@ const Button = tasty({
   styles: {
     preset: 'control',
     fill: {
-      '': '#accent-text.08',
+      _: '#accent-text.08',
       hovered: '#accent-text.15',
       pressed: '#accent-text.24',
       reward: '#danger-accent-text.14',
     },
-    color: { '': '#accent-text', reward: '#danger-accent-text' },
+    color: { _: '#accent-text', reward: '#danger-accent-text' },
     '$border-width': '2px',
     border: '#current',
     radius: '1.5r',
     padding: '1.5x',
     cursor: 'pointer',
-    outline: { '': 'none', 'focus-visible': '1ow #text / 0.375x' },
-    transform: { '': 'none', pressed: 'translateY(0.25x)' },
+    outline: { _: 'none', 'focus-visible': '1ow #text / 0.375x' },
+    transform: { _: 'none', pressed: 'translateY(0.25x)' },
     transition: 'theme, transform',
   },
 });
@@ -48,14 +48,14 @@ const Stamp = tasty({
     placeItems: 'center',
     radius: 'round',
     preset: 'title',
-    border: { '': 'dashed #text-soft', stamped: 'none' },
+    border: { _: 'dashed #text-soft', stamped: 'none' },
     fill: {
-      '': '#clear',
+      _: '#clear',
       stamped: '#accent-surface',
       'stamped & :last-child': '#danger-accent-surface',
     },
     color: '#accent-surface-text',
-    transform: { '': 'rotate(-12deg)', ':nth-child(even)': 'rotate(12deg)' },
+    transform: { _: 'rotate(-12deg)', ':nth-child(even)': 'rotate(12deg)' },
   },
 });
 

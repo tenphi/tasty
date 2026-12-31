@@ -1,30 +1,30 @@
 // Reverse the sales ranking. The highlight stays on the first row.
 // Change :first-child to :last-child to spotlight the underdog.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useButton } from '@uniaria/react/button';
 
 const Board = tasty({
   as: 'table',
   styles: {
-    width: '100% auto 48x',
+    width: 'min(100%, 48x)',
     margin: '0 auto',
     borderCollapse: 'collapse',
     textAlign: 'left',
     Title: { preset: 'title', padding: '2x bottom', textAlign: 'left' },
     Row: {
       fill: {
-        '': '#clear',
+        _: '#clear',
         '@own(:nth-child(even))': '#text.04',
         '@own(:first-child)': '#accent-text.12',
       },
-      color: { '': '#text', '@own(:first-child)': '#accent-text' },
+      color: { _: '#text', '@own(:first-child)': '#accent-text' },
       border: '#border top',
     },
     Cell: {
       $: 'td, th',
       padding: '1x',
-      textAlign: { '': 'left', '@own(:last-child)': 'right' },
+      textAlign: { _: 'left', '@own(:last-child)': 'right' },
     },
   },
   elements: { Title: 'caption', Row: 'tr' },

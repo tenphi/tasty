@@ -16,8 +16,8 @@ const LINTABLE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const TYPESCRIPT = /\.(?:[cm]?ts|tsx)$/;
 const DECLARATION = /\.d\.[cm]?ts$/;
 
-/** Tasty's own modules, which every import source list includes. */
-const TASTY = '@tenphi/tasty';
+/** Tasty's own packages, which every import source list includes. */
+const TASTY = ['@tastyle/react', '@tastyle/core', '@tastyle/compiler'];
 
 export function isLintable(file) {
   return LINTABLE.test(file) && !DECLARATION.test(file);
@@ -32,7 +32,7 @@ export function isTypeScript(file) {
  * a text test that runs before anything is parsed.
  */
 export function importsFrom(text, sources = []) {
-  for (const source of new Set([TASTY, ...sources])) {
+  for (const source of new Set([...TASTY, ...sources])) {
     const escaped = source.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
     if (new RegExp(`(['"\`])${escaped}(?:/[^'"\`]*)?\\1`).test(text)) {
       return true;
@@ -281,11 +281,10 @@ async function importFile(file) {
 }
 
 export const NO_ESLINT =
-  'cannot find eslint. Install it in the project as a dev dependency: it is a peer dependency of @tenphi/eslint-plugin-tasty, and the tool runs the Tasty rules through ESLint even in a project that lints with Oxlint.';
+  'cannot find eslint. Install it in the project as a dev dependency: it is a peer dependency of @tastyle/eslint-plugin, and the tool runs the Tasty rules through ESLint even in a project that lints with Oxlint.';
 
 /**
- * ESLint as the project installs it, else the copy this package resolves: the
- * flat config class (ESLint 9 and later, or 8.57 through `loadESLint()`), and
+ * ESLint as the project installs it, else the copy this package resolves, and
  * espree, its JavaScript parser. Without ESLint, the error's `code` is
  * `NO_ESLINT`.
  */
@@ -293,15 +292,16 @@ export async function loadESLint(dirs, packageRoot) {
   for (const dir of [...dirs, packageRoot]) {
     const file = resolveFrom(dir, 'eslint');
     if (!file) continue;
-    const eslint = await importFile(file);
-    if (typeof eslint.loadESLint !== 'function') {
+    const { ESLint } = await importFile(file);
+    // The class of ESLint 8 reads no flat config.
+    if (Number.parseInt(ESLint.version, 10) < 9) {
       throw new Error(
-        `ESLint ${eslint.ESLint?.version ?? ''} at ${dirname(file)} is too old: the tool needs ESLint 8.57 or later.`,
+        `ESLint ${ESLint.version} at ${dirname(file)} is too old: the tool needs ESLint 9 or later.`,
       );
     }
     const espree = resolveFrom(dirname(file), 'espree');
     return {
-      ESLint: await eslint.loadESLint({ useFlatConfig: true }),
+      ESLint,
       espree: espree ? await importFile(espree) : undefined,
     };
   }
@@ -386,7 +386,7 @@ export async function loadTypeScriptParser(dirs) {
 export function rulePage(name, { projectDir, packageRoot, cwd }) {
   const stable = join(
     projectDir,
-    'node_modules/.harnesspm/pkgs/@tenphi/eslint-plugin-tasty',
+    'node_modules/.harnesspm/pkgs/@tastyle/eslint-plugin',
   );
   const root = existsSync(stable) ? stable : packageRoot;
   return relative(cwd, join(root, 'docs/rules', `${name}.md`));

@@ -7,13 +7,13 @@ The price arrives from the server. The quantity stepper hydrates later. Open the
 
 ## Put a registry around the client tree
 
-In an App Router project with [Tasty installed](/install#components), keep the shared [setup module](/vocabulary#setup) in `app/` for this example. Import it from both module graphs.
+In an App Router project on Next.js 15.1 or later, with [Tasty installed](/install#components), keep the shared [setup module](/vocabulary#setup) in `app/` for this example. Import it from both module graphs.
 
 ```tsx title="app/registry.tsx"
 'use client';
 
 import './setup.mjs';
-import { TastyRegistry } from '@tenphi/tasty/ssr/next';
+import { TastyRegistry } from '@tastyle/react/ssr/next';
 import type { ReactNode } from 'react';
 
 export function Registry({ children }: { children: ReactNode }) {
@@ -37,7 +37,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-Preserve the other providers in an existing layout. The registry streams client-component CSS and globals. Server Components emit styles inline through `tasty()`. A standalone style call in the server graph needs a later `tasty()` render to emit its CSS.
+Preserve the other providers in an existing layout. The registry streams client-component CSS and globals. A `tasty()` element in a Server Component brings its own `<style>` tag, which React moves to the head. A standalone style call in the server graph needs a later `tasty()` render to emit its CSS.
 
 ## Check the second navigation
 

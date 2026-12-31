@@ -41,22 +41,15 @@ export interface ProtectedComponentConfig {
 export interface TastyValidationConfig {
   extends?: string;
   /**
-   * The `@tenphi/eslint-plugin-tasty` versions this config needs, as a semver
-   * range such as `'>=1.13.0'`. Every config in the `extends` chain may declare
+   * The `@tastyle/eslint-plugin` versions this config needs, as a semver
+   * range such as `'>=4.1.0'`. Every config in the `extends` chain may declare
    * one, and linting fails when the installed plugin does not satisfy them all.
    */
   requires?: string;
   tokens?: false | string[];
   units?: false | string[];
-  /**
-   * Valid custom parse-function names. Matches Tasty v3's `functions` config key.
-   *
-   * `funcs` is the v2 spelling and is still read as a deprecated alias so a shared
-   * `tasty.config.ts` keeps working through the upgrade.
-   */
+  /** Custom functions a value can call, as in `configure({ functions })`. */
   functions?: false | string[];
-  /** @deprecated Renamed to `functions` in Tasty v3. */
-  funcs?: false | string[];
   states?: string[];
   presets?: string[];
   recipes?: string[];
@@ -107,18 +100,8 @@ export interface ResolvedConfig {
   recipes: string[];
   styles: string[];
   importSources: string[];
-  /**
-   * Optional, unlike every key above it, and deliberately so: `ResolvedConfig` is
-   * part of the published surface, and a consumer's existing object literal must
-   * keep compiling when the plugin learns a new key. `loadConfig` always fills
-   * this in, so plugin code can read it directly; anything else should treat a
-   * missing value as the empty list. See `types.compat.ts` for the guard.
-   */
-  ownedSources?: string[];
-  /** Optional for compatibility with existing consumer-built configs. */
-  baseStyleProps?: string[];
-  /** Optional for compatibility with existing consumer-built configs. */
-  styleFunctions?: Record<string, StyleFunctionConfig>;
-  /** Optional for compatibility with existing consumer-built configs. */
-  protectedComponents?: ProtectedComponentConfig[];
+  ownedSources: string[];
+  baseStyleProps: string[];
+  styleFunctions: Record<string, StyleFunctionConfig>;
+  protectedComponents: ProtectedComponentConfig[];
 }

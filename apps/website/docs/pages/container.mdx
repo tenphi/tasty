@@ -26,6 +26,6 @@ At the **390px** preview preset the cart can measure less than 360px because the
 
 ## A missing parent changes the question
 
-If this component also appears alone, a query and its negation can both fail. Give it an unconditional [fallback](/keys#fallback) for a usable standalone layout. For a viewport decision use `@media(w >= 360px)`.
+If this component also appears alone, a query and its negation can both fail. Give it a [fallback floor](/keys#fallback), `__`, for a usable standalone layout. For a viewport decision use `@media(w >= 360px)`.
 
 [Container query syntax](/dsl#--container-queries) · [Resize a gig poster](https://tasty.style/playground#container-query-cards)

@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useSplitter } from '@uniaria/react/splitter';
 import { Panel } from './primitives';
 
@@ -68,18 +68,18 @@ const Rows = tasty({
     flexBasis: 0,
     height: 'min 0',
     overflow: 'hidden',
-    display: { '': 'flex', '@mobile': 'grid' },
+    display: { _: 'flex', '@mobile': 'grid' },
     gridColumns: 'minmax(0, 1fr)',
     gridRows: 'minmax(0, 3fr) $panel-header-height minmax(0, 2fr)',
     containerType: 'size',
     PreviewFrame: {
-      pointerEvents: { '': 'auto', 'dragging | :has([data-dragging])': 'none' },
+      pointerEvents: { _: 'auto', 'dragging | :has([data-dragging])': 'none' },
     },
   },
 });
 
 const Top = tasty({
-  styles: { display: { '': 'flex', '@mobile': 'contents' } },
+  styles: { display: { _: 'flex', '@mobile': 'contents' } },
 });
 
 const Columns = tasty(Top, {
@@ -91,8 +91,8 @@ const Columns = tasty(Top, {
 
 const Output = tasty({
   styles: {
-    display: { '': 'grid', '@mobile': 'contents' },
-    hide: { '': false, 'outputHidden & !@mobile': true },
+    display: { _: 'grid', '@mobile': 'contents' },
+    hide: { _: false, 'outputHidden & !@mobile': true },
     gridColumns: '($left-col, 50%) minmax(0, 1fr)',
     gridRows: 'minmax(0, 1fr)',
   },
@@ -104,17 +104,17 @@ const Handle = tasty({
     position: 'relative',
     flexShrink: 0,
     zIndex: 2,
-    width: { '': '100%', 'orientation=horizontal': '1bw' },
-    height: { '': '1bw', 'orientation=horizontal': '100cqh' },
-    margin: { '': '-1bw top', 'orientation=horizontal': '-1bw left' },
-    cursor: { '': 'row-resize', 'orientation=horizontal': 'col-resize' },
+    width: { _: '100%', 'orientation=horizontal': '1bw' },
+    height: { _: '1bw', 'orientation=horizontal': '100cqh' },
+    margin: { _: '-1bw top', 'orientation=horizontal': '-1bw left' },
+    cursor: { _: 'row-resize', 'orientation=horizontal': 'col-resize' },
     outline: 'none',
     fill: {
-      '': '#border',
+      _: '#border',
       'hovered | dragging | focus-visible': '#accent-text',
     },
     shadow: {
-      '': 'none',
+      _: 'none',
       'hovered | dragging | focus-visible': '0 0 0 1bw #accent-text',
     },
     HitArea: {
@@ -122,7 +122,7 @@ const Handle = tasty({
       content: '""',
       position: 'absolute',
       inset: {
-        '': '0, -0.625x top bottom',
+        _: '0, -0.625x top bottom',
         'orientation=horizontal': '0, -0.625x left right',
       },
     },

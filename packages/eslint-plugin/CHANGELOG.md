@@ -1,4 +1,4 @@
-# @tenphi/eslint-plugin-tasty
+# @tastyle/eslint-plugin
 
 ## 1.28.0
 

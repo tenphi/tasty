@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import type * as Ast from 'typescript-7/ast';
 import type * as Fs from 'typescript-7/fs';
 import type * as Sync from 'typescript-7/sync';
+import { TASTY_MODULES } from './constants.js';
 import { changedFiles, version } from './file-stamps.js';
 import type { FileStamps } from './file-stamps.js';
 import type { Backend, Compiler, Guards } from './type-aware-jsx.js';
@@ -168,13 +169,17 @@ export function nativeBackend({ sync, ast, fs }: NativeModules): Backend {
         project.resolver ??= api!.createModuleResolver(
           parsedCommandLine.options,
         );
-        const path = project.resolver.resolveModuleName(
-          '@tenphi/tasty',
-          dirname(filename),
-          undefined,
-          { snapshot },
-        ).resolvedModule?.resolvedFileName;
-        return path ? program.getSourceFile(path) : undefined;
+        for (const name of TASTY_MODULES) {
+          const path = project.resolver.resolveModuleName(
+            name,
+            dirname(filename),
+            undefined,
+            { snapshot },
+          ).resolvedModule?.resolvedFileName;
+          const file = path && program.getSourceFile(path);
+          if (file) return file;
+        }
+        return undefined;
       },
       // A symbol refers to its declarations by handles into their files.
       declarations: (symbol: Sync.Symbol) =>

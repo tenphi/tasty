@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  parseValue,
-  flattenTokens,
-  extractTokensByType,
-} from './value-parser.js';
+import { parseValue, flattenTokens } from './value-parser.js';
 
 describe('value-parser', () => {
   describe('basic token classification', () => {
@@ -88,6 +84,24 @@ describe('value-parser', () => {
       });
     });
 
+    it('knows the functions of CSS, and those that are not', () => {
+      const errorsOf = (value: string) =>
+        parseValue(value).errors.map(({ message }) => message);
+
+      for (const value of [
+        'if(style(--x: 1): red; else: blue)',
+        'inherit(--x)',
+        'ident("card" sibling-index())',
+        '--Tint(#a)',
+        '-webkit-image-set(url(a) 1x)',
+        'shape(from 0 0, close)',
+        'reversed(section)',
+        'add(1)',
+      ])
+        expect(errorsOf(value)).toEqual([]);
+      expect(errorsOf('tint(#a)')).toEqual(["Unknown function 'tint()'."]);
+    });
+
     it('classifies !important', () => {
       const result = parseValue('#red !important');
       const tokens = flattenTokens(result);
@@ -159,42 +173,17 @@ describe('value-parser', () => {
       expect(result.errors[0].message).toContain('parenthes');
     });
 
-    it('reports unknown units', () => {
-      const result = parseValue('2q');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toBe(
-        "Unknown unit 'q' in '2q'. Write it as '2Q'.",
-      );
+    it('reports a bracket that closes nothing', () => {
+      for (const value of ['1fr)', 'a] 1fr', '[a] 1fr ]']) {
+        expect(parseValue(value).errors).toHaveLength(1);
+      }
+      expect(parseValue('[a] 1fr [b]').errors).toEqual([]);
     });
 
     it('reads any digit string as a color token opacity fraction', () => {
       for (const value of ['#purple.100', '#purple.150', '#purple.999']) {
         expect(parseValue(value).errors).toEqual([]);
       }
-    });
-
-    it('reports invalid color token opacity', () => {
-      const result = parseValue('#purple.5.5');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain("Invalid opacity value '5.5'");
-    });
-
-    it('reports negative color token opacity', () => {
-      const result = parseValue('#purple.-5');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain('cannot be negative');
-    });
-
-    it('reports empty color token name', () => {
-      const result = parseValue('#');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain('Empty color token');
-    });
-
-    it('reports trailing dot', () => {
-      const result = parseValue('#purple.');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain('Trailing dot');
     });
 
     it('classifies a compound color as one color token', () => {
@@ -212,43 +201,29 @@ describe('value-parser', () => {
       }
     });
 
-    it('reports a compound joined to anything but color tokens', () => {
-      for (const value of ['#surface+1x', '#surface+', '#surface+##dark']) {
+    it('leaves a wrong color token without a kind', () => {
+      // Tasty warns about these.
+      for (const value of [
+        '#',
+        '#purple.',
+        '#purple.-5',
+        '#purple.5.5',
+        '#surface+1x',
+        '#surface+#dark.5.5',
+      ]) {
         const result = parseValue(value);
-        expect(result.errors).toHaveLength(1);
-        expect(result.errors[0].message).toContain(
-          `'${value}' is not a compound color`,
-        );
+        expect(result.errors).toEqual([]);
+        expect(flattenTokens(result)[0].type).toBe('unknown');
       }
     });
-
-    it('reports an invalid opacity in a compound layer', () => {
-      const result = parseValue('#surface+#dark.5.5');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain("Invalid opacity value '5.5'");
-    });
   });
 
-  describe('extractTokensByType', () => {
-    it('extracts color tokens', () => {
-      const result = parseValue('#purple.5 #blue 2x');
-      const colors = extractTokensByType(result, 'color-token');
-      expect(colors).toHaveLength(2);
-      expect(colors[0].name).toBe('purple');
-      expect(colors[1].name).toBe('blue');
-    });
-  });
-
-  describe('config-aware units', () => {
-    it('accepts configured custom units', () => {
-      const result = parseValue('3cols', { knownUnits: ['cols'] });
-      const tokens = flattenTokens(result);
-      expect(tokens[0]).toMatchObject({
-        type: 'custom-unit',
-        unit: 'cols',
-      });
-      expect(result.errors).toHaveLength(0);
-    });
+  it('takes any unit that CSS does not have for one of the config', () => {
+    const result = parseValue('3cols');
+    expect(flattenTokens(result)).toMatchObject([
+      { type: 'custom-unit', unit: 'cols' },
+    ]);
+    expect(result.errors).toEqual([]);
   });
 
   describe('parenthesized expressions', () => {

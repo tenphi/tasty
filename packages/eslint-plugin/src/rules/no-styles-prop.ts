@@ -14,7 +14,8 @@ type FunctionNode =
 
 /**
  * The props `tasty(Component, …)` merges with the instance's value: `styles`
- * and every name that ends in `Styles`, as Tasty's `tastyWrap` checks them.
+ * and every name that ends in `Styles`, as core's `createExtensionResolver()`
+ * checks them.
  */
 function isMergedStylesProp(name: string | null): boolean {
   return name !== null && (name === 'styles' || name.endsWith('Styles'));

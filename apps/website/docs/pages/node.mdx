@@ -1,6 +1,6 @@
 ---
 title: 'A receipt with JavaScript off'
-description: 'Generate a standalone stylesheet with @tenphi/tasty/zero in Node. Test HTML, tokens and states without React, a bundler or client JavaScript.'
+description: 'Generate a standalone stylesheet with @tastyle/compiler/zero in Node. Test HTML, tokens and states without React, a bundler or client JavaScript.'
 ---
 
 The shop emails a link to a printable receipt. Even a browser with scripts turned off should distinguish pending orders.
@@ -29,7 +29,7 @@ You should have a third file, `receipt.css`. Open `receipt.html` directly. Order
 - **Values** put `--accent-color` on `:root`. Naming a token in a rule doesn't give it a value.
 - **Selectors** pair `.receipt` with conditions such as `[data-pending]`. Your rendering layer supplies the attributes.
 
-Delete the root rule and rebuild. Padding still works. If the border loses its color, look at the computed value of `--accent-color`. Restore the root rule before shipping.
+Delete the root rule and rebuild. Padding still works, but the border is gone: `--accent-color` has no value now. Restore the root rule before shipping.
 
 ## Put it in a build
 

@@ -1,0 +1,9 @@
+{
+  // These fixtures augment Tasty's types, so they need a program of their own.
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../../../.."
+  },
+  "include": ["*.tsx"],
+  "exclude": []
+}

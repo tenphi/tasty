@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { tasty, useKeyframes } from '@tenphi/tasty';
+import { tasty, useKeyframes } from '@tastyle/react';
 import type { WebContainer } from '@webcontainer/api';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 import { useButton } from '@uniaria/react/button';
@@ -39,11 +39,14 @@ import {
   SETUP_BINS_SCRIPT,
 } from '../lib/project-files';
 import { downloadProject } from '../lib/download-project';
+import { prettifyCSS } from '../lib/prettify-css';
 import { prettifyHTML } from '../lib/prettify-html';
 import { splitCSS, type CssSections } from '../lib/reorder-css';
 import {
   decodeHash,
-  updateHashDebounced,
+  encodeHash,
+  replaceHash,
+  upgradeHash,
   isStateModified,
   EXAMPLES,
   findExample,
@@ -74,14 +77,14 @@ const PlaygroundWrap = tasty({
 
 const OutputToggleButton = tasty(ToolbarButton, {
   styles: {
-    hide: { '': false, '@mobile': true },
+    hide: { _: false, '@mobile': true },
     fill: {
-      '': '#clear',
+      _: '#clear',
       hovered: '#surface-3',
       selected: '#accent-text.10',
       'selected & hovered': '#accent-text.15',
     },
-    color: { '': '#text-soft', hovered: '#text', selected: '#accent-text-3' },
+    color: { _: '#text-soft', hovered: '#text', selected: '#accent-text-3' },
   },
 });
 
@@ -105,7 +108,7 @@ function Reload({ onPress }: { onPress: () => void }) {
 const Overlay = tasty({
   styles: {
     position: 'absolute',
-    inset: { '': '0, $panel-header-height top', '@mobile': 0 },
+    inset: { _: '0, $panel-header-height top', '@mobile': 0 },
     display: 'flex',
     flow: 'column',
     placeItems: 'center',
@@ -126,7 +129,7 @@ const Spinner = tasty({
     radius: 'round',
     '$spin-duration': '0.8s',
     animation: {
-      '': 'spin $spin-duration linear infinite',
+      _: 'spin $spin-duration linear infinite',
       '@reduce-motion': 'none',
     },
   },
@@ -160,8 +163,7 @@ const WarmingBadge = tasty({
     flow: 'row',
     placeItems: 'center',
     gap: '0.5x',
-    fill: '#surface-2',
-    fillOpacity: 0.9,
+    fill: '#surface-2.9',
     color: '#text',
     radius: '1r',
     padding: '0.5x 1x',
@@ -214,7 +216,7 @@ const LessonNumber = tasty({
 const LessonTopic = tasty({
   as: 'span',
   styles: {
-    hide: { '': false, '@tablet': true },
+    hide: { _: false, '@tablet': true },
     margin: '1x left',
     color: '#text-soft',
     preset: 't3',
@@ -307,7 +309,7 @@ export default function PlaygroundClient() {
     };
 
     setIsModified(state.isModified);
-    updateHashDebounced(state);
+    replaceHash(encodeHash(state));
   }, [currentSlug]);
 
   const writeAllFilesToWC = useCallback(
@@ -508,7 +510,7 @@ export default function PlaygroundClient() {
       if (!frame || event.source !== frame.contentWindow) return;
       if (event.data?.type === 'tasty-playground-update') {
         if (previewModeRef.current === 'live') {
-          setCssSections(splitCSS(event.data.css || ''));
+          setCssSections(splitCSS(prettifyCSS(event.data.css || '')));
         } else if (
           frame.getAttribute('src') !==
           `/playground/preview/${event.data.slug}.html`
@@ -537,7 +539,9 @@ export default function PlaygroundClient() {
   }, []);
 
   useEffect(() => {
-    function handleHashChange() {
+    async function handleHashChange() {
+      await upgradeHash();
+
       const state = decodeHash(window.location.hash);
 
       codeRef.current = state.code;
@@ -613,8 +617,6 @@ export default function PlaygroundClient() {
 
       if (!example) return;
 
-      editorRef.current?.flushPending();
-
       codeRef.current = example.code;
       configRef.current = DEFAULT_CONFIG;
       setCurrentSlug(slug);
@@ -632,10 +634,7 @@ export default function PlaygroundClient() {
         void bootWebContainer();
       }
 
-      const url = new URL(window.location.href);
-
-      url.hash = slug;
-      window.history.replaceState(null, '', url.toString());
+      replaceHash(slug);
     },
     [bootWebContainer, showHydrated, writeAllFilesToWC],
   );
@@ -644,8 +643,6 @@ export default function PlaygroundClient() {
     const example = findExample(currentSlug);
 
     if (!example) return;
-
-    editorRef.current?.flushPending();
 
     codeRef.current = example.code;
     configRef.current = DEFAULT_CONFIG;
@@ -664,13 +661,11 @@ export default function PlaygroundClient() {
       void writeAllFilesToWC(example.code, DEFAULT_CONFIG);
     }
 
-    const url = new URL(window.location.href);
-
-    url.hash = example.slug;
-    window.history.replaceState(null, '', url.toString());
+    replaceHash(example.slug);
   }, [currentSlug, showHydrated, writeAllFilesToWC]);
 
   const handleCopyLink = useCallback(() => {
+    editorRef.current?.applyEdits();
     navigator.clipboard.writeText(window.location.href).then(() => {
       setShowCopied(true);
       clearTimeout(copiedTimerRef.current);
@@ -679,6 +674,7 @@ export default function PlaygroundClient() {
   }, []);
 
   const handleDownload = useCallback(() => {
+    editorRef.current?.applyEdits();
     downloadProject(codeRef.current, configRef.current, currentSlug);
   }, [currentSlug]);
 

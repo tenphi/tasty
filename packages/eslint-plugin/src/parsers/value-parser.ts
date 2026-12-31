@@ -1,22 +1,25 @@
 /**
- * Checks style values. Tasty's own code splits them into tokens and says what a
- * name, a number or a color function looks like. This file decides which tokens
- * are known, and what to report for the others.
+ * Splits style values into tokens, for the rules that rewrite a value or know
+ * more than Tasty does. Tasty's own code splits them and says what a name, a
+ * number or a color function looks like. The errors here are about names that
+ * Tasty passes on to CSS as they are: what Tasty itself can't read is in
+ * `tasty-warnings.ts`, and `valid-custom-unit` knows the units.
  */
 
 import {
   COLOR_FUNCS,
+  RE_COLOR_LAYER,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
   RE_UNIT_NUM,
   isColorKeyword,
+  isCompound,
   readNameToken,
   stripComments,
 } from '../tasty-source.js';
-import { BUILT_IN_UNITS, CSS_UNITS } from '../constants.js';
-import { findUsualCase, validateColorTokenSyntax } from '../utils.js';
-import { scanTokens, checkBracketBalance } from './utils.js';
+import { CSS_UNITS } from '../constants.js';
+import { isBalanced, scanTokens, splitTopLevelCommas } from './utils.js';
 
 // ============================================================================
 // Types
@@ -35,6 +38,7 @@ export type ValueToken =
   /** An unspaced `<ratio>`, such as `16/10`; the spaced form is two parts. */
   | { type: 'ratio'; raw: string }
   | { type: 'keyword'; value: string }
+  /** Its name is in lower case. */
   | { type: 'css-function'; name: string; args: string; raw: string }
   /**
    * A Tasty CSS `@function` call: `$$name(args)` (emits native `--name(args)`).
@@ -67,9 +71,7 @@ export interface ValueParseResult {
 }
 
 export interface ValueParserOptions {
-  knownUnits?: Set<string> | string[];
-  knownFuncs?: Set<string> | string[];
-  skipUnitValidation?: boolean;
+  knownFuncs?: string[];
   skipFuncValidation?: boolean;
 }
 
@@ -77,13 +79,16 @@ export interface ValueParserOptions {
 // Constants
 // ============================================================================
 
-/** Tasty folds letter case, but lint asks for the usual one: `2x`, not `2X`. */
+/** Tasty reads a value in lower case: `2X` is `2x`. */
 const RE_UNIT_NUM_ANY_CASE = new RegExp(RE_UNIT_NUM, 'i');
 
 /** An unspaced `<ratio>`, such as `16/10`. */
 const RE_RATIO = /^(?:\d*\.\d+|\d+)\/(?:\d*\.\d+|\d+)$/;
 
-/** CSS functions other than color functions. */
+/** The color functions that Tasty adds to those of CSS. */
+const TASTY_COLOR_FUNCS = new Set(['okhsl', 'okhst']);
+
+/** CSS functions other than color functions, in lower case. */
 const CSS_FUNCS = new Set([
   'calc',
   'calc-size',
@@ -110,6 +115,8 @@ const CSS_FUNCS = new Set([
   'var',
   'env',
   'attr',
+  'inherit',
+  'ident',
   'counter',
   'counters',
   'image-set',
@@ -137,19 +144,19 @@ const CSS_FUNCS = new Set([
   'matrix',
   'perspective',
   'rotate3d',
-  'rotateX',
-  'rotateY',
-  'rotateZ',
+  'rotatex',
+  'rotatey',
+  'rotatez',
   'scale3d',
-  'scaleX',
-  'scaleY',
-  'scaleZ',
+  'scalex',
+  'scaley',
+  'scalez',
   'translate3d',
-  'translateX',
-  'translateY',
-  'translateZ',
-  'skewX',
-  'skewY',
+  'translatex',
+  'translatey',
+  'translatez',
+  'skewx',
+  'skewy',
   'matrix3d',
   'blur',
   'brightness',
@@ -175,8 +182,29 @@ const CSS_FUNCS = new Set([
   'scroll',
   'view',
   'symbols',
+  'if',
+  'progress',
+  'random',
+  'sibling-count',
+  'sibling-index',
+  'shape',
+  'superellipse',
+  'alpha',
+  'palette-mix',
+  'dynamic-range-limit-mix',
+  // font-variant-alternates
+  'annotation',
+  'character-variant',
+  'ornaments',
+  'styleset',
+  'stylistic',
+  'swash',
+  // math-depth and counter-reset
+  'add',
+  'reversed',
 ]);
 
+/** Words of CSS and of Tasty, in lower case. */
 const VALUE_KEYWORDS = new Set([
   'auto',
   'none',
@@ -186,13 +214,13 @@ const VALUE_KEYWORDS = new Set([
   'unset',
   'revert',
   'revert-layer',
+  'revert-rule',
   'max-content',
   'min-content',
   'fit-content',
   'stretch',
   'transparent',
   'currentcolor',
-  'currentColor',
   // display
   'block',
   'inline',
@@ -220,6 +248,7 @@ const VALUE_KEYWORDS = new Set([
   'clip',
   'overlay',
   // flex/align
+  'content',
   'center',
   'start',
   'end',
@@ -355,12 +384,8 @@ const VALUE_KEYWORDS = new Set([
   'thin',
   'always',
   'both-edges',
-  // width/height
-  'fixed',
   // shadow
   'inset',
-  // textOverflow
-  'clip',
   // other
   'ltr',
   'rtl',
@@ -394,19 +419,9 @@ const VALUE_KEYWORDS = new Set([
 // Classifier
 // ============================================================================
 
-function toSet(input?: Set<string> | string[]): Set<string> {
-  if (!input) return new Set();
-  return input instanceof Set ? input : new Set(input);
-}
-
-/** Report a token that cannot be read. */
-function invalid(
-  raw: string,
-  message: string,
-  errors: ValueError[],
-): ValueToken {
-  errors.push({ message, raw });
-  return { type: 'unknown', raw };
+/** Whether a function is in the list, by its name in lower case. */
+export function isListed(name: string, functions: string[] = []): boolean {
+  return functions.some((listed) => listed.toLowerCase() === name);
 }
 
 function classifyToken(
@@ -431,41 +446,32 @@ function classifyToken(
   // the property references that `transition` uses.
   if (token.startsWith('$$') || token.startsWith('##')) {
     const nameToken = readNameToken(token);
-    if (nameToken) {
-      const { name, args } = nameToken;
-      if (args !== undefined) {
-        return { type: 'tasty-function', name, args, raw: token };
-      }
-      return {
-        type: token[0] === '#' ? 'color-ref' : 'custom-prop-ref',
-        name,
-        raw: token,
-      };
-    }
+    if (!nameToken) return { type: 'unknown', raw: token };
 
-    const what =
-      token.indexOf('(') > 2 && token.endsWith(')')
-        ? 'function name in'
-        : token[0] === '#'
-          ? 'color reference'
-          : 'custom property reference';
-    return invalid(token, `Invalid ${what} '${token}'.`, errors);
+    const { name, args } = nameToken;
+    if (args !== undefined) {
+      return { type: 'tasty-function', name, args, raw: token };
+    }
+    return {
+      type: token[0] === '#' ? 'color-ref' : 'custom-prop-ref',
+      name,
+      raw: token,
+    };
   }
+
+  // Compound color: #name+#name.N
+  if (isCompound(token)) return classifyCompoundColor(token);
 
   // Custom property: $name
   if (token.startsWith('$')) {
     const name = token.slice(1);
     return RE_NAME.test(name)
       ? { type: 'custom-prop', name, raw: token }
-      : invalid(token, `Invalid custom property syntax '${token}'.`, errors);
+      : { type: 'unknown', raw: token };
   }
 
-  // Color token: #name, #name.N, #name.$prop, or a compound of them
-  if (token.startsWith('#')) {
-    return token.includes('+')
-      ? classifyCompoundColor(token, errors)
-      : classifyColorToken(token, errors);
-  }
+  // Color token: #name, #name.N, #name.$prop
+  if (token.startsWith('#')) return classifyColorToken(token);
 
   // Parenthesized expression: (expr) — fallback, auto-calc, etc.
   if (token.startsWith('(') && token.endsWith(')')) {
@@ -475,52 +481,30 @@ function classifyToken(
   // Function call: name(...)
   const openIdx = token.indexOf('(');
   if (openIdx > 0 && token.endsWith(')')) {
-    const name = token.slice(0, openIdx);
-    const knownFuncs = toSet(opts.knownFuncs);
+    const written = token.slice(0, openIdx);
+    const name = written.toLowerCase();
 
     if (
       !opts.skipFuncValidation &&
-      !COLOR_FUNCS.has(name) &&
-      !CSS_FUNCS.has(name) &&
-      !knownFuncs.has(name)
+      !isBuiltInFunction(name) &&
+      !isListed(name, opts.knownFuncs)
     ) {
-      const usual = findUsualCase(name, COLOR_FUNCS, CSS_FUNCS, knownFuncs);
-      errors.push({
-        message: `Unknown function '${name}()'.${usual ? ` Write it as '${usual}()'.` : ''}`,
-        raw: token,
-      });
+      errors.push({ message: `Unknown function '${written}()'.`, raw: token });
     }
 
-    return {
-      type: 'css-function',
-      name,
-      args: token.slice(openIdx + 1, -1),
-      raw: token,
-    };
+    const args = token.slice(openIdx + 1, -1);
+    return { type: 'css-function', name, args, raw: token };
   }
 
   // Unit number: 2x, 1.5r, 10px, 1fr
   const unit = token.match(RE_UNIT_NUM_ANY_CASE)?.[1];
   if (unit) {
-    const value = parseFloat(token);
-    const knownUnits = toSet(opts.knownUnits);
-
-    if (
-      opts.skipUnitValidation ||
-      BUILT_IN_UNITS.has(unit) ||
-      knownUnits.has(unit)
-    ) {
-      return { type: 'custom-unit', value, unit, raw: token };
-    }
-    if (CSS_UNITS.has(unit)) {
-      return { type: 'css-unit', value, unit, raw: token };
-    }
-    const usual = findUsualCase(unit, BUILT_IN_UNITS, CSS_UNITS, knownUnits);
-    return invalid(
-      token,
-      `Unknown unit '${unit}' in '${token}'.${usual ? ` Write it as '${token.slice(0, -unit.length)}${usual}'.` : ''}`,
-      errors,
-    );
+    return {
+      type: CSS_UNITS.has(unit.toLowerCase()) ? 'css-unit' : 'custom-unit',
+      value: parseFloat(token),
+      unit,
+      raw: token,
+    };
   }
 
   // The unit that is not a word: 50%
@@ -545,11 +529,7 @@ function classifyToken(
   }
 
   // Known keyword, or the Tasty merge directive
-  if (
-    token === '@inherit' ||
-    VALUE_KEYWORDS.has(token) ||
-    VALUE_KEYWORDS.has(token.toLowerCase())
-  ) {
+  if (token === '@inherit' || VALUE_KEYWORDS.has(token.toLowerCase())) {
     return { type: 'keyword', value: token };
   }
 
@@ -562,9 +542,8 @@ function classifyToken(
   return { type: 'unknown', raw: token };
 }
 
-function classifyColorToken(token: string, errors: ValueError[]): ValueToken {
-  const error = validateColorTokenSyntax(token);
-  if (error) return invalid(token, `${error}.`, errors);
+function classifyColorToken(token: string): ValueToken {
+  if (!RE_COLOR_LAYER.test(token)) return { type: 'unknown', raw: token };
 
   const dot = token.indexOf('.');
   return dot === -1
@@ -577,33 +556,61 @@ function classifyColorToken(token: string, errors: ValueError[]): ValueToken {
       };
 }
 
-/** One layer of a compound color: a `#name`, before any opacity suffix. */
-const RE_COMPOUND_LAYER = /^#[a-z0-9-]+(?:\.|$)/i;
-
 /**
  * Classify a compound color, `#surface+#dark.04`: color tokens joined by `+`,
- * each with its own opacity, painted left to right. Tasty drops the whole value
- * when a part is not a color token, so that is an error. The token's name is
- * the compound as written, and it has no opacity of its own.
+ * each with its own opacity, painted left to right. The token's name is the
+ * compound as written, and it has no opacity of its own.
  */
-function classifyCompoundColor(
-  token: string,
-  errors: ValueError[],
-): ValueToken {
-  for (const layer of token.split('+')) {
-    if (!RE_COMPOUND_LAYER.test(layer)) {
-      return invalid(
-        token,
-        `'${token}' is not a compound color: every part joined by '+' must be a color token, such as '#surface+#dark.04'.`,
-        errors,
-      );
-    }
-    if (classifyColorToken(layer, errors).type !== 'color-token') {
-      return { type: 'unknown', raw: token };
-    }
-  }
+function classifyCompoundColor(token: string): ValueToken {
+  return token.split('+').every((layer) => RE_COLOR_LAYER.test(layer))
+    ? { type: 'color-token', name: token.slice(1), raw: token }
+    : { type: 'unknown', raw: token };
+}
 
-  return { type: 'color-token', name: token.slice(1), raw: token };
+/**
+ * Whether a function is one of CSS or of Tasty, and not of the project, by its
+ * name in lower case.
+ */
+export function isBuiltInFunction(name: string): boolean {
+  // `--name()` is a function of the CSS, and `-webkit-name()` of a browser.
+  return name[0] === '-' || CSS_FUNCS.has(name) || isColorFunction(name);
+}
+
+/** Whether a function gives a color, by its name in lower case. */
+export function isColorFunction(name: string): boolean {
+  return COLOR_FUNCS.has(name) || TASTY_COLOR_FUNCS.has(name);
+}
+
+/** Whether Tasty's parser takes this token for a color. */
+export function isColor(token: ValueToken): boolean {
+  switch (token.type) {
+    case 'color-token':
+    case 'color-keyword':
+      return true;
+    case 'keyword':
+      return /^(transparent|currentcolor)$/i.test(token.value);
+    case 'custom-prop':
+      // `$name` is a color only when the name ends with `-color`.
+      return token.name.endsWith('-color');
+    case 'css-function': {
+      if (token.name === 'var') return isColorReference(token.args);
+      return isColorFunction(token.name);
+    }
+    case 'group-expr':
+      // A fallback chain such as `(#accent, #purple)`.
+      return token.inner.includes(',') && isColorReference(token.inner);
+    default:
+      return false;
+  }
+}
+
+/** Whether a name with an optional fallback, `--accent, #purple`, is a color. */
+function isColorReference(reference: string): boolean {
+  const [name, fallback] = splitTopLevelCommas(reference);
+  if (/^\s*(#|[$-].*-color\s*$)/.test(name)) return true;
+  // Any other name is what its fallback is.
+  const tokens = flattenTokens(parseValue(fallback ?? ''));
+  return tokens.length === 1 && isColor(tokens[0]);
 }
 
 // ============================================================================
@@ -629,10 +636,10 @@ export function parseValue(
     src = code;
   }
 
-  // Check bracket balance first
-  const bracketError = checkBracketBalance(src);
-  if (bracketError) {
-    errors.push({ message: bracketError });
+  if (!isBalanced(src)) {
+    errors.push({
+      message: 'A quote, a parenthesis or a bracket has no pair.',
+    });
     return { groups: [], errors };
   }
 
@@ -674,26 +681,6 @@ export function parseValue(
   }
 
   return { groups, errors };
-}
-
-/**
- * Extract all tokens of a specific type from a parse result.
- */
-export function extractTokensByType<T extends ValueToken['type']>(
-  result: ValueParseResult,
-  type: T,
-): Extract<ValueToken, { type: T }>[] {
-  const tokens: Extract<ValueToken, { type: T }>[] = [];
-  for (const group of result.groups) {
-    for (const part of group.parts) {
-      for (const token of part.tokens) {
-        if (token.type === type) {
-          tokens.push(token as Extract<ValueToken, { type: T }>);
-        }
-      }
-    }
-  }
-  return tokens;
 }
 
 /**

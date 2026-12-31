@@ -12,7 +12,7 @@ tester.run('prefer-auto-calc', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { width: '(100% - 2x)' } });
       `,
     },
@@ -20,18 +20,18 @@ tester.run('prefer-auto-calc', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { width: 'calc(100% - 2x)' } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { width: '(100% - 2x)' } });
       `,
       errors: [{ messageId: 'preferAutoCalc' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             margin: { hovered: 'calc(1x + 2x)' },
@@ -39,7 +39,7 @@ tester.run('prefer-auto-calc', rule, {
         });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             margin: { hovered: '(1x + 2x)' },

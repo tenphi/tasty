@@ -25,15 +25,17 @@ const MINIFY = {
   target: 'es2022',
   logLevel: 'error',
   absWorkingDir: ROOT,
+  // The root tsconfig maps the package names to their source.
+  tsconfigRaw: {},
   define: { 'process.env.NODE_ENV': '"production"' },
 };
 
 export async function buildAssets({ components }) {
   try {
-    await access(`${ROOT}dist/index.js`);
+    await access(`${ROOT}packages/react/dist/index.js`);
   } catch {
     throw new Error(
-      'The cold-start benchmark measures the built library, and dist/ is ' +
+      'The cold-start benchmark measures the built packages, and dist/ is ' +
         'missing or stale. Run `pnpm build` first.',
     );
   }
@@ -48,10 +50,10 @@ export async function buildAssets({ components }) {
     [
       "import * as NS from 'react';",
       'const R = NS.default ?? NS;',
+      'export default R;',
       'export const createContext = R.createContext;',
       'export const Fragment = R.Fragment;',
       'export const createElement = R.createElement;',
-      'export const forwardRef = R.forwardRef;',
       'export const useContext = R.useContext;',
       'export const useInsertionEffect = R.useInsertionEffect;',
       'export const cache = R.cache;',
@@ -77,7 +79,7 @@ export async function buildAssets({ components }) {
   // which is the column that dominates the result.
   await writeFile(
     `${OUT}tasty.src.js`,
-    `export { tasty, configure, computeStyles, tastyDebug } from '${ROOT}dist/index.js';\n`,
+    `export { tasty, configure, computeStyles, getCSSText } from '${ROOT}packages/react/dist/index.js';\n`,
   );
   await build({
     ...MINIFY,
@@ -133,21 +135,8 @@ function appSource(components, mode) {
   L.push('');
 
   if (!isBaseline) {
-    L.push(
-      "// devMode turns on the injector's hit/miss counters, the only way the",
-    );
-    L.push(
-      '// untimed correctness pass can see whether the page generated its CSS at',
-    );
-    L.push(
-      '// runtime. It is kept off the measured runs — it costs bookkeeping on',
-    );
-    L.push('// every lookup.');
     L.push("performance.mark('configure:start');");
-    L.push('T.configure({');
-    L.push('  tokens: TOKENS,');
-    L.push("  devMode: new URLSearchParams(location.search).has('dev'),");
-    L.push('});');
+    L.push('T.configure({ tokens: TOKENS });');
     L.push("performance.mark('configure:end');");
     L.push('');
   }
@@ -236,10 +225,11 @@ function appSource(components, mode) {
   L.push("      return props.map((name) => computed[name]).join('|');");
   L.push('    }),');
   L.push('  };');
+  // Only the rules of classes: the tokens are in this CSS too.
   L.push(
     isBaseline
-      ? '  window.__benchMetrics = null;'
-      : '  window.__benchMetrics = T.tastyDebug.summary({ raw: true }).metrics ?? null;',
+      ? '  window.__benchGenerated = 0;'
+      : '  window.__benchGenerated = T.getCSSText().match(/^\\.t/gm)?.length ?? 0;',
   );
   L.push('  window.__benchDone = true;');
   L.push('}');

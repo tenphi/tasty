@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Loading = tasty({
   styles: {
@@ -16,7 +16,15 @@ const Loading = tasty({
 });
 
 const PlaygroundClient = dynamic(
-  () => import('./components/PlaygroundClient'),
+  async () => {
+    const [client, { upgradeHash }] = await Promise.all([
+      import('./components/PlaygroundClient'),
+      import('./lib/hash-state'),
+    ]);
+
+    await upgradeHash();
+    return client;
+  },
   {
     ssr: false,
     loading: () => <Loading data-playground>Loading playground…</Loading>,

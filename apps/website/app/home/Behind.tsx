@@ -1,4 +1,4 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import CubeLogo from './CubeLogo';
 import { Copy, Heading, Label, Link, Pair, Row, Subheading } from './ui';
 
@@ -18,7 +18,7 @@ const Story = tasty(Pair, {
 
 const Creator = tasty(Row, {
   styles: {
-    gap: { '': '1em', '@phone': '0.75em' },
+    gap: { _: '1em', '@phone': '0.75em' },
     margin: '2em top',
     Byline: { preset: 'home-label', margin: '0.5em bottom' },
     Handle: { preset: 'home-note', color: '#secondary', margin: '0.6em top' },
@@ -27,7 +27,7 @@ const Creator = tasty(Row, {
 });
 
 const Profile = tasty(Link, {
-  styles: { textDecoration: { '': 'none', ':hover': 'underline' } },
+  styles: { textDecoration: { _: 'none', ':hover': 'underline' } },
 });
 
 const Portrait = tasty({
@@ -76,7 +76,7 @@ const ArticleLink = tasty({
     alignItems: 'baseline',
     gap: '1em',
     justifyContent: 'space-between',
-    color: { '': '#ink', ':hover': '#paint' },
+    color: { _: '#ink', ':hover': '#paint' },
     textDecoration: 'none',
     Arrow: { color: '#paint' },
   },
@@ -123,7 +123,7 @@ const SponsorCredit = tasty(Row, {
 
 const SponsorLink = tasty({
   as: 'a',
-  styles: { color: { '': '#ink', ':hover': '#paint' } },
+  styles: { color: { _: '#ink', ':hover': '#paint' } },
 });
 
 export default function BehindTasty() {

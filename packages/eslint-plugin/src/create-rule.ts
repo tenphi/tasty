@@ -1,6 +1,7 @@
 import type { ESLintUtils, TSESLint } from '@typescript-eslint/utils';
 import { withJSXReportGate } from './jsx-report-gate.js';
 import { isTypeAwareJSX } from './type-aware-jsx.js';
+import { version } from './version.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -18,6 +19,17 @@ function mergeOption(defaultValue: unknown, value: unknown): unknown {
       ],
     ),
   );
+}
+
+/**
+ * The page of a rule on GitHub, as it was in a release: on `main` it can
+ * describe the next major version. A snapshot has no tag, but its commit in the
+ * version.
+ */
+export function rulePage(name: string, release = version): string {
+  const [, commit] = release.split('-snapshot.');
+  const ref = commit ?? `@tastyle/eslint-plugin@${release}`;
+  return `https://github.com/tenphi/tasty/blob/${ref}/packages/eslint-plugin/docs/rules/${name}.md`;
 }
 
 export function createRule<
@@ -38,12 +50,14 @@ export function createRule<
       ...meta,
       docs: {
         ...meta.docs,
-        url: `https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/docs/rules/${name}.md`,
+        url: rulePage(name),
       },
     },
     defaultOptions,
     create(context) {
-      const options = structuredClone(defaults).map((value, index) => {
+      // This runs for each rule in each file, and most rules have no options.
+      const copy = defaults.length > 0 ? structuredClone(defaults) : [];
+      const options = copy.map((value, index) => {
         const configured = context.options?.[index];
         return configured === undefined
           ? value

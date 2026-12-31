@@ -1,0 +1,434 @@
+import { createHash } from 'crypto';
+
+import type {
+  KeyframesSteps,
+  PropertyDefinition,
+  StyleResult,
+  Styles,
+} from '@tastyle/core';
+import {
+  applyKeyframeNames,
+  categorizeStyleKeys,
+  createPropertyGraph,
+  DEFAULT_PROPERTIES,
+  DEFAULT_ZERO_NAME_PREFIX,
+  formatAtRules,
+  formatKeyframesCSS,
+  formatKeyframesSteps,
+  formatPropertyRule,
+  formatPropertyTypes,
+  formatRules,
+  generateChunkCacheKey,
+  getAnimatedRules,
+  getEffectiveDefinition,
+  getFunctionsKey,
+  getUsedKeyframes,
+  hasPropertyType,
+  indexPropertiesByName,
+  inferPropertyTypes,
+  makeClassName,
+  makeKeyframeName,
+  renderStyles,
+  renderStylesForChunk,
+  resolveRecipesWith,
+  validateNamePrefix,
+} from '@tastyle/core/internal/build';
+import type { Configured, PropertyGraph } from '@tastyle/core/internal/build';
+
+import type { ResolvedZeroConfig } from './config';
+import {
+  getActiveZeroConfig,
+  reapplyZeroConfig,
+  setActiveZeroConfig,
+} from './config';
+
+export interface ExtractedChunk {
+  className: string;
+  css: string;
+}
+
+export interface ExtractedSelector {
+  selector: string;
+  css: string;
+}
+
+export interface ExtractedKeyframes {
+  name: string;
+  css: string;
+}
+
+interface KeyframesExtractionResult {
+  /** Keyframes to inject (deduplicated by content) */
+  keyframes: ExtractedKeyframes[];
+  /** Map from original animation name to canonical name (for replacement) */
+  nameMap: Map<string, string>;
+}
+
+/**
+ * Module-level prefix used by the zero-runtime extractor.
+ * Defaults to `'ts'` so static classes never collide with the runtime
+ * `'t'` classes when both are loaded on the same page. Override via
+ * `setExtractorNamePrefix()` from the Babel plugin so user config flows
+ * into the extractor.
+ */
+let currentNamePrefix: string = DEFAULT_ZERO_NAME_PREFIX;
+
+/**
+ * Set the prefix used by the zero-runtime extractor.
+ * Called by the Babel plugin after resolving user config so that
+ * generated class and keyframe names match the user's configuration.
+ */
+export function setExtractorNamePrefix(prefix: string): void {
+  validateNamePrefix(prefix);
+  currentNamePrefix = prefix;
+}
+
+/**
+ * The hash in a generated name. It has 8 digits, and 6 in `@tenphi/tasty` 3, so
+ * the same styles have another name when both are on one page.
+ */
+function hashContent(content: string): string {
+  return createHash('md5').update(content).digest('hex').slice(0, 8);
+}
+
+/**
+ * Generate a deterministic className from a cache key using content hash.
+ * This ensures the same styles always produce the same className,
+ * regardless of build order or incremental compilation.
+ */
+function generateClassName(cacheKey: string): string {
+  return makeClassName(currentNamePrefix, hashContent(cacheKey));
+}
+
+/**
+ * The configuration set through `/zero` `configure()`, applied to the engine
+ * again if something else replaced it since (the state is process-wide).
+ * The Babel plugin applies and passes its own, and uses the internal
+ * extractors that skip this.
+ */
+function applyActiveConfig(): ResolvedZeroConfig | null {
+  const active = getActiveZeroConfig();
+  if (!active) return null;
+
+  const applied = reapplyZeroConfig(active);
+  if (applied !== active) {
+    setActiveZeroConfig(applied);
+    setExtractorNamePrefix(
+      applied.source.namePrefix ?? DEFAULT_ZERO_NAME_PREFIX,
+    );
+  }
+  return applied;
+}
+
+/**
+ * Extract styles using chunking (for className mode).
+ * Returns multiple classes, one per chunk.
+ */
+export function extractStylesWithChunks(styles: Styles): ExtractedChunk[] {
+  const config = applyActiveConfig();
+  return extractChunks(
+    config ? resolveRecipesWith(styles, config.normalized.recipes) : styles,
+  );
+}
+
+/**
+ * Chunked class extraction against whatever configuration is applied.
+ *
+ * @param nameMap - The emitted name of each keyframes that the styles animate
+ */
+export function extractChunks(
+  styles: Styles,
+  nameMap?: Map<string, string>,
+): ExtractedChunk[] {
+  const chunks: ExtractedChunk[] = [];
+
+  // Categorize style keys into chunks
+  const chunkMap = categorizeStyleKeys(styles as Record<string, unknown>);
+
+  for (const [chunkName, chunkStyleKeys] of chunkMap) {
+    if (chunkStyleKeys.length === 0) continue;
+
+    // Generate cache key for this chunk (used for className hash)
+    const baseKey = generateChunkCacheKey(styles, chunkName, chunkStyleKeys);
+
+    // Render styles for this chunk
+    const renderResult = renderStylesForChunk(
+      styles,
+      chunkName,
+      chunkStyleKeys,
+      baseKey,
+    );
+
+    if (renderResult.rules.length === 0) continue;
+
+    // The keyframes are not in the styles of a chunk, but the class depends on
+    // their emitted names, which stand for the steps.
+    const { rules, cacheKey } = applyKeyframeNames(
+      renderResult.rules,
+      nameMap,
+      baseKey,
+    );
+    const className = generateClassName(cacheKey);
+
+    chunks.push({ className, css: formatRules(rules, className) });
+  }
+
+  return chunks;
+}
+
+/**
+ * Extract styles for a specific selector (for global/selector mode).
+ * Returns a single CSS block, led by the `@keyframes` its rules animate.
+ */
+export function extractStylesForSelector(
+  selector: string,
+  styles: Styles,
+): ExtractedSelector {
+  const config = applyActiveConfig();
+  const css = extractSelectorCSS(
+    selector,
+    config ? resolveRecipesWith(styles, config.normalized.recipes) : styles,
+    config?.normalized.keyframes,
+  );
+
+  return { selector, css };
+}
+
+/**
+ * Selector-mode CSS with the `@keyframes` its rules animate — local ones and
+ * the given global ones — under hashed names the rules are rewritten to.
+ */
+export function extractSelectorCSS(
+  selector: string,
+  styles: Styles,
+  globalKeyframes?: Record<string, KeyframesSteps> | null,
+): string {
+  const { keyframes, nameMap } = extractKeyframesFromStyles(
+    styles,
+    globalKeyframes,
+  );
+
+  return [
+    ...keyframes.map((kf) => kf.css),
+    renderSelectorCSS(selector, styles, nameMap),
+  ].join('\n\n');
+}
+
+/**
+ * Selector-mode rules alone, for callers that emit the keyframes themselves.
+ */
+export function renderSelectorCSS(
+  selector: string,
+  styles: Styles,
+  nameMap: Map<string, string>,
+): string {
+  const { rules } = applyKeyframeNames(renderStyles(styles, selector), nameMap);
+  return rules.map(formatRule).join('\n\n');
+}
+
+/** The CSS of a rule that has its full selector, inside its at-rules. */
+function formatRule(rule: StyleResult): string {
+  const declarations = rule.startingStyle
+    ? `@starting-style { ${rule.declarations} }`
+    : rule.declarations;
+  let css = `${rule.selector} { ${declarations} }`;
+
+  // The first at-rule is the outer one.
+  for (const atRule of [...(rule.atRules ?? [])].reverse()) {
+    css = `${atRule} {\n  ${css}\n}`;
+  }
+
+  return css;
+}
+
+/**
+ * Generate a deterministic keyframes name from content hash.
+ * This ensures the same keyframes content always produces the same name,
+ * enabling automatic deduplication across elements and files.
+ *
+ * Uses the configured prefix with a `kf` discriminator so keyframe names
+ * stay visually distinct from class names sharing the same prefix.
+ */
+function generateKeyframesName(steps: KeyframesSteps, styles: Styles): string {
+  return makeKeyframeName(
+    currentNamePrefix,
+    hashContent(JSON.stringify(steps) + getFunctionsKey(styles)),
+  );
+}
+
+/**
+ * Extract keyframes that are used in styles.
+ * Merges local @keyframes with global keyframes, filters to only used ones.
+ * Generates hash-based names from content for automatic deduplication.
+ *
+ * @param styles - The styles object (may contain @keyframes and animation properties)
+ * @param globalKeyframes - Optional global keyframes from config
+ * @returns Keyframes to inject and name mapping for replacement
+ */
+export function extractKeyframesFromStyles(
+  styles: Styles,
+  globalKeyframes?: Record<string, KeyframesSteps> | null,
+): KeyframesExtractionResult {
+  const emptyResult: KeyframesExtractionResult = {
+    keyframes: [],
+    nameMap: new Map(),
+  };
+
+  const usedKeyframes = getUsedKeyframes(styles, globalKeyframes);
+  if (!usedKeyframes) return emptyResult;
+
+  // Generate hash-based names and collect unique keyframes
+  const seenHashes = new Set<string>();
+  const nameMap = new Map<string, string>();
+  const keyframesToEmit: ExtractedKeyframes[] = [];
+
+  for (const [originalName, steps] of Object.entries(usedKeyframes)) {
+    const hashedName = generateKeyframesName(steps, styles);
+
+    // Always map original name to hashed name (for CSS replacement)
+    nameMap.set(originalName, hashedName);
+
+    // Only emit each unique keyframe once
+    if (!seenHashes.has(hashedName)) {
+      seenHashes.add(hashedName);
+      const css = formatKeyframesCSS(hashedName, steps);
+      keyframesToEmit.push({ name: hashedName, css });
+    }
+  }
+
+  return { keyframes: keyframesToEmit, nameMap };
+}
+
+// ============================================================================
+// Property Extraction (auto-infer @property types for zero-runtime)
+// ============================================================================
+
+export interface ExtractedProperty {
+  name: string;
+  css: string;
+}
+
+export interface PropertyExtractionOptions {
+  /** `false` turns automatic `@property` inference off. */
+  autoPropertyTypes?: boolean;
+  /** The configured keyframes, which the styles can animate. */
+  keyframes?: Record<string, KeyframesSteps>;
+  /**
+   * What the configuration registers. Its definition of a property wins over
+   * the one of the styles, and no type is inferred for its properties.
+   */
+  configured?: Pick<Configured, 'definitions' | 'properties' | 'types'>;
+  /** What the other styles of the same CSS say about the properties. */
+  graph?: PropertyGraph;
+}
+
+/**
+ * The `@property` rules a configuration registers: Tasty's defaults (`#white`,
+ * `#border`, `$gap`, `$radius`, …) overlaid with `config.properties`, the same
+ * set the runtime registers.
+ *
+ * Style handlers read several of the defaults with no fallback of their own,
+ * so CSS from `extractStylesWithChunks()` and `extractStylesForSelector()`
+ * needs these rules alongside it, once per stylesheet.
+ *
+ * @param properties - Properties to overlay on the defaults. Without it, the
+ * ones set through `/zero` `configure()` (plugins included).
+ */
+export function extractConfigProperties(
+  properties: Record<string, PropertyDefinition> = getActiveZeroConfig()
+    ?.normalized.properties ?? {},
+): ExtractedProperty[] {
+  const index = indexPropertiesByName({ ...DEFAULT_PROPERTIES, ...properties });
+
+  return [...index].map(([name, definition]) => ({
+    name,
+    css: formatPropertyRule(name, definition),
+  }));
+}
+
+/**
+ * Extract the `@property` rules of a styles object: those it defines under
+ * `'@property'`, and those whose type can be inferred from a value in the
+ * keyframes that it animates and in its declarations.
+ *
+ * @param styles - The styles object
+ * @param options - Whether inference is on, and which properties to leave alone
+ * @param selector - The selector that gets the styles, when it is not a class
+ * @returns Array of @property CSS rules to inject
+ */
+export function extractPropertiesFromStyles(
+  styles: Styles,
+  options?: PropertyExtractionOptions,
+  selector?: string,
+): ExtractedProperty[] {
+  const rules = new Map<string, ExtractedProperty>();
+  const { definitions, properties, types } = options?.configured ?? {};
+
+  // A definition comes before inference, and a configured one before both, as
+  // at run time.
+  formatAtRules(
+    { '@property': styles['@property'] },
+    getEffectiveDefinition,
+    (_kind, name, css) => {
+      if (!rules.has(name) && !properties?.has(name)) {
+        rules.set(name, { name, css });
+      }
+    },
+  );
+
+  if (options?.autoPropertyTypes !== false) {
+    const defined = new Set(rules.keys());
+    const inferred = new Map(types);
+    const graph = options?.graph ?? createPropertyGraph();
+    const infer = (sources: Parameters<typeof inferPropertyTypes>[0]) => {
+      const found = inferPropertyTypes(sources, graph, definitions);
+      for (const [name, type] of found) {
+        if (defined.has(name) || properties?.has(name)) continue;
+        if (hasPropertyType(inferred.get(name), type.syntax!)) continue;
+        const css = formatPropertyRule(name, type);
+        inferred.set(name, css);
+        rules.set(name, { name, css: formatPropertyTypes([css]) });
+      }
+    };
+
+    // The keyframes come first, as at run time.
+    const keyframes = Object.values(
+      getUsedKeyframes(styles, options?.keyframes) ?? {},
+    );
+    for (const steps of keyframes) infer([formatKeyframesSteps(steps)]);
+
+    const chunks = selector
+      ? [renderStyles(styles, selector)]
+      : [...categorizeStyleKeys(styles as never)].map(
+          ([name, keys]) => renderStylesForChunk(styles, name, keys).rules,
+        );
+    chunks.forEach(infer);
+    getAnimatedRules(keyframes, chunks).forEach(infer);
+  }
+
+  return [...rules.values()];
+}
+
+// ============================================================================
+// Fonts, counter styles and functions
+// ============================================================================
+
+/**
+ * The rules that the styles define. Those of the configuration are in its own
+ * CSS, once. With the same name, the last one replaces the first.
+ *
+ * With the polyfill, `@function` only registers the functions: there are no
+ * rules.
+ */
+export function extractRules(
+  key: '@font-face' | '@counter-style' | '@function',
+  styles: Styles,
+): { name: string; css: string }[] {
+  const rules = new Map<string, { name: string; css: string }>();
+  formatAtRules(
+    { [key]: styles[key] } as Styles,
+    getEffectiveDefinition,
+    (_kind, name, css) => rules.set(name, { name, css }),
+  );
+  return [...rules.values()];
+}

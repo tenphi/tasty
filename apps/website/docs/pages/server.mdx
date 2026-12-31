@@ -7,7 +7,7 @@ The browser sees HTML before it knows how to run your app. Give it the styles at
 
 ## One collector per request
 
-In Node 20+ with `AsyncLocalStorage`, render inside the collector scope. A module-level collector could remember another customer's order.
+In Node 22+ with `AsyncLocalStorage`, render inside the collector scope. A module-level collector could remember another customer's order.
 
 ```tsx title="server.tsx"
 import { renderToString } from 'react-dom/server';
@@ -15,7 +15,7 @@ import type { ReactElement } from 'react';
 import {
   createServerStyleCollector,
   runWithCollector,
-} from '@tenphi/tasty/ssr';
+} from '@tastyle/react/ssr';
 
 export function renderPage(app: ReactElement) {
   const collector = createServerStyleCollector();
@@ -28,14 +28,14 @@ export function renderPage(app: ReactElement) {
 }
 ```
 
-Put `html` in the mount node. Put `css` in a `<style data-tasty-ssr>` in the head using the project's CSP nonce where required. For a static response your work can end there. For hydration, send `classes` as page data using your framework's serializer.
+Put `html` in the mount node. Put `css` in a `<style data-tastyle-ssr>` in the head using the project's CSP nonce where required. For a static response your work can end there. For hydration, send `classes` as page data using your framework's serializer.
 
 ## Register before the first client render
 
 ```tsx title="client.tsx"
 import type { ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-import { hydrateTastyClasses } from '@tenphi/tasty/ssr/client';
+import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
 
 export function start(root: HTMLElement, app: ReactElement, classes: string[]) {
   hydrateTastyClasses(classes);

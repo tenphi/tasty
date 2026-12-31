@@ -1,7 +1,7 @@
 // Use the arrow keys to taste a different palette.
 // Swap #success-accent-surface for #info-accent-surface, then try dark mode.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { OwnerProvider } from '@uniaria/react';
 import { useRadio } from '@uniaria/react/radio';
 import { useRadioGroup } from '@uniaria/react/radio-group';
@@ -9,15 +9,16 @@ import { useRadioGroup } from '@uniaria/react/radio-group';
 const Pint = tasty({
   styles: {
     '#syrup': {
-      '': '#accent-surface',
+      _: '#accent-surface',
       'flavor=Mint': '#success-accent-surface',
       'flavor=Cherry': '#danger-accent-surface',
     },
     recipe: 'stage panel',
     fill: '#syrup',
     color: '#accent-surface-text',
-    border: 'none',
-    Label: { $: '> Label', preset: 'label' },
+    border: false,
+    // Only the Label right inside: each Choice has one too.
+    Label: { $: '>', preset: 'label' },
     Name: { preset: 'display', margin: '2x 0' },
     Choices: { recipe: 'row', border: '#current.5 top', padding: '2x top' },
   },
@@ -33,13 +34,13 @@ const Choice = tasty({
     radius: 'round',
     border: '#current.5',
     fill: {
-      '': '#clear',
+      _: '#clear',
       ':hover': '#current.1',
       selected: '#accent-surface-text',
     },
-    color: { '': '#accent-surface-text', selected: '#syrup' },
+    color: { _: '#accent-surface-text', selected: '#syrup' },
     outline: {
-      '': 'none',
+      _: 'none',
       'focus-visible': '1ow #accent-surface-text / 0.375x',
     },
     preset: 'control',

@@ -1,5 +1,5 @@
 import './setup.mjs';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 // #region component
 export const Tag = tasty({
@@ -9,7 +9,7 @@ export const Tag = tasty({
   styleProps: ['margin'],
   styles: {
     '#tag': '#current',
-    padding: { '': '1x 2x', 'density=compact': '.5x 1x' },
+    padding: { _: '1x 2x', 'density=compact': '.5x 1x' },
     radius: '1r',
   },
   variants: {

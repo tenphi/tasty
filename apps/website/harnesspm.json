@@ -3,9 +3,10 @@
   "replace": {
     "glaze:skills/glaze-theme": "./harnesspm/skills/glaze-theme"
   },
+  "exclude": ["@tenphi/eslint-plugin-tasty", "@tenphi/tasty"],
   "trust": {
-    "@tenphi/eslint-plugin-tasty": true,
+    "@tastyle/eslint-plugin": true,
     "@tenphi/glaze": true,
-    "@tenphi/tasty": true
+    "tastyle": true
   }
 }

@@ -13,7 +13,7 @@ tester.run('prefer-longhand-property', rule, {
     // The longhands are the preferred form.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto' } });
       `,
     },
@@ -21,21 +21,34 @@ tester.run('prefer-longhand-property', rule, {
     // longhands win.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { flexShrink: 0 } });
       `,
     },
     // Each longhand can carry its own state map.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { flexGrow: { '': 1, 'has-height': 0 } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { flexGrow: { _: 1, 'has-height': 0 } } });
       `,
     },
+    // These leave no part out.
+    ...[
+      `'none'`,
+      `'auto'`,
+      `'inherit'`,
+      `'1 1 calc(50% - 1x)'`,
+      `{ _: '1 1 0', compact: 'none' }`,
+    ].map(
+      (value) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { flex: ${value} } });
+      `,
+    ),
     // Unrelated properties are untouched.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { flow: 'column', gap: '1x' } });
       `,
     },
@@ -43,22 +56,29 @@ tester.run('prefer-longhand-property', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { flex: '1 1 0' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { flex: { _: 'none', wide: '1' } } });
       `,
       errors: [{ messageId: 'preferLonghand' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { flex: '1 0' } });
+      `,
+      errors: [{ messageId: 'preferLonghand' }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { flex: 0 } });
       `,
       errors: [{ messageId: 'preferLonghand' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { flex: { '': '1', collapsed: '0' } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { flex: { _: '1', collapsed: '0' } } });
       `,
       errors: [{ messageId: 'preferLonghand' }],
     },

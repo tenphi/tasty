@@ -8,13 +8,20 @@ updates:
       default-days: 14
       # First-party packages skip the cooldown, matching pnpm-workspace.yaml.
       exclude:
+        - '@tastyle/*'
+        - tastyle
         - '@tenphi/*'
         - '@harnesspm/*'
         - '@uniaria/*'
-    # website-bump.yml moves these after each release.
     ignore:
-      - dependency-name: '@tenphi/tasty'
+      # website-bump.yml moves these after each release.
+      - dependency-name: '@tastyle/*'
+      - dependency-name: tastyle
       - dependency-name: '@tenphi/glaze'
+      # Tasty 3, which the tests of `tastyle migrate` compare with. Its version
+      # belongs to what they expect.
+      - dependency-name: '@tenphi/tasty'
+      - dependency-name: tasty-v3
     groups:
       babel:
         patterns: ['@babel/*']

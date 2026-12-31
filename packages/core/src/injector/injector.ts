@@ -1,0 +1,1007 @@
+/**
+ * Style injector that works with structured style objects
+ * Eliminates CSS string parsing for better performance
+ */
+
+import { inferProperties, resolveProperty } from '../config-resources';
+import type { StyleResult } from '../pipeline';
+import { getEffectiveDefinition } from '../properties';
+import type { InferenceRule } from '../properties/infer-types';
+import { hashAtRule, hashString } from '../utils/hash';
+import { checkInDevEnv, warnNameConflict } from '../utils/warnings';
+import {
+  DEFAULT_NAME_PREFIX,
+  makeClassName,
+  makeKeyframeName,
+  tastyClassRegex,
+  validateNamePrefix,
+} from '../utils/name-prefix';
+import {
+  formatPropertyDeclarations,
+  getPropertyLayer,
+} from '../ssr/format-property';
+
+import {
+  enqueueStyleWrite,
+  flushStyles,
+  isBatchWindowOpen,
+  warnBatchProviderMissing,
+} from './batch';
+import type { QueuedWrite } from './batch';
+import {
+  hasServerProperty,
+  setServerCSS,
+  syncServerStyles,
+} from './server-sheets';
+import { getDocument, SheetManager } from './sheet-manager';
+import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
+import { formatCounterStyleDeclarations } from '../counter-style';
+import {
+  formatFunctionDeclarations,
+  formatFunctionPrelude,
+  parseFunctionName,
+} from '../functions';
+import { PENDING_RULE_INDEX } from './types';
+import type {
+  CounterStyleDescriptors,
+  FontFaceDescriptors,
+  FunctionDefinition,
+  GCOptions,
+  GlobalInjectResult,
+  InjectOptions,
+  InjectResult,
+  KeyframesCacheEntry,
+  KeyframesInfo,
+  KeyframesResult,
+  KeyframesSteps,
+  PropertyDefinition,
+  RawCSSResult,
+  RootRegistry,
+  StyleInjectorConfig,
+  StyleRule,
+} from './types';
+
+/**
+ * How long a class is left alone after it was last known to be wanted.
+ * Long enough that a render cannot plausibly still be waiting to commit one.
+ */
+const DEFAULT_GC_GRACE = 10_000;
+
+/** The dispose handle when there is nothing to release. */
+const noop = () => {
+  /* nothing to release */
+};
+
+/** The handle of a write, which can still be in the queue. */
+const undoable = (queued: QueuedWrite | null, undo: () => void) => ({
+  dispose: () => {
+    if (queued && !queued.done) queued.cancelled = true;
+    else undo();
+  },
+});
+
+/** Of two calls, the second one would release what another owner holds. */
+const once = (release: () => void) => () => {
+  release();
+  release = noop;
+};
+
+/**
+ * Placeholder `KeyframesInfo` for a cache entry reserved by a batched write and
+ * not yet backed by a real rule. Only ever read through `entry.pending`, which
+ * is checked before the info is used.
+ */
+const EMPTY_KEYFRAMES_INFO = {
+  name: '',
+  ruleIndex: PENDING_RULE_INDEX,
+  sheetIndex: PENDING_RULE_INDEX,
+} as unknown as KeyframesInfo;
+
+export class StyleInjector {
+  private sheetManager: SheetManager;
+  private config: StyleInjectorConfig;
+  private globalRuleCounter = 0;
+  /** Cancels the scheduled sweep, whichever timer scheduled it. */
+  private cancelPendingGC: (() => void) | null = null;
+  private namePrefix: string;
+  private classRegex: RegExp;
+
+  /**
+   * Bumped by `destroy()`, and when a sweep finds a class that went out of use:
+   * from then on its rules can go. A cache of class names handed out earlier,
+   * such as a `tasty()` factory's, starts again, so the next render asks
+   * `inject()` for the class, which keeps it.
+   */
+  evictions = 0;
+
+  /**
+   * Stands for what is on the page now. `destroy()` replaces it, so the next
+   * style writes the configured ones again.
+   */
+  page = {};
+
+  /** @internal — for the modules of core that read or write a registry */
+  get _sheetManager(): SheetManager {
+    return this.sheetManager;
+  }
+
+  /**
+   * Register inferable custom properties used by a set of declarations. In a
+   * batch, it waits for the earlier writes: a definition there stays.
+   */
+  inferProperties(
+    rules: readonly InferenceRule[],
+    options?: { root?: Document | ShadowRoot },
+  ): void {
+    if (this.config.autoPropertyTypes === false) return;
+
+    const doc = getDocument(options?.root || document);
+    const registry = this.sheetManager.getRegistry(doc);
+
+    // Another document has none of the configured ones, and keyframes can come
+    // before the first style, which writes them.
+    this.writeSheet(() => {
+      inferProperties(
+        rules,
+        registry.propertyGraph,
+        (name) => registry.injectedProperties.get(name),
+        (name, definition, isInferred) =>
+          this.insertProperty(doc, name, definition, isInferred),
+      );
+    });
+  }
+
+  /**
+   * Whether sheet writes should be queued instead of applied immediately.
+   *
+   * Only ever true on the client: SSR collects CSS as text and the RSC path
+   * returns it as strings, so neither has a live sheet to batch writes against.
+   *
+   * In the default `true` mode a write is only queued inside an open batch
+   * window — a commit in which `<TastyBatchProvider>` rendered and will
+   * therefore flush in its insertion effect, before any layout effect can
+   * measure. Everything else falls through to a synchronous write, so enabling
+   * the flag cannot make a `useLayoutEffect` read an unstyled element.
+   * `'always'` drops the gate and accepts that trade for wider coverage.
+   */
+  private get batching(): boolean {
+    const mode = this.config.batchInjection;
+    if (!mode || typeof document === 'undefined') return false;
+    if (mode === 'always') return true;
+    if (isBatchWindowOpen()) return true;
+    warnBatchProviderMissing();
+    return false;
+  }
+
+  /**
+   * Apply a sheet write now, or queue it when batching is on.
+   * Returns the queue handle when deferred, so the caller can cancel it if it
+   * disposes before the flush.
+   */
+  private writeSheet(task: () => void): QueuedWrite | null {
+    if (this.batching) return enqueueStyleWrite(task);
+    task();
+    return null;
+  }
+
+  /**
+   * Insert an at-rule, honouring batching, unless the server wrote the same.
+   *
+   * `onApplied` records the caller's dedupe bookkeeping. When the write is
+   * queued it runs eagerly, so a repeat call before the flush bails out instead
+   * of queueing the same rule twice — the same reasoning as
+   * `insertProperty`'s eager marking. When written synchronously it runs
+   * only on success, preserving the existing retry-on-failure behaviour.
+   */
+  private writeGlobalRule(
+    registry: RootRegistry,
+    rule: StyleRule,
+    key: string,
+    root: Document | ShadowRoot,
+    onApplied?: () => void,
+  ): void {
+    const insert = () =>
+      this.sheetManager.insertGlobalRule(registry, [rule], key, root);
+    const css = `${rule.selector} { ${rule.declarations} }`;
+
+    syncServerStyles(this.sheetManager, registry);
+    if (registry.serverAtRules.has(hashAtRule(css))) {
+      onApplied?.();
+    } else if (this.batching) {
+      onApplied?.();
+      enqueueStyleWrite(insert);
+    } else if (insert()) {
+      onApplied?.();
+    }
+  }
+
+  constructor(config: StyleInjectorConfig = {}) {
+    if (config.namePrefix !== undefined) {
+      validateNamePrefix(config.namePrefix);
+    }
+    this.config = config;
+    this.sheetManager = new SheetManager(config);
+    this.namePrefix = config.namePrefix ?? DEFAULT_NAME_PREFIX;
+    this.classRegex = tastyClassRegex(this.namePrefix);
+  }
+
+  /**
+   * Inject styles from StyleResult objects
+   */
+  inject(rules: StyleResult[], options?: InjectOptions): InjectResult {
+    const root = options?.root || document;
+    const registry = this.sheetManager.getRegistry(root);
+    // `pin: false` injects without holding the class: the caller keeps no handle
+    // and lets the DOM decide when the class is done (see `gc()`).
+    const pin = options?.pin ?? true;
+
+    if (rules.length === 0) {
+      return {
+        className: '',
+        dispose: noop,
+      };
+    }
+
+    const cacheKey = options?.cacheKey;
+    let className = cacheKey && registry.cacheKeyToClassName.get(cacheKey);
+
+    if (!className) {
+      syncServerStyles(this.sheetManager, registry);
+      // The same key gives the same name on a server with the same prefix.
+      // Without one, the whole rules name the class. Two of them can differ only
+      // in the condition: `atRules`, `rootPrefix` or `startingStyle`.
+      className = makeClassName(
+        this.namePrefix,
+        hashString(cacheKey || JSON.stringify(rules)),
+      );
+      if (cacheKey) registry.cacheKeyToClassName.set(cacheKey, className);
+    }
+
+    // In a sheet, queued for one, or from the server: injecting again would
+    // duplicate every rule. Handing the class to a render makes it wanted again:
+    // clearing the cold mark puts it back in band 1/3, so a sweep cannot take it
+    // out from under a render that has not committed yet.
+    if (registry.rules.has(className)) {
+      registry.unusedSince.delete(className);
+      return this.hold(registry, className, pin);
+    }
+
+    const name = className;
+    const rulesToInsert = rules.map((rule) =>
+      rule.needsClassName
+        ? {
+            ...rule,
+            // `|||` separates the selectors of an OR condition.
+            selector: rule.selector
+              .split('|||')
+              .map(
+                (part) =>
+                  `${rule.rootPrefix ? `${rule.rootPrefix} ` : ''}.${name}.${name}${part}`,
+              )
+              .join(', '),
+          }
+        : rule,
+    );
+
+    // Until the rules are written, so that a sibling with the same class, which
+    // is very common, doesn't queue them again.
+    registry.rules.set(name, {
+      className: name,
+      ruleIndex: PENDING_RULE_INDEX,
+      sheetIndex: PENDING_RULE_INDEX,
+    });
+
+    // The types come first, and in the same queue slot, so batching keeps the
+    // order of the sheet.
+    this.writeSheet(() => {
+      this.inferProperties(rulesToInsert, { root });
+
+      const ruleInfo = this.sheetManager.insertRule(
+        registry,
+        rulesToInsert,
+        name,
+        root,
+      );
+      // Without a rule, a later render tries again.
+      if (ruleInfo) registry.rules.set(name, ruleInfo);
+      else registry.rules.delete(name);
+    });
+
+    return this.hold(registry, name, pin);
+  }
+
+  /**
+   * Inject global styles (rules without a generated tasty class selector)
+   *
+   * @param place - Its rules take the place of the last ones with the same key.
+   *   `css` and `text` are those of `setServerCSS()`.
+   */
+  injectGlobal(
+    rules: StyleResult[],
+    options?: { root?: Document | ShadowRoot },
+    place?: { key: string; text: string; css: string },
+  ): GlobalInjectResult {
+    const root = options?.root || document;
+    const registry = this.sheetManager.getRegistry(root);
+    // Not the name of a class: it could collide with the one of an element.
+    const key = place?.key ?? `${this.globalRuleCounter++}`;
+
+    if (!place && !rules?.length) return { dispose: noop };
+
+    // The `@property` auto-registration inserts rules of its own, so it stays in
+    // the same queue slot as the rules that triggered it. Global rules are style
+    // rules and do take part in the cascade, so they share the one FIFO with
+    // component rules — that is what keeps sheet order identical to unbatched
+    // output, and equal-specificity rules resolve by document order.
+    const queued = this.writeSheet(() => {
+      // Auto-register @property for custom properties in global rules
+      this.inferProperties(rules, { root });
+
+      if (place) {
+        const { css, text } = place;
+        if (setServerCSS(this.sheetManager, root, key, css, text, css)) {
+          this.sheetManager.deleteGlobalRule(registry, key);
+          return;
+        }
+        // Without rules now and before, it has no place yet, as on a server.
+        if (!rules.length && !registry.globalRules.has(key)) return;
+      }
+
+      this.sheetManager.insertGlobalRule(
+        registry,
+        rules as unknown as StyleRule[],
+        key,
+        root,
+      );
+    });
+
+    return undoable(queued, () =>
+      this.sheetManager.deleteGlobalRule(registry, key),
+    );
+  }
+
+  /**
+   * Inject raw CSS text directly without parsing
+   * This is a low-overhead alternative to createGlobalStyle for raw CSS
+   * The CSS is inserted into a separate style element to avoid conflicts with tasty's chunking
+   *
+   * @param key - CSS takes the place of the last one with the same key
+   */
+  injectRawCSS(
+    css: string,
+    options?: { root?: Document | ShadowRoot },
+    key = `${this.globalRuleCounter++}`,
+  ): RawCSSResult {
+    const root = options?.root || document;
+
+    // Raw CSS is arbitrary and does take part in the cascade, so it goes through
+    // the same FIFO as component and global rules.
+    const queued = this.writeSheet(() => {
+      // The browser has its own copy, also of what the server wrote: it comes
+      // after the components that mount later.
+      setServerCSS(this.sheetManager, root, key, css, key + css);
+      this.sheetManager.setRawCSS(root, key, css);
+    });
+
+    return undoable(queued, () => this.sheetManager.setRawCSS(root, key));
+  }
+
+  /**
+   * Get raw CSS text for SSR
+   */
+  getRawCSSText(options?: { root?: Document | ShadowRoot }): string {
+    flushStyles();
+    const root = options?.root || document;
+    return this.sheetManager.getRawCSSText(root);
+  }
+
+  /**
+   * Take a reference on local `@keyframes`, under the deterministic names the
+   * caller resolved.
+   *
+   * One reference per distinct set of steps, shared by every class that ends up
+   * animating it, so a repeat render takes nothing further. Ownership is
+   * assigned by `ownKeyframes()` once the rules exist to be inspected.
+   */
+  holdKeyframes(
+    steps: Record<string, KeyframesSteps>,
+    names: Map<string, string>,
+    options?: { root?: Document | ShadowRoot },
+  ): Map<string, string> {
+    const root = options?.root || document;
+    const registry = this.sheetManager.getRegistry(root);
+    // Authored name -> the entry key holding it, so a chunk that runs the
+    // animation can be recorded as an owner.
+    const keys = new Map<string, string>();
+
+    for (const [authored, definition] of Object.entries(steps)) {
+      const resolved = names.get(authored) ?? authored;
+      let entry = registry.localKeyframes.get(resolved);
+
+      if (!entry) {
+        const injected = this.keyframes(definition, { name: resolved, root });
+        entry = {
+          name: injected.toString(),
+          dispose: injected.dispose,
+          owners: new Set(),
+        };
+        registry.localKeyframes.set(resolved, entry);
+      }
+
+      keys.set(authored, resolved);
+    }
+
+    return keys;
+  }
+
+  /**
+   * Record that `className` animates these keyframes, so the reference is
+   * released when the last such class is collected.
+   *
+   * Only classes whose rules actually reference the animation should be here:
+   * a class that merely rendered alongside one would otherwise keep the
+   * keyframes alive for as long as it lives.
+   */
+  ownKeyframes(
+    key: string,
+    className: string,
+    options?: { root?: Document | ShadowRoot },
+  ): void {
+    const registry = this.sheetManager.getRegistry(options?.root || document);
+    registry.localKeyframes.get(key)?.owners.add(className);
+  }
+
+  /**
+   * Count a caller that holds the class. At zero the class is not deleted: it
+   * stays cached and collectible, and `gc()` decides when it actually goes.
+   */
+  private hold(
+    { pinCounts }: RootRegistry,
+    className: string,
+    pin: boolean,
+  ): InjectResult {
+    if (!pin) return { className, dispose: noop };
+
+    const count = (change: number) =>
+      pinCounts.set(className, (pinCounts.get(className) ?? 0) + change);
+    count(1);
+    return { className, dispose: once(() => count(-1)) };
+  }
+
+  /**
+   * Remove the styles that are neither in the DOM nor referenced by an
+   * outstanding `inject()` handle, also below `capacity`. The ones that no
+   * earlier sweep has found unused, at least `grace` before, stay.
+   */
+  cleanup(root?: Document | ShadowRoot): void {
+    this.gc({ root, force: true });
+  }
+
+  /**
+   * Get the CSS text of every sheet for `root`. Needs a DOM.
+   */
+  getCSSText(options?: { root?: Document | ShadowRoot }): string {
+    flushStyles();
+    const root = options?.root || document;
+    const registry = this.sheetManager.getRegistry(root);
+    return this.sheetManager.getCSSText(registry);
+  }
+
+  /**
+   * Get CSS only for the provided tasty classNames (e.g., ["t0","t3"])
+   */
+  getCSSTextForClasses(
+    classNames: Iterable<string>,
+    options?: { root?: Document | ShadowRoot },
+  ): string {
+    flushStyles();
+    const root = options?.root || document;
+    const registry = this.sheetManager.getRegistry(root);
+
+    const cssChunks: string[] = [];
+    for (const cls of classNames) {
+      const info = registry.rules.get(cls);
+      // Not for a class of the server: it has no sheet here.
+      const sheet = info && registry.sheets[info.sheetIndex];
+      if (!sheet) continue;
+
+      const cssRules = this.sheetManager.getCSSSheet(sheet)?.cssRules;
+      for (const i of info.indices ?? []) {
+        // The browser drops the rules of a text that it doesn't know.
+        const css = sheet.textRules?.[i] ?? cssRules?.[i]?.cssText;
+        if (css) cssChunks.push(css);
+      }
+    }
+    return cssChunks.join('\n');
+  }
+
+  /**
+   * Define a CSS @property custom property.
+   *
+   * The name is a token:
+   * - `$name` → defines `--name`
+   * - `#name` → defines `--name-color` (auto-sets syntax: '<color>', defaults initialValue: 'transparent')
+   *
+   * Example: `property('$rotation', { syntax: '<angle>', initialValue: '0deg' })`
+   *
+   * It has no dispose: the property is global. The definition of `configure()`
+   * or of Tasty itself wins, and without one the first. Another one is ignored.
+   * It wins over a type that Tasty inferred from a value.
+   */
+  property(
+    name: string,
+    options?: PropertyDefinition & {
+      root?: Document | ShadowRoot;
+    },
+  ): void {
+    const property = resolveProperty(name, options ?? {});
+    if (property) {
+      this.insertProperty(
+        getDocument(options?.root),
+        property.cssName,
+        property.definition,
+      );
+    }
+  }
+
+  /**
+   * Write the `@property` rule for a CSS name, unless the document has one. The
+   * one for an inferred type goes into a layer, as in `formatPropertyTypes()`,
+   * so a definition wins over it, and a property without a type over a type.
+   *
+   * @internal
+   */
+  insertProperty(
+    root: Document,
+    cssName: string,
+    definition: PropertyDefinition,
+    isInferred = false,
+  ): void {
+    const registry = this.sheetManager.getRegistry(root);
+    const existing = registry.injectedProperties.get(cssName);
+    const kind = isInferred ? definition.syntax! : 'definition';
+    if (existing === 'definition') return;
+
+    // Mark as attempted BEFORE inserting so repeated calls bail early even
+    // when the insertion ultimately fails (e.g., engines like jsdom that
+    // don't support @property reject every @property rule unconditionally).
+    // Without this, every render's auto-property scan would re-attempt the
+    // same rejected rules and flood the console with warnings.
+    registry.injectedProperties.set(cssName, kind);
+
+    // A second one of the same kind would win on the page.
+    if (hasServerProperty(root, cssName, kind)) return;
+
+    const declarations = formatPropertyDeclarations(cssName, definition);
+    const rule: StyleRule = {
+      selector: `@property ${cssName}`,
+      declarations,
+      atRules: isInferred ? [getPropertyLayer(declarations)] : undefined,
+    };
+    const key = `property:${cssName}:${kind}`;
+    this.writeGlobalRule(registry, rule, key, root);
+  }
+
+  /**
+   * Check whether the page has a `@property` rule of Tasty for a name, from this
+   * injector or from the server.
+   *
+   * The name is a token: `$name` checks `--name`, and `#name` checks
+   * `--name-color`.
+   */
+  isPropertyDefined(
+    name: string,
+    options?: { root?: Document | ShadowRoot },
+  ): boolean {
+    flushStyles();
+    const root = getDocument(options?.root);
+    const registry = this.sheetManager.getRegistry(root);
+
+    const property = getEffectiveDefinition(name, {});
+
+    return (
+      !!property &&
+      (registry.injectedProperties.has(property.cssName) ||
+        hasServerProperty(root, property.cssName, ''))
+    );
+  }
+
+  /**
+   * Inject a CSS @font-face rule.
+   *
+   * Permanent and global — no dispose or ref-counting.
+   * Deduplicates by content hash (family + descriptors).
+   */
+  fontFace(
+    family: string,
+    descriptors: FontFaceDescriptors,
+    options?: { root?: Document | ShadowRoot },
+  ): void {
+    const root = getDocument(options?.root);
+    const registry = this.sheetManager.getRegistry(root);
+
+    const hash = fontFaceContentHash(family, descriptors);
+
+    if (registry.injectedFontFaces.has(hash)) {
+      return;
+    }
+
+    const rule: StyleRule = {
+      selector: '@font-face',
+      declarations: formatFontFaceDeclarations(family, descriptors),
+    } as StyleRule;
+
+    this.writeGlobalRule(registry, rule, `fontface:${hash}`, root, () => {
+      registry.injectedFontFaces.add(hash);
+    });
+  }
+
+  /**
+   * Inject a CSS @counter-style rule.
+   *
+   * Permanent and global — no dispose or ref-counting. The first definition of
+   * a name stays. Pass `weak: true` for global `configure()` definitions, which
+   * give way to another one, whichever comes first.
+   */
+  counterStyle(
+    name: string,
+    descriptors: CounterStyleDescriptors,
+    options?: { root?: Document | ShadowRoot; weak?: boolean },
+  ): void {
+    this.injectNamedRule(
+      `counterstyle:${name}`,
+      () => ({
+        selector: `@counter-style ${name}`,
+        declarations: formatCounterStyleDeclarations(descriptors),
+      }),
+      options,
+    );
+  }
+
+  /**
+   * Inject a CSS @function rule (custom function).
+   *
+   * Permanent and global — no dispose or ref-counting. The first definition of
+   * a function name stays, and `weak` works, as in `counterStyle()`.
+   */
+  func(
+    name: string,
+    definition: FunctionDefinition,
+    options?: { root?: Document | ShadowRoot; weak?: boolean },
+  ): void {
+    this.injectNamedRule(
+      `function:${parseFunctionName(name)}`,
+      () => ({
+        selector: formatFunctionPrelude(
+          name,
+          definition.args,
+          definition.returns,
+        ),
+        declarations: formatFunctionDeclarations(definition),
+      }),
+      options,
+    );
+  }
+
+  private injectNamedRule(
+    key: string,
+    getRule: () => StyleRule,
+    options?: { root?: Document | ShadowRoot; weak?: boolean },
+  ): void {
+    const root = options?.root || document;
+    const registry = this.sheetManager.getRegistry(root);
+    const isWeak = options?.weak === true;
+
+    const existing = registry.namedRules.get(key);
+    if (existing) {
+      if (isWeak) return;
+      if (!existing.isWeak) {
+        // Every render comes here, so only development compares the rules.
+        checkInDevEnv(() => {
+          const { selector, declarations } = getRule();
+          if (
+            selector !== existing.rule.selector ||
+            declarations !== existing.rule.declarations
+          ) {
+            warnNameConflict(selector, 'first');
+          }
+        });
+        return;
+      }
+      this.writeSheet(() => {
+        this.sheetManager.deleteGlobalRule(registry, key);
+      });
+    }
+
+    const rule = getRule();
+    this.writeGlobalRule(registry, rule, key, root, () => {
+      registry.namedRules.set(key, { rule, isWeak });
+    });
+  }
+
+  /**
+   * Inject keyframes and return object with toString() and dispose()
+   *
+   * Without a name, the content gives one. Each name has its own rule, also
+   * when two have the same steps: what animates a name needs a rule under it.
+   *
+   * If the same name is provided with different content (collision), a unique
+   * name is generated to avoid overwriting the existing keyframes.
+   */
+  keyframes(
+    steps: KeyframesSteps,
+    nameOrOptions?:
+      | string
+      | {
+          root?: Document | ShadowRoot;
+          name?: string;
+        },
+  ): KeyframesResult {
+    // Parse parameters
+    const isStringName = typeof nameOrOptions === 'string';
+    const providedName = isStringName ? nameOrOptions : nameOrOptions?.name;
+    const root = isStringName ? document : nameOrOptions?.root || document;
+    const registry = this.sheetManager.getRegistry(root);
+
+    if (Object.keys(steps).length === 0) {
+      return {
+        toString: () => '',
+        dispose: noop,
+      };
+    }
+
+    const content = JSON.stringify(steps);
+    const generateName = () =>
+      makeKeyframeName(this.namePrefix, hashString(content));
+    const requestedName = providedName || generateName();
+    const cacheKey = `${requestedName}\u0000${content}`;
+
+    const handle = (name: string): KeyframesResult => ({
+      toString: () => name,
+      dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
+    });
+
+    // Check if this exact content is already cached
+    const existing = registry.keyframesCache.get(cacheKey);
+    if (existing) {
+      existing.refCount++;
+      return handle(existing.name);
+    }
+
+    let actualName = requestedName;
+    const existingKey = registry.keyframesNameToContent.get(requestedName);
+
+    if (existingKey && existingKey !== cacheKey) {
+      // Name collision: same name, different content
+      actualName = `${requestedName}-${generateName()}`;
+    } else {
+      registry.keyframesNameToContent.set(requestedName, cacheKey);
+    }
+
+    // The entry comes first, so that a second call with the same content before
+    // the write takes the name and doesn't queue it again.
+    const entry: KeyframesCacheEntry = {
+      name: actualName,
+      refCount: 1,
+      info: EMPTY_KEYFRAMES_INFO,
+    };
+    registry.keyframesCache.set(cacheKey, entry);
+
+    entry.pending = this.writeSheet(() => {
+      syncServerStyles(this.sheetManager, registry);
+      const result = this.sheetManager.insertKeyframes(
+        registry,
+        steps,
+        actualName,
+        root,
+      );
+      if (result) {
+        entry.info = result.info;
+        this.inferProperties([result], { root });
+      } else {
+        // Without a rule, a later call tries again.
+        registry.keyframesCache.delete(cacheKey);
+      }
+    });
+
+    return handle(actualName);
+  }
+
+  /**
+   * Dispose keyframes
+   */
+  private disposeKeyframes(cacheKey: string, registry: RootRegistry): void {
+    const entry = registry.keyframesCache.get(cacheKey);
+    if (!entry) return;
+
+    entry.refCount--;
+    if (entry.refCount <= 0) {
+      // Queued but not yet written: cancel the write instead of deleting a rule
+      // that was never inserted.
+      if (entry.pending && !entry.pending.done) {
+        entry.pending.cancelled = true;
+      } else {
+        // Dispose immediately - keyframes are global and safe to clean up right away
+        this.sheetManager.deleteKeyframes(registry, entry.info);
+      }
+      registry.keyframesCache.delete(cacheKey);
+
+      // The name is free again, unless other keyframes had it first
+      if (registry.keyframesNameToContent.get(entry.name) === cacheKey) {
+        registry.keyframesNameToContent.delete(entry.name);
+      }
+    }
+  }
+
+  // =========================================================================
+  // GC: touch-count-driven garbage collection with DOM safety guard
+  // =========================================================================
+
+  /**
+   * Count a render, and schedule a collection pass every `touchInterval` of
+   * them. Nothing else: what a class is worth keeping is decided by the sweep's
+   * own DOM scan, so rendering does not track usage at all.
+   */
+  touch(options?: { root?: Document | ShadowRoot }): void {
+    if (typeof document === 'undefined') return;
+    if (!this.config.gc) return;
+
+    const registry = this.sheetManager.getRegistry(options?.root || document);
+
+    if (++registry.touchCount >= (this.config.gc.touchInterval ?? 1000)) {
+      registry.touchCount = 0;
+      this.scheduleGC();
+    }
+  }
+
+  /**
+   * Schedule a GC in idle time. Runs GC on all active roots, and avoids
+   * double-scheduling.
+   *
+   * Idle only. Without `requestIdleCallback` nothing is collected
+   * automatically: running the sweep inline here would put it inside the render
+   * that touched the class, and collection is never urgent enough for that.
+   */
+  private scheduleGC(): void {
+    if (this.cancelPendingGC) return;
+
+    const runGC = () => {
+      this.cancelPendingGC = null;
+      for (const root of this.sheetManager.getActiveRoots()) {
+        this.gc({ root });
+      }
+    };
+
+    if (typeof requestIdleCallback !== 'undefined') {
+      const handle = requestIdleCallback(() => runGC());
+      this.cancelPendingGC = () => cancelIdleCallback(handle);
+    }
+  }
+
+  /**
+   * The one definition of "unused": this injector owns the class's rules, no
+   * element in `root` carries it, and nobody pinned it.
+   *
+   * Everything the injector holds falls into one of five bands, and only the
+   * last of them is ever deleted:
+   *
+   * 1. rendered — some element carries the class right now
+   * 2. not ours — queued for a batched write, or server-rendered
+   * 3. hot — nothing carries it, but that was noticed less than `grace` ago
+   * 4. cached — cold, but within `capacity` when ordered by when it went cold
+   * 5. the rest
+   *
+   * This returns bands 5 and 4 together, most recently cold last; `gc()` draws
+   * the capacity line through them. Band 3 is what makes collection safe
+   * without a commit signal: a render can resolve a class and commit it a
+   * little later, and during that gap nothing on the page carries it.
+   */
+  private collectUnused(
+    registry: RootRegistry,
+    root: Document | ShadowRoot,
+  ): string[] {
+    const now = Date.now();
+    const grace = this.config.gc?.grace ?? DEFAULT_GC_GRACE;
+
+    // Scan the DOM for live classes (classList handles SVG elements too)
+    const liveClasses = new Set<string>();
+    for (const el of root.querySelectorAll('[class]')) {
+      for (const token of el.classList) {
+        if (this.classRegex.test(token)) liveClasses.add(token);
+      }
+    }
+
+    const unused: string[] = [];
+
+    for (const [className, ruleInfo] of registry.rules) {
+      // Band 2: a negative sheet index marks a rule this injector does not own
+      // — server rendered (hydrated), or still queued.
+      if (ruleInfo.sheetIndex < 0) continue;
+
+      // Band 1.
+      if (liveClasses.has(className)) {
+        registry.unusedSince.delete(className);
+        continue;
+      }
+
+      // Someone still holds the dispose handle `inject()` returned.
+      if ((registry.pinCounts.get(className) ?? 0) > 0) continue;
+
+      // Band 3. The clock starts at the sighting, not at whatever moment the
+      // element actually left — nothing was watching for that — so every class
+      // gets the same full window however long ago it went.
+      let since = registry.unusedSince.get(className);
+      if (since === undefined) {
+        since = now;
+        registry.unusedSince.set(className, now);
+        this.evictions++;
+      }
+      if (now - since < grace) continue;
+
+      unused.push(className);
+    }
+
+    // Of two that one sweep has found, the one that was written first is first.
+    const { unusedSince } = registry;
+    return unused.sort((a, b) => unusedSince.get(a)! - unusedSince.get(b)!);
+  }
+
+  /**
+   * Synchronous garbage collection.
+   *
+   * 1. Quick upper-bound check: skip if the registry is smaller than capacity.
+   * 2. Scans the DOM for live tasty classNames — the DOM, not a ref count, is
+   *    what says a class rendered by a component is still in use.
+   * 3. With `force: true`: deletes every unused class.
+   *    Without `force`: keeps the `capacity` classes that went out of use last.
+   *
+   * @returns Number of styles evicted.
+   */
+  gc(options?: GCOptions): number {
+    // Pending writes still carry PENDING sentinels in `registry.rules`; sweeping
+    // those would corrupt sheet indices, so land every write first.
+    flushStyles();
+    if (typeof document === 'undefined') return 0;
+
+    // Cancel any pending scheduled GC to prevent double runs
+    this.cancelPendingGC?.();
+    this.cancelPendingGC = null;
+
+    const root = options?.root || document;
+    const force = options?.force;
+    const registry = this.sheetManager.getRegistry(root);
+    const capacity = this.config.gc?.capacity ?? 1000;
+
+    // Quick upper-bound check: not even every class being unused would exceed
+    // capacity, so skip the DOM scan.
+    if (!force && registry.rules.size <= capacity) return 0;
+
+    // Band 5, and with `force` also band 4. Band 3 is spared even then: an
+    // explicit cleanup is still no reason to take rules from a render that has
+    // not committed yet.
+    const unused = this.collectUnused(registry, root);
+    const doomed = force
+      ? unused
+      : unused.slice(0, Math.max(0, unused.length - capacity));
+
+    if (doomed.length) this.sheetManager.deleteClasses(registry, doomed);
+    return doomed.length;
+  }
+
+  /**
+   * Destroy all resources for a root
+   */
+  destroy(root?: Document | ShadowRoot): void {
+    flushStyles();
+    const targetRoot = root || document;
+    this.sheetManager.cleanup(targetRoot);
+    this.evictions++;
+    if (targetRoot === document) this.page = {};
+
+    // Clear pending GC when no active roots remain
+    if (this.cancelPendingGC && !this.sheetManager.hasActiveRoots()) {
+      this.cancelPendingGC();
+      this.cancelPendingGC = null;
+    }
+  }
+}

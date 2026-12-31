@@ -6,13 +6,15 @@ exclusive.
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-state-in-selector.md) instead.
+
 ## Reported
 
 ```js
 const Content = tasty({
   styles: {
     ResponsiveWidth: {
-      $: 'img:not([width]), :where(picture), video:not([width])',
+      $: 'img:not([width]), picture, video:not([width])',
       inlineSize: 'max 100%',
     },
     Link: {
@@ -37,12 +39,12 @@ const Content = tasty({
     Link: {
       $: 'a',
       color: {
-        '': '#text',
+        _: '#text',
         '@own(:hover)': '#active',
       },
     },
     Picture: {
-      $: ':where(picture)',
+      $: 'picture',
       inlineSize: 'max 100%',
     },
     Before: {
@@ -60,7 +62,7 @@ When a selector list mixes conditions with unconditional targets, keep their
 different behavior explicit. For example, `picture` in the reported media list
 has no width condition and can own a separate unconditional style definition.
 
-Choose a default or fallback for each property state map deliberately. Removing
+Choose the default state of each property state map deliberately. Removing
 a condition from `$` broadens the selector: every property in that sub-element
 must retain its intended condition, and default values can affect elements that
 previously received no rule. The rule provides no automatic fixes or editor
@@ -98,7 +100,7 @@ const Pagination = tasty({
     Label: {
       // Not '@::part(label):hover': @own(:hover) is the part's own state.
       $: '@::part(label)',
-      color: { '': '#text', '@own(:hover)': '#active' },
+      color: { _: '#text', '@own(:hover)': '#active' },
     },
   },
 });
@@ -131,8 +133,8 @@ TypeScript wrappers and statically computed `$` keys are supported.
 
 Root selector arguments to `tastyStatic()` and `useGlobalStyles()` are outside
 this rule's scope, as are unrelated JavaScript objects and dynamic selectors.
-Malformed selectors that cannot be parsed are left to syntax validation; this
-rule does not validate CSS syntax. Other rules may flag dynamic style values.
+[`tasty/valid-sub-element`](valid-sub-element.md) reports a selector that Tasty
+can't read. Other rules may flag dynamic style values.
 
 For an intentional exception, disable only this rule on the selector's line and
 explain why its condition must remain part of the structural selection.

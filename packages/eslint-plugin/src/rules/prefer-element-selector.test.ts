@@ -25,7 +25,7 @@ const tester = new RuleTester({
 });
 
 const styles = (selector: string, owner = 'Search') =>
-  `import { tasty } from '@tenphi/tasty'; tasty({ styles: { ${owner}: { $: \`${selector}\`, display: 'block' } } });`;
+  `import { tasty } from '@tastyle/react'; tasty({ styles: { ${owner}: { $: \`${selector}\`, display: 'block' } } });`;
 const error = { messageId: 'preferElementSelector' as const };
 
 tester.run('prefer-element-selector', rule, {
@@ -47,7 +47,7 @@ tester.run('prefer-element-selector', rule, {
       '[data-label="[data-element=Search]"]',
       'Primary[data-element="Search"]',
       '.primary[data-element="Search"]',
-      'Primary [data-element="Search"]',
+      '&[data-element="Search"]',
       ':is([data-element="Search"])',
       '[data-element="Search"]:hover',
       '/* comment */ [data-element="Search"]',
@@ -60,13 +60,13 @@ tester.run('prefer-element-selector', rule, {
     ].map((selector) => styles(selector)),
     `const object = { Search: { $: '[data-element="Search"]' } };`,
     `import { tasty } from 'unrelated'; tasty({ styles: { Search: { $: '[data-element="Search"]' } } });`,
-    `import { tasty } from '@tenphi/tasty'; tasty({ styles: { $: '[data-element="Search"]', content: '[data-element="Search"]' } });`,
-    `import { tastyStatic } from '@tenphi/tasty/static'; tastyStatic('[data-element="Search"]', { display: 'block' });`,
-    `import { useGlobalStyles } from '@tenphi/tasty'; useGlobalStyles('[data-element="Search"]', { display: 'block' });`,
-    `import { tasty } from '@tenphi/tasty'; tasty({ styles: { Search: { $: dynamic }, Other: { $: \`[data-element="\${element}"]\` } } });`,
-    `import { tasty } from '@tenphi/tasty'; tasty({ styles: { display: { Search: { $: '[data-element="Search"]' } }, '@font-face': { Search: { $: '[data-element="Search"]' } } } });`,
-    `import { tasty } from '@tenphi/tasty'; function render(tasty) { tasty({ styles: { Search: { $: '[data-element="Search"]' } } }); }`,
-    `import { tasty } from '@tenphi/tasty'; tasty({ props: { Search: { $: '[data-element="Search"]' } } });`,
+    `import { tasty } from '@tastyle/react'; tasty({ styles: { $: '[data-element="Search"]', content: '[data-element="Search"]' } });`,
+    `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic('[data-element="Search"]', { display: 'block' });`,
+    `import { useGlobalStyles } from '@tastyle/react'; useGlobalStyles('[data-element="Search"]', { display: 'block' });`,
+    `import { tasty } from '@tastyle/react'; tasty({ styles: { Search: { $: dynamic }, Other: { $: \`[data-element="\${element}"]\` } } });`,
+    `import { tasty } from '@tastyle/react'; tasty({ styles: { display: { Search: { $: '[data-element="Search"]' } }, '@font-face': { Search: { $: '[data-element="Search"]' } } } });`,
+    `import { tasty } from '@tastyle/react'; function render(tasty) { tasty({ styles: { Search: { $: '[data-element="Search"]' } } }); }`,
+    `import { tasty } from '@tastyle/react'; tasty({ props: { Search: { $: '[data-element="Search"]' } } });`,
   ],
   invalid: [
     ...[
@@ -83,7 +83,6 @@ tester.run('prefer-element-selector', rule, {
       ["[data-element='Search']", 'Search'],
       ['[ data-element = Search ]', 'Search'],
       [' > [data-element="Search"]  ', ' > Search  '],
-      ['&[data-element="Search"]', '&Search'],
       ['& > [data-element="Search"]', '& > Search'],
       [
         '[data-element="Primary"] > [data-element="Other"]',
@@ -93,10 +92,9 @@ tester.run('prefer-element-selector', rule, {
         '[data-element="Primary"][data-element="Search"]',
         'Primary[data-element="Search"]',
       ],
-      [
-        '[data-element="Primary"] [data-element="Search"]',
-        'Primary [data-element="Search"]',
-      ],
+      ['[data-element="Primary"] [data-element="Search"]', 'Primary Search'],
+      ['Primary  [data-element="Search"]', 'Primary  Search'],
+      ['& [data-element="Search"]', '& Search'],
       [
         '[data-element="Primary"].active > [data-element="Search"]',
         'Primary.active > Search',
@@ -117,19 +115,19 @@ tester.run('prefer-element-selector', rule, {
       errors: [error],
     })),
     ...[
-      `import { tasty as component } from '@tenphi/tasty'; component(Base, { styles: { Search: { $: '[data-element="Search"]' } } });`,
-      `import { tasty } from '@tenphi/tasty'; tasty({ variants: { Active: { Search: { $: '[data-element="Search"]' } } } });`,
-      `import { tastyStatic } from '@tenphi/tasty/static'; tastyStatic({ Search: { $: '[data-element="Search"]' } });`,
-      `import { useStyles } from '@tenphi/tasty'; useStyles({ Search: { $: '[data-element="Search"]' } });`,
-      `import { useGlobalStyles } from '@tenphi/tasty'; useGlobalStyles('main', { Search: { $: '[data-element="Search"]' } });`,
+      `import { tasty as component } from '@tastyle/react'; component(Base, { styles: { Search: { $: '[data-element="Search"]' } } });`,
+      `import { tasty } from '@tastyle/react'; tasty({ variants: { Active: { Search: { $: '[data-element="Search"]' } } } });`,
+      `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ Search: { $: '[data-element="Search"]' } });`,
+      `import { useStyles } from '@tastyle/react'; useStyles({ Search: { $: '[data-element="Search"]' } });`,
+      `import { useGlobalStyles } from '@tastyle/react'; useGlobalStyles('main', { Search: { $: '[data-element="Search"]' } });`,
       `const searchStyles = { Search: { $: '[data-element="Search"]' } };`,
       `const styles: Styles = { Search: { $: '[data-element="Search"]' } };`,
       `const styles = { Search: { $: '[data-element="Search"]' as const } } satisfies Styles;`,
       `const styles = { Outer: { Search: { $: '[data-element="Search"]' } as const } } as Styles;`,
       `const node = <Card styles={{ Search: { $: '[data-element="Search"]' } }} />;`,
       `const story = { args: { styles: { Search: { $: '[data-element="Search"]' } } } };`,
-      `import { tasty } from '@tenphi/tasty'; tasty({ styles: { Search: { ['$']: '[data-element="Search"]' } } });`,
-      `import { tasty } from '@tenphi/tasty'; tasty({ styles: { ['Search']: { $: '[data-element="Search"]' } } });`,
+      `import { tasty } from '@tastyle/react'; tasty({ styles: { Search: { ['$']: '[data-element="Search"]' } } });`,
+      `import { tasty } from '@tastyle/react'; tasty({ styles: { ['Search']: { $: '[data-element="Search"]' } } });`,
       `import { defineComponent } from '@my-org/styling'; defineComponent('Card', { styles: { Search: { $: '[data-element="Search"]' } } });`,
       `import { mergeStyles } from '@my-org/styling'; mergeStyles(base, { Search: { $: '[data-element="Search"]' } });`,
     ].map((code) => ({
@@ -138,7 +136,7 @@ tester.run('prefer-element-selector', rule, {
       errors: [error],
     })),
     {
-      code: String.raw`import { tasty } from '@tenphi/tasty'; tasty({ styles: { Search: { $: "[data-element=\"Search\"]" } } });`,
+      code: String.raw`import { tasty } from '@tastyle/react'; tasty({ styles: { Search: { $: "[data-element=\"Search\"]" } } });`,
       output: null,
       errors: [error],
     },

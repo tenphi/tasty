@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { StyleParser } from '../../../../src/parser/parser.js';
+import { StyleParser } from '../../../core/src/parser/parser.js';
 import {
   clearParseCache,
   parseStateKey as compileStateKey,
-} from '../../../../src/pipeline/parseStateKey.js';
-import { setWarningHandler } from '../../../../src/pipeline/warnings.js';
-import { COLOR_FUNCS } from '../tasty-source.js';
-import { parseStateKey, parseValue } from './index.js';
+} from '../../../core/src/pipeline/parseStateKey.js';
+import { setWarningHandler } from '../../../core/src/pipeline/warnings.js';
+import { valueWarnings } from '../tasty-warnings.js';
+import { isColor, parseStateKey, parseValue } from './index.js';
 
 /**
  * Lint and Tasty split styles with the same code, but each decides on its own
@@ -50,7 +50,7 @@ describe('state keys', () => {
     '@media(600px <= w < 900px)',
     '@(card, $variant=primary)',
     '@supports(selector(:has(*)))',
-    '@root(theme=dark & !@parent(hovered, >))',
+    '@root(theme=dark) & !@parent(hovered, >)',
     '@starting',
     ':-webkit-autofill',
     '@media(1/1 < aspect-ratio < 2/1)',
@@ -76,6 +76,11 @@ describe('state keys', () => {
     'hovered ^',
     ':is(.a',
     '@own(:hover',
+    '(hovered',
+    '@supports()',
+    '@()',
+    '@parent()',
+    '@MEDIA(w < 600px)',
   ])('both report %s', (key) => {
     expect(verdicts(key)).toEqual({ tasty: 'invalid', lint: 'invalid' });
   });
@@ -87,12 +92,8 @@ describe('state keys', () => {
     // They never match, or are typos.
     ':hovr',
     '@media(1px < widht < 2px)',
+    '@media(dark)',
     '@media:tv',
-    '@supports()',
-    '@()',
-    '@parent()',
-    '@MEDIA(w < 600px)',
-    '(hovered',
   ])('only lint reports %s', (key) => {
     expect(verdicts(key)).toEqual({ tasty: 'valid', lint: 'invalid' });
   });
@@ -114,12 +115,8 @@ describe('values', () => {
     const { groups, errors } = parseValue(value);
     if (errors.length > 0) return 'error';
     const [token] = groups[0].parts[0].tokens;
+    if (isColor(token)) return 'color';
     switch (token.type) {
-      case 'color-token':
-      case 'color-keyword':
-        return 'color';
-      case 'css-function':
-        return COLOR_FUNCS.has(token.name) ? 'color' : 'value';
       case 'unknown':
       case 'keyword':
         return 'mod';
@@ -132,7 +129,14 @@ describe('values', () => {
     ['#purple', 'color'],
     ['#purple.5', 'color'],
     ['#purple.$fade', 'color'],
+    ['#my_x.5', 'color'],
+    ['#имя.5', 'color'],
+    ['#a\\/b.5', 'color'],
     ['#surface+#dark.04', 'color'],
+    ['#a_b+#c_d.04', 'color'],
+    ['(#a_b, #surface+#dark.04)', 'color'],
+    ['( #a ,\n#b.5 )', 'color'],
+    ['($gap, #a.5)', 'color'],
     ['rebeccapurple', 'color'],
     ['Canvas', 'color'],
     ['contrast-color(#purple)', 'color'],
@@ -141,6 +145,7 @@ describe('values', () => {
     ['$$gap', 'value'],
     ['$$double(2x)', 'value'],
     ['2x', 'value'],
+    ['2X', 'value'],
     ['-.5x', 'value'],
     ['10px', 'value'],
     ['50%', 'value'],
@@ -148,7 +153,21 @@ describe('values', () => {
     ['10svmin', 'value'],
     ['1.5', 'value'],
     ['calc(1x + 2px)', 'value'],
+    ['Calc(1x + 2px)', 'value'],
+    ['translatex(1x)', 'value'],
+    ['RGB(1 2 3)', 'color'],
+    ['(100% - 2x)', 'value'],
+    ['($x-color * 2)', 'value'],
+    ['(var(--x-color) * 2)', 'value'],
+    ['(var(--x-color, 2) * 2)', 'value'],
+    ['(light-dark(1x, 2x) + 1x)', 'value'],
     ['"a, b"', 'value'],
+    ['"/* note */"', 'value'],
+    ['url(/a/*b*/c.png)', 'value'],
+    ['url(a+#b.png)', 'value'],
+    ['light-dark(#a+#b.04, #c)', 'color'],
+    ['rgb(from #a r g b / 50%)', 'color'],
+    ['counter(n)"+#b"', 'mod'],
     ['ellipsis', 'mod'],
   ])('both read %s as a %s', (value, kind) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
@@ -157,17 +176,43 @@ describe('values', () => {
     });
   });
 
-  // They work, but lint asks for the usual letter case, and for no comments.
   it.each([
-    ['translatex(1x)', 'value'],
-    ['RGB(1 2 3)', 'color'],
-    ['2X', 'value'],
-    ['10PX', 'value'],
-    ['10q', 'value'],
-    ['2x /* note */', 'value'],
-  ])('Tasty reads %s as a %s, and lint reports it', (value, kind) => {
+    'rgb(255 255 255)+#b.04',
+    'white+#b.04',
+    '$x-color+#b.04',
+    '(#a, #c)+#b.04',
+    '+#b.04',
+    '#a+1x',
+    '#a/50+#b.04',
+    '(#a.5, #c)',
+    '(#a+#b.04, #c)',
+    '(#a)',
+    '(#a, #b).5',
+    '(rgb(1 2 3))',
+    '(light-dark(#a, #b))',
+    '(($x, #a) * 2)',
+    '#a#b.25',
+    '#a/50',
+    '#a*#b.04',
+    '#b.4%',
+    '#b.1.5',
+    '#b.$',
+    'light-dark(#a/50, #b)',
+    'light-dark(#b, white+#a.04)',
+    'light-dark((#a), #b)',
+    '(#a, #b/50)',
+    '##tint(#a)',
+  ])('Tasty drops %s, and lint reports it in its words', (value) => {
+    expect(compiled(value)).toBe('nothing');
+    expect(
+      valueWarnings('color', value, { functions: [], styles: [] }),
+    ).toHaveLength(1);
+  });
+
+  it('Tasty reads a value with a comment, and lint reports it', () => {
+    const value = '2x /* note */';
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
-      tasty: kind,
+      tasty: 'value',
       lint: 'error',
     });
   });

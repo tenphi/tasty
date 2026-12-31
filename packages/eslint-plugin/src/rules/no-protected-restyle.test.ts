@@ -17,7 +17,7 @@ const tester = new RuleTester({
   },
 });
 const tsx = (code: string) => ({ code, filename });
-const ui = `import { tasty } from '@tenphi/tasty';\nimport { Button, Card, ComboBox } from '@my-org/ui';\n`;
+const ui = `import { tasty } from '@tastyle/react';\nimport { Button, Card, ComboBox } from '@my-org/ui';\n`;
 
 function prop(name: string, component = "'Button'", source = "'@my-org/ui'") {
   return {
@@ -55,13 +55,13 @@ import { Block, Text, CloseIcon } from '@my-org/ui';
     tsx(
       ui +
         `<Button width="100%" gridArea="actions" margin="1x" hide />;
-<Button styles={{ width: { '': '100%', '@mobile': 'auto' }, gridArea: 'actions' }} />;
+<Button styles={{ width: { _: '100%', '@mobile': 'auto' }, gridArea: 'actions' }} />;
 <Button styles={{}} />;`,
     ),
     // A `*Styles` prop within its allowedInnerStyleProps, on instances and wrappers.
     tsx(
       ui +
-        `<ComboBox popoverStyles={{ width: 'min 40x', height: { '': 'max 60x', '@mobile': 'auto' } }} footerStyles={{ padding: '1x', gap: '1x' }} />;
+        `<ComboBox popoverStyles={{ width: 'min 40x', height: { _: 'max 60x', '@mobile': 'auto' } }} footerStyles={{ padding: '1x', gap: '1x' }} />;
 <ComboBox popoverStyles={{}} />;
 const Wide = tasty(ComboBox, { popoverStyles: { width: 'min 40x' } });`,
     ),
@@ -75,7 +75,7 @@ const Wide = tasty(ComboBox, { popoverStyles: { width: 'min 40x' } });`,
     // Other sources, local components, and a design system's own relative imports.
     tsx(`import { Button } from 'other-lib';
 <Button styles={{ fill: '#danger' }} fill="#danger" />;`),
-    tsx(`import { tasty } from '@tenphi/tasty';
+    tsx(`import { tasty } from '@tastyle/react';
 const Button = tasty({});
 <Button styles={{ fill: '#danger' }} fill="#danger" />;`),
     tsx(`import { Button } from './own';
@@ -109,7 +109,7 @@ tasty({ styles: { fill: '#danger' } });`,
     // An entry that names a member path decides for it before its base's entry,
     // including deeper members, aliases and wrappers of it.
     tsx(`import * as UI from '@my-org/ui';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { Button, ButtonGroup, Menu } from '@my-org/ui';
 const Group = Button.Group;
 const Spaced = tasty(Button.Group, { styles: { gap: '2x' } });
@@ -296,7 +296,7 @@ import Copy from './wrappers';
     },
     {
       // A named member follows its own entry; other members follow the base.
-      ...tsx(`import { tasty } from '@tenphi/tasty';
+      ...tsx(`import { tasty } from '@tastyle/react';
 import { Button, Menu } from '@my-org/ui';
 import { SplitButton } from './wrappers';
 <Button.Split fill="#danger" direction="column" />;
@@ -329,7 +329,7 @@ tasty(Button.Split, { fill: '#danger' });`),
       // `usages: 'wrappers'` still reports wrappers, including one reached
       // through an imported alias, and skips the instance on the next line.
       ...tsx(
-        `import { tasty } from '@tenphi/tasty';
+        `import { tasty } from '@tastyle/react';
 import { Button as UIButton } from '@my-org/ui';
 export const DangerButton = tasty(UIButton, { styles: { fill: '#danger' } });
 <UIButton fill="#danger" />;`,

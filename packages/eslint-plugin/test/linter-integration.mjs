@@ -28,6 +28,11 @@ for (const file of readdirSync(join(root, 'dist'), { recursive: true })) {
   const types = readFileSync(join(root, 'dist', file), 'utf8');
   assert.doesNotMatch(types, /\b(?:from|import)\s*\(?["'][^."']/, file);
 }
+// A CommonJS config can load the plugin, by its name.
+assert.equal(
+  require('@tastyle/eslint-plugin').default.meta.name,
+  '@tastyle/eslint-plugin',
+);
 const rules = Object.fromEntries(
   [
     'known-property',
@@ -45,7 +50,7 @@ const valid =
   imports +
   `
 component('Card', { as: 'section', styles: { fill: '#surface' } });
-resolveComponentStyles('Card', { fill: { '': '#surface', hovered: '#active' } });
+resolveComponentStyles('Card', { fill: { _: '#surface', hovered: '#active' } });
 mergeStyles(base, { fill: { hovered: '#active' } });
 function render(component) {
   component('Card', { styles: { paddding: '1x', color: 'red !important' } });
@@ -77,9 +82,10 @@ const expected = [
   'prefer-shorthand-property',
   'require-default-state',
 ].sort();
-const expectedFixed = invalid
-  .replace(' !important', '')
-  .replace("backgroundColor: '#surface'", "fill: '#surface'");
+const expectedFixed = invalid.replace(
+  "backgroundColor: '#surface'",
+  "fill: '#surface'",
+);
 
 const presetValid =
   imports +
@@ -89,8 +95,8 @@ component('Card', {
   variants: {
     Active: {
       '@active': ':hover',
-      fill: { '': '#clear', '@active': '#white' },
-      'Label': ({ fill: { '': '#clear', '@active': '#white', '@own(:focus)': '#black' } } as Styles),
+      fill: { _: '#clear', '@active': '#white' },
+      'Label': ({ fill: { _: '#clear', '@active': '#white', '@own(:focus)': '#black' } } as Styles),
     },
   },
 });
@@ -128,7 +134,7 @@ export default [{ files: ['**/*.{ts,tsx}'], languageOptions: { parser, parserOpt
       result.diagnostics.map((diagnostic) =>
         diagnostic.code.replace(/^tasty[(/]/, '').replace(/\)$/, ''),
       ),
-    fix: '--fix-suggestions',
+    fix: '--fix',
   },
 ];
 
@@ -188,6 +194,7 @@ for (const linter of linters) {
         'known-property',
         'known-property',
         'known-property',
+        'no-important',
         'prefer-shorthand-property',
         'require-default-state',
       ].sort(),
@@ -200,7 +207,7 @@ for (const linter of linters) {
     );
     for (const [name, preset] of Object.entries({ recommended, strict })) {
       writeFileSync(join(dir, linter.configName), linter.config(preset));
-      const composition = `import { mergeStyles, type Styles } from '@tenphi/tasty';
+      const composition = `import { mergeStyles, type Styles } from '@tastyle/react';
 const finalStyles: Styles = { ...outerStyles, ...styles };
 const wrappedStyles = ({ ...outerStyles, ...styles } as Styles)!;
 const inlineStyles: CSSProperties = { ...outerStyles, ...styles };
@@ -236,11 +243,11 @@ const mergedStyles: Styles = mergeStyles(outerStyles, styles);
         `
 component('Content', { styles: {
   ResponsiveWidth: {
-    $: 'img:not([width]), :where(picture), video:not([width]), canvas:not([width]), svg:not([width]), iframe:not([width])',
+    $: 'img:not([width]), picture, video:not([width]), canvas:not([width]), svg:not([width]), iframe:not([width])',
     inlineSize: 'max 100%',
   },
   ResponsiveHeight: {
-    $: 'img:not([height]), :where(picture), video:not([height]), canvas:not([height]), svg:not([height])',
+    $: 'img:not([height]), picture, video:not([height]), canvas:not([height]), svg:not([height])',
     blockSize: 'auto',
   },
 } });
@@ -270,8 +277,8 @@ component('Content', { styles: {
         imports +
           `
 component('Content', { styles: {
-  Media: { $: ':is(img, :where(picture))', inlineSize: 'max 100%' },
-  Link: { $: 'a', color: { '': '#white', '@own(:hover)': '#black' } },
+  Media: { $: '*:is(img, :where(picture))', inlineSize: 'max 100%' },
+  Link: { $: 'a', color: { _: '#white', '@own(:hover)': '#black' } },
   Before: { $: '&::before', content: '""' },
 } });
 `,
@@ -348,14 +355,15 @@ import { Box } from '@my/ds';
     );
 
     const rewriteRules = Object.fromEntries(
-      ['no-important', 'prefer-auto-calc', 'prefer-custom-property-syntax'].map(
-        (name) => [`tasty/${name}`, 'error'],
-      ),
+      ['prefer-auto-calc', 'prefer-custom-property-syntax'].map((name) => [
+        `tasty/${name}`,
+        'error',
+      ]),
     );
     writeFileSync(join(dir, linter.configName), linter.config(rewriteRules));
     const rewrites = `import { Box } from '@my/ds';
-<Box gap={'var(--gap)'} width={'calc(100% - 1x)'} fill="#surface !important" />;
-<Box content={'"var(--gap) !important transparent"'} />;
+<Box gap={'var(--gap)'} width={'calc(100% - 1x)'} />;
+<Box content={'"var(--gap) transparent"'} />;
 `;
     writeFileSync(join(dir, 'rewrites.tsx'), rewrites);
     assert.deepEqual(run('rewrites.tsx', [linter.fix]), {
@@ -366,11 +374,10 @@ import { Box } from '@my/ds';
       readFileSync(join(dir, 'rewrites.tsx'), 'utf8'),
       rewrites
         .replace("{'var(--gap)'}", "{'$gap'}")
-        .replace("{'calc(100% - 1x)'}", "{'(100% - 1x)'}")
-        .replace('#surface !important', '#surface'),
+        .replace("{'calc(100% - 1x)'}", "{'(100% - 1x)'}"),
       `${linter.name}: JSX rewrites preserve syntax and quoted content`,
     );
-    const propUsage = `import { tasty } from '@tenphi/tasty';
+    const propUsage = `import { tasty } from '@tastyle/react';
 import { Box } from '@my/ds';
 const Local = tasty({ styles: { fill: '#surface' } });
 const Alias = Local;
@@ -412,7 +419,7 @@ const Alias = Local;
         1,
         `${linter.name}: ${name} can enforce prop warnings in CI`,
       );
-      const propExceptions = `import { tasty } from '@tenphi/tasty';
+      const propExceptions = `import { tasty } from '@tastyle/react';
 const Local = tasty({});
 const positioned = (
   // eslint-disable-next-line tasty/no-style-prop -- positioning library owns inline styles
@@ -567,7 +574,7 @@ mergeStyleLayers(styles, input ? { Input: { paddding: '1x' } } : null);
     );
     writeFileSync(
       join(dir, 'inline-style.tsx'),
-      `import { tasty } from '@tenphi/tasty';
+      `import { tasty } from '@tastyle/react';
 const Box = tasty({});
 <Box style={value} />;
 <Other style={value} />;
@@ -606,7 +613,7 @@ const Box = tasty({});
     writeFileSync(join(dir, 'ui.ts'), `export { Button } from '@my-org/ui';\n`);
     writeFileSync(
       join(dir, 'protected.tsx'),
-      `import { tasty } from '@tenphi/tasty';
+      `import { tasty } from '@tastyle/react';
 import { Button, Text } from '@my-org/ui';
 import { Button as Reexported } from './ui';
 <Button width="100%" styles={{ gridArea: 'actions' }} type="primary" />;
@@ -626,6 +633,34 @@ tasty(Button, { variants: {} });
       run('protected.tsx'),
       { status: 0, rules: Array(5).fill('no-protected-restyle') },
       `${linter.name}: no-protected-restyle follows protectedComponents`,
+    );
+    // The rules of one file share its config. In one run over many files, each
+    // file still has the config of its own folder.
+    for (const [folder, state] of [
+      ['.', '@a'],
+      ['nested', '@b'],
+    ]) {
+      const path = join(dir, 'configs', folder);
+      mkdirSync(path, { recursive: true });
+      writeFileSync(
+        join(path, 'tasty.config.json'),
+        JSON.stringify({ states: [state] }),
+      );
+      for (const name of ['first.ts', 'second.ts', 'third.ts']) {
+        writeFileSync(
+          join(path, name),
+          `import { tasty } from '@tastyle/react';
+tasty({ styles: { fill: { _: '#white', '@a': '#dark', '@b': '#black' } } });
+`,
+        );
+      }
+    }
+    writeFileSync(join(dir, 'configs/package.json'), '{}');
+    writeFileSync(join(dir, linter.configName), linter.config(recommended));
+    assert.deepEqual(
+      run('configs'),
+      { status: 1, rules: Array(3).fill('no-unknown-state-alias') },
+      `${linter.name}: each file has the config of its own folder`,
     );
     // A config that needs a newer plugin fails the run with a message naming it;
     // an unknown key is a warning on stderr.
@@ -651,15 +686,23 @@ tasty(Button, { variants: {} });
       ],
       { cwd: dir, encoding: 'utf8', timeout: 30_000 },
     );
-    assert.notEqual(outdated.status, 0, `${linter.name}: requires fails the run`);
+    assert.notEqual(
+      outdated.status,
+      0,
+      `${linter.name}: requires fails the run`,
+    );
     assert.match(
       outdated.stdout + outdated.stderr,
-      /tasty\.config\.json requires @tenphi\/eslint-plugin-tasty >=99\.0\.0, but \d+\.\d+\.\d+\S* is installed/,
+      /tasty\.config\.json requires @tastyle\/eslint-plugin >=99\.0\.0, but \d+\.\d+\.\d+\S* is installed/,
       `${linter.name}: requires names the config, range and version`,
     );
     writeFileSync(
       join(dir, 'tasty.config.json'),
       JSON.stringify({ protectedComponent: [] }),
+    );
+    writeFileSync(
+      join(dir, 'tasty-3.ts'),
+      `import { tasty } from '@tenphi/tasty'; tasty({ styles: { paddding: '1x' } });`,
     );
     const unknown = spawnSync(
       process.execPath,
@@ -670,6 +713,7 @@ tasty(Button, { variants: {} });
         '--format',
         'json',
         'valid.ts',
+        'tasty-3.ts',
       ],
       { cwd: dir, encoding: 'utf8', timeout: 30_000 },
     );
@@ -678,6 +722,11 @@ tasty(Button, { variants: {} });
       unknown.stderr + unknown.stdout,
       /ignoring unknown key 'protectedComponent'/,
       `${linter.name}: unknown keys are listed`,
+    );
+    assert.match(
+      unknown.stderr + unknown.stdout,
+      /'@tenphi\/tasty' is Tasty 3/,
+      `${linter.name}: files that import from Tasty 3 are not skipped quietly`,
     );
     console.log(
       `${linter.name}: custom calls, import boundaries, diagnostics, fixes, full presets, JSX value policies, component prop guidance, and the config contract passed`,
@@ -696,7 +745,20 @@ tasty(Button, { variants: {} });
   const files = ['Card.tsx', 'Card.stories.tsx', 'generated/Gen.tsx'];
   const key = (file, line, column, rule, severity) =>
     `${file}:${line}:${column} ${rule} ${severity}`;
-  const eslintConfig = `import tasty from '@tenphi/eslint-plugin-tasty';
+  // `name` is what Oxlint calls the plugin.
+  const oxlintProblems = (name) => (output) =>
+    output.diagnostics
+      .filter((d) => d.code.startsWith(`${name}(`))
+      .map((d) =>
+        key(
+          d.filename,
+          d.labels[0].span.line,
+          d.labels[0].span.column,
+          `tasty/${d.code.slice(name.length + 1, -1)}`,
+          d.severity === 'error' ? 'error' : 'warning',
+        ),
+      );
+  const eslintConfig = `import tasty from '@tastyle/eslint-plugin';
 import parser from ${JSON.stringify(pathToFileURL(require.resolve('@typescript-eslint/parser')).href)};
 export default [
   { ignores: ['**/generated/**'] },
@@ -713,18 +775,8 @@ export default [
   const projects = [
     {
       linter: linters.find((l) => l.name === 'oxlint'),
-      problems: (output) =>
-        output.diagnostics
-          .filter((d) => d.code.startsWith('tasty('))
-          .map((d) =>
-            key(
-              d.filename,
-              d.labels[0].span.line,
-              d.labels[0].span.column,
-              `tasty/${d.code.slice('tasty('.length, -1)}`,
-              d.severity === 'error' ? 'error' : 'warning',
-            ),
-          ),
+      files,
+      problems: oxlintProblems('tasty'),
       // Oxlint reads the oxlint-disable comment on line 9.
       expected: [
         'Card.stories.tsx:3:45 tasty/no-raw-color-values warning',
@@ -734,7 +786,27 @@ export default [
       ],
     },
     {
+      // Without a `name` in the config, Oxlint names the plugin by its scope.
+      linter: linters.find((l) => l.name === 'oxlint'),
+      files: ['Card.stories.tsx'],
+      setup: (dir) => {
+        const config = join(dir, '.oxlintrc.json');
+        writeFileSync(
+          config,
+          readFileSync(config, 'utf8')
+            .replace(
+              '{ "name": "tasty", "specifier": "@tastyle/eslint-plugin" }',
+              '"@tastyle/eslint-plugin"',
+            )
+            .replaceAll('"tasty/', '"@tastyle/'),
+        );
+      },
+      problems: oxlintProblems('@tastyle'),
+      expected: ['Card.stories.tsx:3:45 tasty/no-raw-color-values warning'],
+    },
+    {
       linter: linters.find((l) => l.name === 'ESLint'),
+      files,
       setup: (dir) => {
         rmSync(join(dir, '.oxlintrc.json'));
         writeFileSync(join(dir, 'eslint.config.mjs'), eslintConfig);
@@ -776,7 +848,7 @@ export default [
       writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
       // The project installs the plugin, and the parser the tool needs.
       for (const [name, target] of [
-        ['@tenphi/eslint-plugin-tasty', root],
+        ['@tastyle/eslint-plugin', root],
         [
           '@typescript-eslint/parser',
           dirname(require.resolve('@typescript-eslint/parser/package.json')),
@@ -791,7 +863,7 @@ export default [
 
       const lint = spawnSync(
         process.execPath,
-        [project.linter.bin, '--format', 'json', ...files],
+        [project.linter.bin, '--format', 'json', ...project.files],
         { cwd: dir, encoding: 'utf8', timeout: 60_000 },
       );
       assert.ifError(lint.error);
@@ -802,12 +874,16 @@ export default [
         `${project.linter.name}: the fixture project`,
       );
 
-      const tool = spawnSync(process.execPath, [check, ...files, '--json'], {
-        cwd: dir,
-        encoding: 'utf8',
-        timeout: 60_000,
-        env: { ...process.env, HARNESSPM_PROJECT_DIR: dir },
-      });
+      const tool = spawnSync(
+        process.execPath,
+        [check, ...project.files, '--json'],
+        {
+          cwd: dir,
+          encoding: 'utf8',
+          timeout: 60_000,
+          env: { ...process.env, HARNESSPM_PROJECT_DIR: dir },
+        },
+      );
       assert.ifError(tool.error);
       const fromTool = JSON.parse(tool.stdout)
         .problems.map((p) => key(p.file, p.line, p.column, p.rule, p.severity))

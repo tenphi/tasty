@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import type ts from 'typescript';
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { RuleContext } from '@typescript-eslint/utils/ts-eslint';
+import { TASTY_MODULES } from './constants.js';
 import { changedFiles, version } from './file-stamps.js';
 import type { FileStamps } from './file-stamps.js';
 import { nativeBackend } from './type-aware-jsx-native.js';
@@ -54,7 +55,7 @@ export interface Compiler {
   checker: ts.TypeChecker;
   /** The linted file as the compiler parsed it, if the project includes it. */
   source: ts.SourceFile | undefined;
-  /** The `@tenphi/tasty` declarations the linted file resolves. */
+  /** The declarations of Tasty that the linted file resolves. */
   tastyModule(): ts.SourceFile | undefined;
   declarations(symbol: ts.Symbol): readonly ts.Declaration[] | undefined;
   /** The parts of a union or an intersection; none for other types. */
@@ -171,13 +172,17 @@ function classicBackend(T: TypeScript): Backend {
         checker: program.getTypeChecker(),
         source: program.getSourceFile(filename),
         tastyModule() {
-          const path = T.resolveModuleName(
-            '@tenphi/tasty',
-            filename,
-            program.getCompilerOptions(),
-            T.sys,
-          ).resolvedModule?.resolvedFileName;
-          return path ? program.getSourceFile(path) : undefined;
+          for (const name of TASTY_MODULES) {
+            const path = T.resolveModuleName(
+              name,
+              filename,
+              program.getCompilerOptions(),
+              T.sys,
+            ).resolvedModule?.resolvedFileName;
+            const file = path && program.getSourceFile(path);
+            if (file) return file;
+          }
+          return undefined;
         },
         declarations: (symbol) => symbol.declarations,
         members: (type) => (type.isUnionOrIntersection() ? type.types : []),
@@ -389,11 +394,12 @@ function makeClassifier(compiler: Compiler, text: string): Classifier {
   );
   const unionParts = (type: ts.Type) =>
     type.flags & T.TypeFlags.Union ? compiler.members(type) : [type];
-  // A dependency may resolve a different copy of either styling package.
+  // A dependency may resolve a different copy of either package that declares
+  // styles.
   function isStyleDeclaration(declaration: ts.Declaration): boolean {
     return (
       styleDeclarations.has(declaration) ||
-      /[/\\]node_modules[/\\](?:@tenphi[/\\]tasty|csstype)[/\\]/.test(
+      /[/\\]node_modules[/\\](?:@tastyle[/\\]core|csstype)[/\\]/.test(
         declaration.getSourceFile().fileName,
       )
     );

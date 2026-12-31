@@ -1,4 +1,4 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { IconPointerFilled, IconSparklesFilled } from '@tabler/icons-react';
 import Select from '../ui/Select';
 import { Heading, Row } from './ui';
@@ -6,7 +6,7 @@ import { Heading, Row } from './ui';
 const Brief = tasty({
   as: 'section',
   styles: {
-    padding: { '': '$demo-space $edge', '@mobile': '5vw $edge' },
+    padding: { _: '$demo-space $edge', '@mobile': '5vw $edge' },
     border: '#ink top',
   },
 });
@@ -15,12 +15,12 @@ const Message = tasty({
   styles: {
     display: 'grid',
     gridColumns: {
-      '': 'min(11vw, 17x) 1fr',
+      _: 'min(11vw, 17x) 1fr',
       '@tablet': '13vw 1fr',
       '@mobile': 'max(8x, 17vw) 1fr',
     },
     alignItems: 'center',
-    margin: { '': 0, ':last-child': 'min(2vw, 2.2vh, 3x) top' },
+    margin: { _: 0, ':last-child': 'min(2vw, 2.2vh, 3x) top' },
   },
 });
 
@@ -37,7 +37,7 @@ const Request = tasty(Heading, {
   styles: {
     preset: 'home-request',
     textWrap: 'wrap',
-    width: { '': 'auto', '@phone': 'max 10.5em' },
+    width: { _: 'auto', '@phone': 'max 10.5em' },
     Red: { position: 'relative', color: '#danger' },
     Underline: {
       display: 'flex',
@@ -67,12 +67,12 @@ const Choice = tasty({
       fill: '#paint',
       color: '#knockout',
       padding: {
-        '': '0.02em 0.18em 0.09em 0.13em',
+        _: '0.02em 0.18em 0.09em 0.13em',
         '@phone': '0.095em 0.23em 0.15em',
       },
       margin: '0 0.04em',
-      shadow: { '': 'none', '@own(hovered)': '0 0.055em 0 #control-shadow' },
-      outline: { '': 'none', '@own(focus-visible)': '1ow #ink / 0.5x' },
+      shadow: { _: 'none', '@own(hovered)': '0 0.055em 0 #control-shadow' },
+      outline: { _: 'none', '@own(focus-visible)': '1ow #ink / 0.5x' },
     },
   },
 });
@@ -84,7 +84,7 @@ const Swatch = tasty({
     height: '1.1em',
     radius: 'round',
     fill: {
-      '': '#blue',
+      _: '#blue',
       'accent=mint': '#mint',
       'accent=plum': '#plum',
       'accent=pink': '#pink',

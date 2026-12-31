@@ -27,7 +27,7 @@ for (const [page, ids] of Object.entries(bookmarks)) {
 // Every guide and every other top-level reference needs a navigation entry.
 const index = read('out/docs/llms.txt');
 const pages = readdirSync('docs/pages').filter((name) => name.endsWith('.mdx'));
-const references = readdirSync('node_modules/@tenphi/tasty/docs').filter(
+const references = readdirSync('node_modules/tastyle/docs').filter(
   (name) => name.endsWith('.md') && name !== 'README.md',
 );
 for (const page of [...pages, ...references]) {

@@ -1,7 +1,7 @@
 // Scroll the departures. Watch each platform push the last one away.
-// Turn off pinning, then change the top inset to 1x.
+// Change the top inset to 1x, then turn off pinning.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Timetable = tasty({
@@ -12,7 +12,7 @@ const Timetable = tasty({
     radius: '1.5r',
     border: '#border',
     Platform: {
-      position: { '': 'static', pinned: 'sticky' },
+      position: { _: 'static', pinned: 'sticky' },
       inset: '0 top',
       padding: '1.5x 2x',
       preset: 'label',

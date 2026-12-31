@@ -1,0 +1,274 @@
+import { marginStyle } from './margin';
+
+describe('marginStyle', () => {
+  describe('basic functionality', () => {
+    it('returns null when no margin properties are provided', () => {
+      expect(marginStyle({})).toBeNull();
+    });
+
+    it('writes nothing for false, as every style does', () => {
+      expect(marginStyle({ margin: false })).toBeNull();
+      expect(marginStyle({ marginLeft: false })).toBeNull();
+    });
+
+    it('handles boolean true value', () => {
+      const result = marginStyle({ margin: true });
+      expect(result).toEqual({
+        margin: '8px', // raw unit: 1 * 8px
+      });
+    });
+
+    it('handles number value', () => {
+      const result = marginStyle({ margin: 16 });
+      expect(result).toEqual({
+        margin: '16px',
+      });
+    });
+
+    it('handles single string value', () => {
+      const result = marginStyle({ margin: '2x' });
+      expect(result).toEqual({
+        margin: '16px', // raw unit: 2 * 8px
+      });
+    });
+
+    it('handles two-value string (vertical horizontal)', () => {
+      const result = marginStyle({ margin: '2x 3x' });
+      expect(result).toEqual({
+        margin: '16px 24px', // raw units
+      });
+    });
+
+    it('handles four-value string (top right bottom left)', () => {
+      const result = marginStyle({ margin: '1x 2x 3x 4x' });
+      expect(result).toEqual({
+        margin: '8px 16px 24px 32px', // raw units
+      });
+    });
+  });
+
+  describe('directional margin', () => {
+    it('handles directional margin - top only', () => {
+      const result = marginStyle({ margin: '2x top' });
+      expect(result).toEqual({
+        margin: '16px 0 0 0', // raw unit: 2 * 8px
+      });
+    });
+
+    it('handles directional margin - left and right', () => {
+      const result = marginStyle({ margin: '3x left right' });
+      expect(result).toEqual({
+        margin: '0 24px', // raw unit: 3 * 8px
+      });
+    });
+
+    it('handles directional margin - bottom only', () => {
+      const result = marginStyle({ margin: '1x bottom' });
+      expect(result).toEqual({
+        margin: '0 0 8px 0', // raw unit: 1 * 8px
+      });
+    });
+  });
+
+  describe('individual direction properties', () => {
+    it('handles individual direction properties', () => {
+      const result = marginStyle({
+        marginTop: '1x',
+        marginRight: '2x',
+        marginBottom: '3x',
+        marginLeft: '4x',
+      });
+      expect(result).toEqual({
+        'margin-top': '8px',
+        'margin-right': '16px',
+        'margin-bottom': '24px',
+        'margin-left': '32px',
+      });
+    });
+
+    it('handles boolean and number values for individual directions', () => {
+      const result = marginStyle({
+        marginTop: true,
+        marginRight: 12,
+        marginBottom: '2x',
+        marginLeft: false,
+      });
+      expect(result).toEqual({
+        'margin-top': '8px',
+        'margin-right': '12px',
+        'margin-bottom': '16px',
+      });
+    });
+  });
+
+  describe('priority system', () => {
+    it('example: margin="1x" marginRight="2x"', () => {
+      const result = marginStyle({
+        margin: '1x',
+        marginRight: '2x',
+      });
+      expect(result).toEqual({
+        margin: '8px 16px 8px 8px', // raw units
+      });
+    });
+  });
+
+  describe('edge cases', () => {
+    it('handles null and undefined values', () => {
+      const result = marginStyle({
+        margin: undefined,
+        marginTop: undefined,
+      });
+      expect(result).toBeNull();
+    });
+
+    it('handles empty string values', () => {
+      const result = marginStyle({
+        margin: '',
+        marginTop: '2x',
+      });
+      expect(result).toEqual({
+        'margin-top': '16px',
+      });
+    });
+
+    it('handles zero values', () => {
+      const result = marginStyle({
+        margin: 0,
+        marginTop: '1x',
+      });
+      expect(result).toEqual({
+        margin: '8px 0px 0px 0px', // raw unit: 1 * 8px
+      });
+    });
+
+    it('handles mixed types', () => {
+      const result = marginStyle({
+        margin: true,
+        marginLeft: '3x',
+      });
+      expect(result).toEqual({
+        margin: '8px 8px 8px 24px', // raw units
+      });
+    });
+
+    it('handles negative values', () => {
+      const result = marginStyle({
+        margin: '-1x',
+        marginTop: -8,
+      });
+      expect(result).toEqual({
+        margin: '-8px', // all sides equal, optimized to single value
+      });
+    });
+  });
+
+  describe('directional margin with priority', () => {
+    it('respects individual directions over directional margin', () => {
+      const result = marginStyle({
+        margin: '2x top bottom',
+        marginTop: '5x',
+      });
+      expect(result).toEqual({
+        margin: '40px 0 16px 0', // raw units
+      });
+    });
+
+    it('applies the single value to every direction it names', () => {
+      // A group that names directions takes one value; extra values are ignored
+      // (with a dev-mode warning). See paddingStyle for the rationale.
+      expect(marginStyle({ margin: 'right 1x top 2x' })).toEqual({
+        margin: '8px 8px 0 0',
+      });
+
+      expect(marginStyle({ margin: 'left 2x right 1x' })).toEqual({
+        margin: '0 16px',
+      });
+    });
+
+    it('supports comma groups for per-side values', () => {
+      // The replacement for the old positional form.
+      expect(marginStyle({ margin: '1x right, 2x top' })).toEqual({
+        margin: '16px 8px 0 0',
+      });
+
+      expect(marginStyle({ margin: '2x left, 1x right' })).toEqual({
+        margin: '0 8px 0 16px',
+      });
+    });
+  });
+
+  describe('auto values', () => {
+    it('handles mixed auto and specific values', () => {
+      const result = marginStyle({
+        margin: '1x auto',
+      });
+      expect(result).toEqual({
+        margin: '8px auto', // raw unit: 1 * 8px
+      });
+    });
+  });
+
+  describe('output optimization', () => {
+    it('outputs single value when all sides are equal', () => {
+      expect(marginStyle({ margin: '2x' })).toEqual({
+        margin: '16px', // raw unit: 2 * 8px
+      });
+      expect(marginStyle({ margin: 16 })).toEqual({
+        margin: '16px',
+      });
+    });
+
+    it('outputs two values when vertical and horizontal are equal', () => {
+      expect(marginStyle({ margin: '1x 2x' })).toEqual({
+        margin: '8px 16px', // raw units
+      });
+    });
+
+    it('outputs four values when three values differ', () => {
+      expect(marginStyle({ margin: '1x 2x 3x' })).toEqual({
+        margin: '8px 16px 24px 16px', // raw units
+      });
+    });
+  });
+
+  describe('multi-group (comma-separated)', () => {
+    it('base value with directional override', () => {
+      expect(marginStyle({ margin: '1x, 2x top' })).toEqual({
+        margin: '16px 8px 8px 8px',
+      });
+    });
+
+    it('base value with multiple directional overrides', () => {
+      expect(marginStyle({ margin: '1x, 2x top bottom' })).toEqual({
+        margin: '16px 8px',
+      });
+    });
+
+    it('directional groups: auto left/right, value top/bottom', () => {
+      expect(marginStyle({ margin: 'auto left right, 1x top bottom' })).toEqual(
+        {
+          margin: '8px auto',
+        },
+      );
+    });
+
+    it('later groups override earlier groups for same direction', () => {
+      expect(marginStyle({ margin: '1x, 2x top, 3x top' })).toEqual({
+        margin: '24px 8px 8px 8px',
+      });
+    });
+
+    it('multi-group with individual direction override', () => {
+      expect(marginStyle({ margin: '1x, 2x top', marginTop: '4x' })).toEqual({
+        margin: '32px 8px 8px 8px',
+      });
+    });
+
+    it('all sides same after multi-group resolves to single value', () => {
+      expect(marginStyle({ margin: '1x, 1x top' })).toEqual({
+        margin: '8px',
+      });
+    });
+  });
+});

@@ -1,12 +1,13 @@
-import {
+import fs, {
   mkdtempSync,
   mkdirSync,
   rmSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from './config.js';
 import type { TastyValidationConfig } from './types.js';
@@ -135,8 +136,27 @@ describe('requires', () => {
     const path = join(root, 'tasty.config.json');
     writeConfig(path, { requires: '>=99.0.0' });
     expect(() => loadConfig(join(root, 'component.ts'))).toThrow(
-      `tasty: ${path} requires @tenphi/eslint-plugin-tasty >=99.0.0, but ${version} is installed. Upgrade the plugin.`,
+      `tasty: ${path} requires @tastyle/eslint-plugin >=99.0.0, but ${version} is installed. Install a version in that range, or change the range.`,
     );
+  });
+
+  it('names a config that is not JSON, once for each file', () => {
+    const root = project();
+    const path = join(root, 'tasty.config.json');
+    writeFileSync(path, '{ bad');
+    for (const file of ['a.ts', 'b.ts']) {
+      let error: unknown;
+      try {
+        loadConfig(join(root, file));
+      } catch (thrown) {
+        error = thrown;
+      }
+      const { message } = error as Error;
+      expect(message).toContain(`tasty: ${path}: `);
+      // As ESLint does.
+      (error as Error).message = `Error while loading a rule: ${message}`;
+      expect(message).not.toContain('Error while loading');
+    }
   });
 
   it('checks every config in the extends chain', () => {
@@ -148,7 +168,7 @@ describe('requires', () => {
       requires: `>=${version}`,
     });
     expect(() => loadConfig(join(root, 'component.ts'))).toThrow(
-      `tasty: ${base} requires @tenphi/eslint-plugin-tasty ^0.1.0`,
+      `tasty: ${base} requires @tastyle/eslint-plugin ^0.1.0`,
     );
   });
 
@@ -179,7 +199,7 @@ describe('config warnings', () => {
     expect(loadConfig(join(root, 'component.ts')).tokens).toEqual(['#brand']);
     expect(warn.mock.calls).toEqual([
       [
-        `[eslint-plugin-tasty] ${path}: ignoring unknown keys 'protectedComponent', 'futureKey'. Check the spelling, or upgrade @tenphi/eslint-plugin-tasty (${version} is installed) if the config was written for a newer version.`,
+        `[@tastyle/eslint-plugin] ${path}: ignoring unknown keys 'protectedComponent', 'futureKey'. The known keys are extends, requires, tokens, units, functions, states, presets, recipes, styles, baseStyleProps, importSources, ownedSources, styleFunctions, protectedComponents, presetDescriptions, stateDescriptions, setup. If the config was written for a newer version, upgrade @tastyle/eslint-plugin (${version} is installed).`,
       ],
     ]);
 
@@ -230,7 +250,7 @@ describe('config warnings', () => {
       `tasty: ${join(root, 'tasty.config.json')}: 'extends' points to ${join(root, 'missing.json')}, which is not a file.`,
     );
     // The failure is cached rather than reloaded for every rule and file.
-    expect(failure()).toBe(first);
+    expect(failure()?.cause).toBe(first?.cause);
 
     writeConfig(join(root, 'missing.json'), { units: ['cols'] });
     const config = loadConfig(join(root, 'component.ts'));
@@ -298,10 +318,10 @@ describe('config warnings', () => {
     ]).toEqual([[], [], false, []]);
     expect(config.styleFunctions).toEqual({});
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      `[eslint-plugin-tasty] ${path}: ignoring 'tokens', which must be false or a list of names, not a list with a non-string entry.`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'states', which must be a list of names, not a string.`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'presets', which must be a list of names, not a boolean.`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'styleFunctions', which must be an object keyed by function name, not a list.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'tokens', which must be false or a list of names, not a list with a non-string entry.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'states', which must be a list of names, not a string.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'presets', which must be a list of names, not a boolean.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'styleFunctions', which must be an object keyed by function name, not a list.`,
     ]);
   });
 
@@ -317,8 +337,8 @@ describe('config warnings', () => {
     const hint =
       " It looks like Tasty's runtime config, which the ESLint plugin does not read.";
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      `[eslint-plugin-tasty] ${path}: ignoring unknown key 'globalStyles'.${hint}`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'tokens', which must be false or a list of names, not an object.${hint}`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring unknown key 'globalStyles'.${hint}`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'tokens', which must be false or a list of names, not an object.${hint}`,
     ]);
   });
 
@@ -328,5 +348,168 @@ describe('config warnings', () => {
     writeConfig(join(root, 'tasty.config.json'), ['#brand']);
     expect(loadConfig(join(root, 'component.ts')).tokens).toEqual([]);
     expect(warn.mock.lastCall?.[0]).toContain('the config must be an object');
+  });
+
+  it('says why a config does not load', () => {
+    const warn = warnings();
+    const root = project();
+    const path = join(root, 'tasty.config.mjs');
+    writeFileSync(
+      path,
+      "import { define } from './missing.mjs';\nexport default define({ tokens: ['#brand'] });",
+    );
+    expect(loadConfig(join(root, 'component.ts')).tokens).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.lastCall?.[0]).toMatch(
+      /tasty\.config\.mjs does not load, so it is ignored: .*missing\.mjs/,
+    );
+
+    // The literal alone is enough.
+    writeFileSync(
+      path,
+      "import './missing.mjs';\nexport default { tokens: ['#brand'] };",
+    );
+    utimesSync(path, new Date(), new Date(Date.now() + 10_000));
+    expect(loadConfig(join(root, 'component.ts')).tokens).toEqual(['#brand']);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it.each(['5', "'#brand'", "() => ({ tokens: ['#brand'] })"])(
+    'ignores a module that exports %s',
+    (value) => {
+      const warn = warnings();
+      const root = project();
+      const path = join(root, 'tasty.config.mjs');
+      writeFileSync(path, `export default ${value};`);
+      expect(loadConfig(join(root, 'component.ts')).tokens).toEqual([]);
+      expect(warn.mock.calls).toEqual([
+        [
+          `[@tastyle/eslint-plugin] ${path}: the config must be an object. It is ignored.`,
+        ],
+      ]);
+    },
+  );
+});
+
+describe('config reloading', () => {
+  let time = Date.now();
+  // Two writes in one tick of the clock would have the same time.
+  function write(root: string, name: string, content: string) {
+    const path = join(root, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+    time += 1000;
+    utimesSync(path, new Date(time), new Date(time));
+  }
+
+  it.each([
+    [
+      'an import on several lines',
+      "import {\n  states,\n} from './states';\nexport default { states };",
+    ],
+    ['an export', "export { states } from './states';"],
+    [
+      'an import in another file',
+      "import { states } from './lists';\nexport default { states };",
+    ],
+    [
+      'the name of the compiled file',
+      "import { states } from './states.js';\nexport default { states };",
+    ],
+    [
+      'the index of a folder',
+      "import { states } from './folder';\nexport default { states };",
+    ],
+    ['require()', "module.exports = { states: require('./states').states };"],
+  ])('notices an edit of a file that comes through %s', (_, config) => {
+    const root = project();
+    const states = () => loadConfig(join(root, 'component.ts')).states;
+    write(root, 'lists/index.ts', "export * from '../states';");
+    write(root, 'folder/index.ts', "export * from '../states';");
+    write(root, 'states.ts', "export const states = ['@a'];");
+    write(root, 'tasty.config.ts', config);
+    expect(states()).toEqual(['@a']);
+    write(root, 'states.ts', "export const states = ['@b'];");
+    expect(states()).toEqual(['@b']);
+  });
+
+  it.each([
+    ['tasty.config.js', 'module.exports = { states: %s };'],
+    ['states.json', '%s'],
+    ['states.cjs', 'module.exports = %s;'],
+  ])('notices an edit of %s, which Node keeps', (name, content) => {
+    const root = project();
+    const states = () => loadConfig(join(root, 'component.ts')).states;
+    const edit = (list: string) =>
+      write(root, name, content.replace('%s', list));
+    edit('["@a"]');
+    if (name !== 'tasty.config.js') {
+      write(
+        root,
+        'tasty.config.ts',
+        `import states from './${name}';\nexport default { states };`,
+      );
+    }
+    expect(states()).toEqual(['@a']);
+    edit('["@b"]');
+    expect(states()).toEqual(['@b']);
+  });
+
+  // Types can lead to the whole app, and each file would be looked at again for
+  // each file that is linted.
+  it('does not follow an import of types', () => {
+    const root = project();
+    write(root, 'types.ts', 'export interface A {}');
+    write(root, 'type.ts', "export default ['@a'];");
+    write(
+      root,
+      'tasty.config.ts',
+      "import type { A } from './types';\nimport type from './type';\nexport type { A } from './types';\nexport default { states: type };",
+    );
+    loadConfig(join(root, 'component.ts'));
+
+    const stat = vi.spyOn(fs, 'statSync');
+    syncBuiltinESMExports();
+    try {
+      expect(loadConfig(join(root, 'component.ts')).states).toEqual(['@a']);
+      const paths = stat.mock.calls.map(([path]) => path);
+      expect(paths).toContain(join(root, 'type.ts'));
+      expect(paths).not.toContain(join(root, 'types.ts'));
+    } finally {
+      vi.restoreAllMocks();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it('notices that a missing import is there now', () => {
+    warnings();
+    const root = project();
+    const states = () => loadConfig(join(root, 'component.ts')).states;
+    write(
+      root,
+      'tasty.config.ts',
+      "import { states } from './states';\nexport default { states };",
+    );
+    expect(states()).toEqual([]);
+    write(root, 'states.ts', "export const states = ['@a'];");
+    expect(states()).toEqual(['@a']);
+  });
+
+  it('notices an edit made while the config loads', () => {
+    const root = project();
+    const states = () => loadConfig(join(root, 'src/component.ts')).states;
+    write(root, 'tasty.config.json', '{ "states": ["@a"] }');
+    // The nearest config is read last. This one edits the other one then.
+    write(
+      root,
+      'src/tasty.config.mjs',
+      `import { utimesSync, writeFileSync } from 'node:fs';
+const path = ${JSON.stringify(join(root, 'tasty.config.json'))};
+writeFileSync(path, '{ "states": ["@b"] }');
+utimesSync(path, 1, 1);
+export default {};`,
+    );
+    expect(states()).toEqual(['@a']);
+    expect(states()).toEqual(['@b']);
   });
 });

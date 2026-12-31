@@ -1,15 +1,33 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
-import { getKeyName } from '../utils.js';
+import { flattenTokens, parseValue } from '../parsers/value-parser.js';
+import { CSS_WIDE_KEYWORDS } from '../tasty-source.js';
+import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 import { LONGHAND_MAPPING } from '../constants.js';
 
 type MessageIds = 'preferLonghand';
 
+/** Whether a value of `flex` leaves no part out: a keyword or three parts. */
+function isComplete(node: TSESTree.Node): boolean {
+  const value = unwrapExpression(node);
+  if (value.type === 'ObjectExpression') {
+    return value.properties.every(
+      (state) => state.type === 'Property' && isComplete(state.value),
+    );
+  }
+  const text = getStringValue(value)?.trim().toLowerCase() ?? '';
+  return (
+    /^(?:none|auto)$/.test(text) ||
+    CSS_WIDE_KEYWORDS.has(text) ||
+    flattenTokens(parseValue(text)).length > 2
+  );
+}
+
 export default createRule<[], MessageIds>({
   name: 'prefer-longhand-property',
   meta: {
-    type: 'problem',
+    type: 'suggestion',
     docs: {
       description:
         'Disallow lossy CSS shorthands whose longhands are the preferred Tasty form',
@@ -34,7 +52,7 @@ export default createRule<[], MessageIds>({
         if (key === null) continue;
 
         const mapping = LONGHAND_MAPPING[key];
-        if (!mapping) continue;
+        if (!mapping || isComplete(prop.value)) continue;
 
         // Report-only: splitting the shorthand requires knowing which of the
         // three components the author actually meant to set.

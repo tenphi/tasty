@@ -6,7 +6,7 @@ const tester = new RuleTester({
 });
 
 const wrap = (styles: string) => `
-  import { tasty } from '@tenphi/tasty';
+  import { tasty } from '@tastyle/react';
   tasty({ styles: { ${styles} } });
 `;
 
@@ -42,7 +42,7 @@ tester.run('no-raw-motion-duration', rule, {
       errors: [{ messageId: 'rawMotionDuration', suggestions: [] }],
     },
     {
-      code: wrap(`animationDuration: { '': '300ms', hovered: '0s' }`),
+      code: wrap(`animationDuration: { _: '300ms', hovered: '0s' }`),
       errors: [{ messageId: 'rawMotionDuration', suggestions: [] }],
     },
     {

@@ -1,11 +1,20 @@
 import type { TSESTree } from '@typescript-eslint/utils';
-import selectorParser from 'postcss-selector-parser';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
+import {
+  outlineOf,
+  pseudoElementIndex,
+  splitSelectorsSafely,
+} from '../tasty-source.js';
+import { affixWarnings } from '../tasty-warnings.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 type MessageIds =
-  'invalidName' | 'subElementNotObject' | 'subElementTargetsRoot';
+  | 'invalidName'
+  | 'invalidAffix'
+  | 'subElementNotObject'
+  | 'subElementTargetsRoot'
+  | 'vendorProperty';
 
 function staticKey(prop: TSESTree.Property): string | null {
   return prop.computed
@@ -25,74 +34,19 @@ const NON_OBJECT_EXPRESSIONS = new Map<string, string>([
   ['UpdateExpression', 'a number'],
 ]);
 
-const LEGACY_PSEUDO_ELEMENTS = new Set([
-  ':before',
-  ':after',
-  ':first-line',
-  ':first-letter',
-]);
-
-function hasDescendantTarget(nodes: selectorParser.Node[]): boolean {
-  let lastCharacter = '';
-  for (const node of nodes.slice(1)) {
-    if (node.type === 'combinator') {
-      if (node.value.trim()) return true;
-      // The affix renderer skips authored whitespace. Tags insert their own
-      // separator; pseudos attach directly, and classes/attributes attach
-      // after a tag, class, attribute or placeholder.
-      continue;
-    }
-    if (node.type === 'tag' || node.type === 'universal') {
-      if (lastCharacter) return true;
-    } else if (node.type === 'class' || node.type === 'attribute') {
-      if (lastCharacter && !/[\]@a-zA-Z0-9-]/.test(lastCharacter)) return true;
-    }
-    lastCharacter = node.toString().trim().slice(-1);
-  }
-  return false;
-}
-
-function firstRootSelector(selector: string, key: string): string | null {
-  try {
-    const root = selectorParser().astSync(selector);
-    for (const branch of root.nodes) {
-      const nodes = branch.nodes.filter((node) => node.type !== 'comment');
-      if (nodes[0]?.type !== 'nesting' || nodes.length < 2) continue;
-      // An explicit placeholder creates a descendant selector even with an
-      // ampersand prefix. A different trailing uppercase name injects the key
-      // as its descendant; the sub-element's own name does not.
-      if (
-        nodes.some((node) => node.type === 'tag' && node.value.startsWith('@'))
-      )
-        continue;
-      const trailingElement = branch
-        .toString()
-        .trim()
-        .slice(1)
-        .trim()
-        .match(/(?:^|[\s>+~\]:])([A-Z][a-zA-Z0-9-]*)$/);
-      if (trailingElement && trailingElement[1] !== key) continue;
-      // Follow Tasty's affix normalization, rather than CSS whitespace alone.
-      // Nested :is() arguments do not change the outer selector's target.
-      if (hasDescendantTarget(nodes)) continue;
-      const hasPseudoElement = nodes.some((node) => {
-        if (node.type !== 'pseudo') return false;
-        let name = node.value.toLowerCase();
-        if (name.startsWith('::')) return true;
-        if (name.includes('\\')) {
-          const identifier = selectorParser().astSync(name.slice(1)).first
-            ?.first;
-          if (identifier?.type === 'tag')
-            name = ':' + identifier.value.toLowerCase();
-        }
-        return LEGACY_PSEUDO_ELEMENTS.has(name);
-      });
-      if (!hasPseudoElement) return branch.toString().trim();
-    }
-  } catch {
-    // Invalid/incomplete selector text belongs to syntax validation.
-  }
-  return null;
+/**
+ * The item of a `$` that selects the containing element itself: `&:hover`, and
+ * not `& > a` or `&::before`.
+ */
+function rootItem(affix: string): string | undefined {
+  return splitSelectorsSafely(affix)
+    .map((item) => item.trim())
+    .find(
+      (item) =>
+        item[0] === '&' &&
+        pseudoElementIndex(item) === item.length &&
+        !/[\s>+~]/.test(outlineOf(item).replace(/\[[^\]]*\]/g, '')),
+    );
 }
 
 export default createRule<[], MessageIds>({
@@ -105,8 +59,11 @@ export default createRule<[], MessageIds>({
     messages: {
       invalidName:
         "Sub-element '{{name}}' must start with an uppercase letter and contain only letters and digits.",
+      invalidAffix: '{{warning}}',
       subElementNotObject:
         "Sub-element '{{name}}' value must be a style object, not {{type}}.",
+      vendorProperty:
+        "'{{name}}' starts with an uppercase letter, so Tasty reads it as a sub-element. For the CSS property, write '{{property}}'.",
       subElementTargetsRoot:
         "Sub-element '{{name}}' selector '{{selector}}' styles the containing element instead of a sub-element. Use property state maps in that containing scope, or a descendant '$' selector such as 'h1'. Pseudo-elements such as '&::before' are allowed.",
     },
@@ -151,12 +108,21 @@ export default createRule<[], MessageIds>({
         if (prop.type !== 'Property' || staticKey(prop) !== '$') continue;
         const selector = getStringValue(unwrapExpression(prop.value));
         if (selector === null) continue;
-        const rootSelector = firstRootSelector(selector, name);
-        if (rootSelector === null) continue;
+        const [warning] = affixWarnings(name, selector);
+        if (warning) {
+          context.report({
+            node: prop.value,
+            messageId: 'invalidAffix',
+            data: { warning },
+          });
+          continue;
+        }
+        const item = rootItem(selector);
+        if (item === undefined) continue;
         context.report({
           node: prop.value,
           messageId: 'subElementTargetsRoot',
-          data: { name, selector: rootSelector },
+          data: { name, selector: item },
         });
       }
     }
@@ -225,6 +191,18 @@ export default createRule<[], MessageIds>({
         } else {
           const valueType = nonObjectType(value, new Set());
           if (valueType === null) continue;
+
+          if (/^(Webkit|Moz)[A-Z]/.test(key)) {
+            context.report({
+              node: prop.key,
+              messageId: 'vendorProperty',
+              data: {
+                name: key,
+                property: key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+              },
+            });
+            continue;
+          }
 
           context.report({
             node: prop.value,

@@ -8,68 +8,54 @@ const tester = new RuleTester({
   },
 });
 
-tester.run('valid-radius-shape', rule, {
-  valid: [
+const wrap = (radius: string) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { radius: '${radius}' } });
+      `;
+
+/** A word that Tasty doesn't know, and the shape that is meant, if it's clear. */
+const unknown = (
+  word: string,
+  suggestion?: string,
+  advice = 'Its words are "top", "right", "bottom", "left", "top-left", "top-right", "bottom-right", "bottom-left", "leaf", "backleaf", "round", "ellipse".',
+) => ({
+  code: wrap(word),
+  errors: [
     {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: 'round' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: '1r' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: '4px 8px' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: 'none' } });
-      `,
-    },
-    {
-      // Non-tasty code is ignored.
-      code: `
-        const obj = { radius: 'rount' };
-      `,
+      messageId: 'tastyWarning' as const,
+      data: {
+        warning: `radius="${word}": this style doesn't know "${word}". ${advice}`,
+      },
+      suggestions: suggestion
+        ? [
+            {
+              messageId: 'replaceWithShape' as const,
+              data: { shape: word, suggestion },
+              output: wrap(suggestion),
+            },
+          ]
+        : [],
     },
   ],
+});
+
+tester.run('valid-radius-shape', rule, {
+  valid: [
+    wrap('round'),
+    wrap('Round'),
+    wrap('leaf'),
+    wrap('inherit'),
+    wrap('1r'),
+    wrap('4px 8px'),
+    // A direction or more words: `valid-directional-modifier` and
+    // `valid-value` report those.
+    wrap('1r rount'),
+    // Not styles.
+    `const obj = { radius: 'rount' };`,
+  ],
   invalid: [
-    {
-      // Typo close to a known shape → suggestion offered.
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: 'rount' } });
-      `,
-      errors: [
-        {
-          messageId: 'unknownShape',
-          suggestions: [
-            {
-              messageId: 'replaceWithShape',
-              output: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: 'round' } });
-      `,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      // No close match → report-only (no suggestion).
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: 'xyz' } });
-      `,
-      errors: [{ messageId: 'unknownShape' }],
-    },
+    unknown('rount', 'round'),
+    unknown('xyz'),
+    unknown('none', undefined, 'Write "0", or false for no value.'),
   ],
 });

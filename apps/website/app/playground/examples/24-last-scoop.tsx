@@ -1,7 +1,7 @@
-// Hover both fields. Try adding '': '#surface' before hovered on Checkout.
-// What happens to the sold-out warning? Undo it and change focus instead.
+// Hover both fields. Checkout changes one state and inherits the others.
+// Set invalid to null there. Undo it and add _: '#surface'. What is left?
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Field = tasty({
@@ -10,13 +10,13 @@ const Field = tasty({
     recipe: 'panel',
     gap: '1x',
     fill: {
-      '': '#surface',
+      _: '#surface',
       ':hover': '#text.08',
       ':focus-within': '#text.16',
       invalid: '#danger-accent-text.16',
       disabled: '#text.05',
     },
-    outline: { '': 'none', ':focus-within': '1ow #accent-text / .5x' },
+    outline: { _: 'none', ':focus-within': '1ow #accent-text / .5x' },
     Flavor: {
       preset: 'control',
       width: '100%',

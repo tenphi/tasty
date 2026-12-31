@@ -16,7 +16,7 @@ assert.match(stampCSS, /\[data-pending\]\)\s*\{\s*opacity:\s*0?\.6;/);
 assert.match(stampCSS, /padding:\s*8px 16px/);
 
 const source = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const layer = tastyStatic({ display: 'block', zIndex: -1 });
 tastyStatic('.page', { padding: '16px' });
@@ -25,7 +25,7 @@ tastyStatic('.page', { padding: '16px' });
 async function transform(options) {
   const result = await transformAsync(source, {
     filename: join(process.cwd(), 'page.js'),
-    plugins: [['@tenphi/tasty/babel-plugin', options]],
+    plugins: [['@tastyle/compiler/babel-plugin', options]],
     babelrc: false,
     configFile: false,
   });
@@ -34,7 +34,7 @@ async function transform(options) {
 }
 
 const injected = await transform({ mode: 'inject' });
-assert.match(injected, /from ['"]@tenphi\/tasty\/static\/inject['"]/);
+assert.match(injected, /from ['"]@tastyle\/compiler\/static\/inject['"]/);
 assert.match(injected, /className: ['"]ts[a-z0-9]+/);
 assert.match(injected, /zIndex: -1/);
 assert.match(injected, /\.page/);
@@ -59,19 +59,19 @@ const projectDir = mkdtempSync(join(tmpdir(), 'tasty-babel-base-'));
 try {
   writeFileSync(
     join(projectDir, 'card.ts'),
-    `import { tastyStatic } from '@tenphi/tasty/static';
+    `import { tastyStatic } from '@tastyle/compiler/static';
 export const cardStyles = tastyStatic({ padding: '2x' }) satisfies object;
 `,
   );
 
   const extended = await transformAsync(
-    `import { tastyStatic } from '@tenphi/tasty/static';
+    `import { tastyStatic } from '@tastyle/compiler/static';
 import { cardStyles as base } from './card.js';
 export const wide = tastyStatic(base, { width: '100%' });
 `,
     {
       filename: join(projectDir, 'wide.js'),
-      plugins: [['@tenphi/tasty/babel-plugin', { mode: 'inject' }]],
+      plugins: [['@tastyle/compiler/babel-plugin', { mode: 'inject' }]],
       babelrc: false,
       configFile: false,
     },

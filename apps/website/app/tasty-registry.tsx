@@ -2,7 +2,7 @@
 
 import './tasty-config';
 
-import { TastyRegistry } from '@tenphi/tasty/ssr/next';
+import { TastyRegistry } from '@tastyle/react/ssr/next';
 import { ThemeProvider } from './components/ThemeContext';
 
 export default function TastyStyleRegistry({

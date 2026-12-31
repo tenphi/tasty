@@ -1,4 +1,4 @@
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   tokens: { '#accent': 'oklch(48% 0.15 270)', $inset: '2x' },

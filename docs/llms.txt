@@ -1,49 +1,6 @@
-# @tenphi/tasty 3
+# Tasty
 
-For components read [style rules](agent/style.md). Choose one task. Follow links if blocked.
+This page has moved. Choose your version:
 
-## Style
-
-- [Values and units](agent/values.md)
-- [Combine states](agent/logic.md)
-- [Inherited overrides](agent/override.md)
-- [Native, UniAria, React Aria](agent/states.md)
-- [Typography](agent/text.md)
-- [Responsive layout](agent/responsive.md)
-- [CSS fallbacks](agent/enhance.md)
-- [Reduced motion](agent/motion.md)
-- [Keyframes](agent/keyframes.md)
-
-## Compose
-
-- [Props and variants](agent/props.md)
-- [Parts and portals](agent/parts.md)
-- [Tokens & themes](agent/tokens.md)
-- [Design systems](agent/system.md)
-- [Global selectors](agent/globals.md)
-- [Plugins](agent/plugin.md)
-- [Types](agent/types.md)
-
-## Set up
-
-- [Installation](agent/setup.md)
-- [harnesspm](agent/tools.md)
-- [Runtime classes](agent/runtime.md)
-- [Shadow roots](agent/roots.md)
-- [Node CSS without React](agent/node.md)
-- [Static extraction](agent/static.md)
-- [React SSR](agent/server.md)
-- [Next.js](agent/next.md)
-- [Astro](agent/astro.md)
-- [Vite](agent/vite.md)
-- [Migrate from v2](agent/upgrade.md)
-
-## Diagnose
-
-- [Lint errors](agent/lint.md)
-- [Config drift](agent/check.md)
-- [Rendered CSS](agent/debug.md)
-- [CSP nonces](agent/csp.md)
-- [Hydration](agent/hydrate.md)
-
-[Full reference](agent/reference.md)
+- **Tasty 3** (`@tenphi/tasty`): [the page for 3.27.1](https://github.com/tenphi/tasty/blob/v3.27.1/docs/llms.txt)
+- **Tasty 4** (`@tastyle/react`): [the current page](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/llms.txt)

@@ -16,7 +16,7 @@
  *   goes first, and each case keeps the median of its rounds.
  * - `--threshold`: the slowdown, in percent of ops/sec, that counts as a
  *   regression. Default 10: the cold pipeline cases move 10–16% between runs
- *   of the same code (docs/runtime-benchmarks.md).
+ *   of the same code (packages/tastyle/docs/runtime-benchmarks.md).
  * - `--chromium`: a Chromium to run the browser suites in, when the one
  *   `pnpm test:setup` downloads is not installed.
  *
@@ -40,12 +40,13 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+// By file name: the two sides can keep the files in different folders.
 const SUITES = {
   node: ['--project', 'node (bench)'],
-  overhead: ['src/tasty-overhead.bench.tsx'],
-  injection: ['src/tasty-injection.bench.ts'],
-  interaction: ['src/tasty-interaction.bench.tsx'],
-  tree: ['src/tasty-tree.bench.tsx'],
+  overhead: ['tasty-overhead.bench.tsx'],
+  injection: ['tasty-injection.bench.ts'],
+  interaction: ['tasty-interaction.bench.tsx'],
+  tree: ['tasty-tree.bench.tsx'],
 };
 const BROWSER_CONFIG = 'vitest.production-browser-bench.config.ts';
 
@@ -99,9 +100,10 @@ const out = join(
 );
 mkdirSync(out, { recursive: true });
 
-function run(cmd, args, cwd, log) {
+function run(cmd, args, cwd, log, env) {
   const result = spawnSync(cmd, args, {
     cwd,
+    env: { ...process.env, ...env },
     encoding: 'utf8',
     maxBuffer: 64 << 20,
   });
@@ -179,7 +181,11 @@ function readResults(file, dir) {
   // link (macOS's temporary folder is `/var`, a link to `/private/var`).
   const root = realpathSync(dir);
   for (const testFile of report.testResults) {
-    const path = relative(root, realpathSync(testFile.name));
+    // Without the package's folder, a moved benchmark still finds its pair.
+    const path = relative(root, realpathSync(testFile.name)).replace(
+      /^(packages\/[^/]+\/)?src\//,
+      '',
+    );
     if (testFile.status === 'failed' && !testFile.assertionResults.length) {
       failures.push({ name: path, message: testFile.message });
     }
@@ -233,6 +239,8 @@ for (let round = 0; round < rounds; round++) {
         ],
         dir,
         log,
+        // Vitest sets `test` without it, and then the warnings count too.
+        { NODE_ENV: 'production' },
       );
       if (!existsSync(json)) {
         console.error(`${suite} failed ${where}: see ${log}`);

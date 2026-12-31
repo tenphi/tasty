@@ -23,6 +23,8 @@ interface CompactPayload {
   k?: string;
 }
 
+const TASTY_3_IMPORT = /['"]@tenphi\/tasty['"/]/;
+
 export function getDefaultState(): PlaygroundState {
   return {
     slug: DEFAULT_EXAMPLE.slug,
@@ -95,17 +97,37 @@ export function decodeHash(hash: string): PlaygroundState {
   }
 }
 
-let hashUpdateTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Links that people shared before Tasty 4 have code for Tasty 3, whose package is
+ * not in the sandbox. This puts the code for Tasty 4 into the address.
+ */
+export async function upgradeHash(): Promise<void> {
+  const state = decodeHash(window.location.hash);
+  const files = (['code', 'config'] as const).filter((file) =>
+    TASTY_3_IMPORT.test(state[file]),
+  );
 
-export function updateHashDebounced(state: PlaygroundState, delay = 500) {
-  clearTimeout(hashUpdateTimer);
-  hashUpdateTimer = setTimeout(() => {
-    const hash = encodeHash(state);
-    const url = new URL(window.location.href);
+  if (files.length === 0) return;
 
-    url.hash = hash;
-    window.history.replaceState(null, '', url.toString());
-  }, delay);
+  try {
+    const { migrateTasty3 } = await import('./migrate-tasty-3.mjs');
+    const sources = migrateTasty3(files.map((file) => state[file]));
+
+    files.forEach((file, i) => {
+      state[file] = sources[i];
+    });
+    replaceHash(encodeHash(state));
+  } catch (error) {
+    // The page opens also with code that is not changed.
+    console.error('The code of this link stays that of Tasty 3:', error);
+  }
+}
+
+export function replaceHash(hash: string) {
+  const url = new URL(window.location.href);
+
+  url.hash = hash;
+  window.history.replaceState(null, '', url.toString());
 }
 
 export { EXAMPLES, DEFAULT_EXAMPLE, findExample };

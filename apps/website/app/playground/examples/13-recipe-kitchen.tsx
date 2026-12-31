@@ -1,7 +1,7 @@
 // Stack pancakes. See the two layer recipes in Config.
 // Remove "syrup" from recipe and watch the glaze disappear.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useButton } from '@uniaria/react/button';
 
 const Layer = tasty({ styles: { recipe: 'pancake syrup' } });

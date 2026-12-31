@@ -8,8 +8,8 @@ Three teams want a stripe on the leading edge of an invoice. If the stripe is al
 ## Give the width a unit
 
 ```ts
-import { configure, defineHandler, parseStyle } from '@tenphi/tasty';
-import type { TastyPlugin } from '@tenphi/tasty';
+import { configure, defineHandler, parseStyle } from '@tastyle/react';
+import type { TastyPlugin } from '@tastyle/react';
 
 const invoice = {
   name: 'invoice',
@@ -30,7 +30,7 @@ A handler receives the already selected state value. It still needs to parse `2s
 
 ## Check the cost of the new word
 
-Load that setup before styles run. Register `stripe` and `step` for [lint and types](/tooling). Run `pnpm exec tasty styles '{"stripe":"2step"}'`. Expect an 8px inline-start border that follows writing direction.
+Load that setup before styles run. Register `stripe` and `step` for [lint and types](/tooling). Run `pnpm exec tastyle styles '{"stripe":"2step"}'`. Expect an 8px inline-start border that follows writing direction.
 
 Remove the style. No stripe should remain. If the project extracts CSS, supply the plugin to the build too. A plugin that replaces a built-in handler can displace an entire group, so check which names it owns.
 

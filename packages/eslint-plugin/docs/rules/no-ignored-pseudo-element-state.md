@@ -5,6 +5,8 @@ something it cannot have. The reported state never applies.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-ignored-pseudo-element-state.md) instead.
+
 When a sub-element's `$` ends in a pseudo-element, Tasty applies `@own(...)` to
 the pseudo-element itself: `$: '@::part(label)'` with `@own(:focus)` becomes
 `::part(label):where(:focus)`. A pseudo-element has no attributes, classes, IDs,
@@ -20,14 +22,14 @@ const Pagination = tasty({
     NextArrow: {
       $: 'a::before',
       content: {
-        '': 'none',
+        _: 'none',
         '@own([rel="next"])': '"→"', // attributes
       },
     },
     Marker: {
       $: 'li::marker',
       color: {
-        '': '#text',
+        _: '#text',
         '@own(:last-child)': '#accent', // position in the DOM tree
         '@own(selected)': '#active', // modifiers
       },
@@ -59,7 +61,7 @@ const Pagination = tasty({
     Marker: { $: 'li:last-child::marker', color: '#accent' },
     Label: {
       $: '@::part(label)',
-      color: { '': '#text', '@own(:hover)': '#active' },
+      color: { _: '#text', '@own(:hover)': '#active' },
     },
   },
 });
@@ -76,8 +78,10 @@ at-rule conditions describe other elements and are not reported.
   compound. Each item of a `$` list is judged on its own. With
   `$: 'summary::marker, summary'`, Tasty ignores `@own([open])` only on
   `summary::marker`, and the message names that item.
-- `&` keys and `&`-prefixed `$` values extend their owner's selector. `'&::before'`
-  at the root, and `'&:hover'` under `$: 'a::before'`, are pseudo-element targets.
+- A `$` that starts with `&` extends the selector of its owner. `$: '&::before'`
+  at the root, and `$: '&:hover'` under `$: 'a::before'`, are pseudo-element
+  targets. So are the same selectors as keys, which
+  [`tasty/no-nested-selector`](no-nested-selector.md) reports.
 - A selector-mode call whose literal selector ends in a pseudo-element, such as
   `useGlobalStyles('.card::before', styles)` or `tastyStatic('.card::before',
   styles)`. There, root states describe the pseudo-element too, so

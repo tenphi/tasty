@@ -1,4 +1,4 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import NextLink from 'next/link';
 import {
   Copy,
@@ -104,8 +104,8 @@ const Ways = tasty(Subheading, {
 const Details = tasty({
   as: 'details',
   styles: {
-    border: { '': '#ink top', ':last-child': '#ink top bottom' },
-    padding: { '': 0, '[open]': '1.4em bottom' },
+    border: { _: '#ink top', ':last-child': '#ink top bottom' },
+    padding: { _: 0, '[open]': '1.4em bottom' },
     Summary: {
       display: 'flex',
       justifyContent: 'space-between',
@@ -122,8 +122,8 @@ const Details = tasty({
       color: '#secondary',
       margin: '0.25em top',
     },
-    Plus: { hide: { '': false, '[open]': true } },
-    Minus: { hide: { '': true, '[open]': false } },
+    Plus: { hide: { _: false, '[open]': true } },
+    Minus: { hide: { _: true, '[open]': false } },
   },
   elements: {
     Summary: 'summary',
@@ -167,7 +167,7 @@ export function Shipping() {
           </Summary>
           <Copy>
             Generate a stylesheet and class names in Node with{' '}
-            <InlineCode>@tenphi/tasty/zero</InlineCode>, or let your bundler
+            <InlineCode>@tastyle/compiler/zero</InlineCode>, or let your bundler
             extract CSS with{' '}
             <Link href="/docs/tasty-static">
               <InlineCode>tastyStatic()</InlineCode>
@@ -228,7 +228,7 @@ const Actions = tasty(Row, {
 const PlaygroundLink = tasty({
   as: NextLink,
   styles: {
-    color: { '': '#ink', ':hover': '#paint' },
+    color: { _: '#ink', ':hover': '#paint' },
     textDecoration: 'underline',
     textUnderlineOffset: '0.22em',
   },
@@ -263,7 +263,7 @@ export function CallToAction() {
       </Actions>
       <Install>
         <Install.Prompt aria-hidden="true">$</Install.Prompt>
-        <Install.Command>pnpm add @tenphi/tasty</Install.Command>
+        <Install.Command>pnpm add @tastyle/react</Install.Command>
       </Install>
     </Closing>
   );

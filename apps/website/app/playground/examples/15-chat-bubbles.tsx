@@ -1,18 +1,18 @@
 // Mirror the conversation. The sender always sits at inline end.
 // Swap start and end on inlineMargin to trade sides.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Bubble = tasty({
   styles: {
-    inlineMargin: { '': 'auto end', mine: 'auto start' },
+    inlineMargin: { _: 'auto end', mine: 'auto start' },
     inlinePadding: '2x',
     blockPadding: '1.5x',
     width: 'max 80%',
     radius: '2r',
-    fill: { '': '#text.07', mine: '#accent-surface' },
-    color: { '': '#text', mine: '#accent-surface-text' },
+    fill: { _: '#text.07', mine: '#accent-surface' },
+    color: { _: '#text', mine: '#accent-surface-text' },
   },
 });
 

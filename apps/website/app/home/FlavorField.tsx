@@ -1,31 +1,32 @@
 import { type ReactNode, useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { IconChevronDown } from '@tabler/icons-react';
 import Select from '../ui/Select';
 
-export const fieldBorderWidth = '2px';
+// The page prints this value, so it doesn't use `$border-width`: that works only
+// where a config ties `bw` to it, as this site does.
+export const fieldBorder = '2bw #ink';
 
 const Field = tasty({
   element: 'Field',
   styles: {
-    '$border-width': fieldBorderWidth,
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    border: '#ink',
+    border: fieldBorder,
     color: {
-      '': '#ink',
+      _: '#ink',
       'invalid | focus-within': '#knockout',
       disabled: '#ink',
     },
     radius: '0.55em',
     preset: 'home-field',
     outline: {
-      '': 'none',
+      _: 'none',
       'focus-within': '1ow #focus / 0.5x',
-      ':has([data-element="Trigger"][data-focus-visible])': '1ow #ink / 0.5x',
+      ':has(Trigger[data-focus-visible])': '1ow #ink / 0.5x',
     },
-    opacity: { '': 1, disabled: 0.75 },
+    opacity: { _: 1, disabled: 0.75 },
     Trigger: {
       display: 'flex',
       alignItems: 'center',
@@ -38,10 +39,10 @@ const Field = tasty({
       border: 0,
       radius: 'inherit',
       appearance: 'none',
-      cursor: { '': 'pointer', disabled: 'default' },
+      cursor: { _: 'pointer', disabled: 'default' },
       font: true,
       preset: 'home-select',
-      padding: { '': '0 2.05em 0 0.72em', branded: '0 2.05em 0 1em' },
+      padding: { _: '0 2.05em 0 0.72em', branded: '0 2.05em 0 1em' },
       outline: 'none',
     },
     Arrow: {
@@ -64,14 +65,14 @@ const Scoop = tasty({
     display: 'flex',
     Fruit: {
       svgFill: {
-        '': '#pistachio',
+        _: '#pistachio',
         'flavor=cherry': '#cherry',
         'flavor=lemon': '#lemon',
       },
     },
     Chip: {
       svgFill: {
-        '': '#pistachio-chip',
+        _: '#pistachio-chip',
         'flavor=cherry': '#cherry-chip',
         'flavor=lemon': '#lemon-chip',
       },

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { OwnerProvider } from '@uniaria/react';
 import { useRadio } from '@uniaria/react/radio';
 import { useRadioGroup } from '@uniaria/react/radio-group';
@@ -36,14 +36,14 @@ const Option = tasty({
     alignItems: 'center',
     padding: '.675x',
     radius: 'round',
-    fill: { '': '#clear', selected: '#surface' },
-    color: { '': '#text-soft', selected: '#text' },
+    fill: { _: '#clear', selected: '#surface' },
+    color: { _: '#text-soft', selected: '#text' },
     shadow: {
-      '': 'none',
+      _: 'none',
       selected: '0 0.125x 0.375x #shadow-sm',
       '@dark & selected': 'inset 0 0 0 1bw #border',
     },
-    outline: { '': 'none', 'focus-visible': '1ow #current / 0.25x' },
+    outline: { _: 'none', 'focus-visible': '1ow #current / 0.25x' },
     Input: {
       position: 'absolute',
       inset: 0,
@@ -57,13 +57,13 @@ const Option = tasty({
   variants: {
     text: {
       preset: 'home-button',
-      padding: { '': '0.6em 0.9em', '@tablet': '0.65em 0.52em' },
-      height: { '': 'min 4.25x', '@media(pointer: coarse)': 'min 5.5x' },
-      textDecoration: { '': 'none', hovered: 'underline' },
-      fill: { '': '#clear', selected: '#ink' },
-      color: { '': '#secondary', selected: '#paper' },
+      padding: { _: '0.6em 0.9em', '@tablet': '0.65em 0.52em' },
+      height: { _: 'min 4.25x', '@media(pointer: coarse)': 'min 5.5x' },
+      textDecoration: { _: 'none', hovered: 'underline' },
+      fill: { _: '#clear', selected: '#ink' },
+      color: { _: '#secondary', selected: '#paper' },
       shadow: 'none',
-      outline: { '': 'none', 'focus-visible': '1ow #ink / 0.25x' },
+      outline: { _: 'none', 'focus-visible': '1ow #ink / 0.25x' },
     },
   },
 });

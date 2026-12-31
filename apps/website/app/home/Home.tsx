@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import type { Accent } from './Brief';
 import StateExample from './StateExample';
 import { Header, Footer } from './Navigation';
@@ -11,12 +11,12 @@ const Page = tasty({
   styles: {
     '#border': '#field-border',
     '#paint': {
-      '': '#blue',
+      _: '#blue',
       'accent=mint': '#mint',
       'accent=plum': '#plum',
       'accent=pink': '#pink',
     },
-    colorScheme: { '': 'light', '@dark': 'dark' },
+    colorScheme: { _: 'light', '@dark': 'dark' },
     color: '#ink',
     fill: '#paper',
     preset: 'home-body',

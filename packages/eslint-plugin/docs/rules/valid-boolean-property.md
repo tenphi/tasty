@@ -4,9 +4,11 @@ Reports `true` on a property that has no default to apply, such as `textAlign: t
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-boolean-property.md) instead.
+
 ## Why
 
-On a property with a design-system default, `true` means "use the default": `padding: true` is `1x`, `border: true` is `1bw`. On any other property, Tasty passes `true` through, and the browser drops the declaration.
+On a property with a design-system default, `true` means "use the default": `padding: true` is `1x`, `border: true` is `1bw solid #border`. Any other property has no default to use, and `textAlign: true` renders nothing.
 
 ## Examples
 
@@ -21,17 +23,17 @@ padding: false // false removes the property, on any property
 textAlign: true
 
 // ❌ The same check applies inside a state map
-fill: { '': '#surface', hovered: true }
+fill: { _: '#surface', hovered: true }
 ```
 
 ## Properties that take `true`
 
-`border`, `radius`, `padding`, `margin`, `inset`, `gap`, `color`, `fade`, `outline`, `shadow`, `width`, `height`, `hide`, `preset`, `font`, `scrollbar`, `scrollMargin`, `scrollPadding`, and the enhanced logical styles (`blockSize`, `inlinePadding`, `blockBorder`, …). Each one carries its category's default: `1x` for spacing and scroll edges, `0` for inset, `1bw` for border, a reset for the sizes.
+`border`, `borderTop` and the other sides, `radius`, `padding`, `margin`, `inset`, `gap`, `rowGap`, `columnGap`, `color`, `fade`, `outline`, `shadow`, `width`, `height`, `hide`, `preset`, `font`, `textOverflow`, `scrollbar`, `scrollMargin`, `scrollPadding`, `align`, `justify`, `place` and their longhands such as `alignItems`, `fontStyle`, and the enhanced logical styles (`blockSize`, `inlinePadding`, `blockBorder`, …). Each one carries its category's default: `1x` for spacing and scroll edges, `0` for inset, `1bw` for border, `center` for alignment, `italic` for `fontStyle`, a reset for the sizes. One side, such as `paddingTop`, `scrollMarginTop` or `top`, has the default of its shorthand.
 
 Left out on purpose:
 
-- `fill`, though the Tasty docs list it. As of Tasty 3.8 the handler passes the boolean through, so `fill: true` emits `background-color: true`: the browser drops it and the element has no background. A canary in `constants.round-trip.test.ts` fails when Tasty changes this.
-- `minWidth`, `maxWidth`, `minHeight`, `maxHeight` and the logical `minBlockSize` and the like. Tasty accepts `true` there but resets the whole axis rather than the one constraint named. Write `width: true` or `blockSize: true` to ask for that.
+- `fill`: it has no default color, so Tasty ignores `fill: true` and the element has no background.
+- `minWidth`, `maxWidth`, `minHeight`, `maxHeight` and the logical `minBlockSize` and the like. They have no default: `true` removes the limit, and `maxWidth: 'initial'` says so.
 - Native logical CSS such as `paddingInlineStart`, which has no category default.
 
 ## Options

@@ -1,3 +1,3 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 export const Demo = tasty({ styles: { fill: '#ff0000' } });

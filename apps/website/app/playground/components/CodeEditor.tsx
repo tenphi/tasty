@@ -14,8 +14,8 @@ type TabName = 'code' | 'config';
 
 export interface CodeEditorHandle {
   setContent(tab: TabName, value: string): void;
-  getContent(tab: TabName): string;
-  flushPending(): void;
+  /** Report an edit now, not when the typing stops. */
+  applyEdits(): void;
 }
 
 interface CodeEditorProps {
@@ -39,6 +39,8 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
       config?: ReturnType<typeof setTimeout>;
     }>({});
     const suppressRef = useRef(false);
+    // The editors load later, and the page can change the code before.
+    const contentRef = useRef({ code: initialCode, config: initialConfig });
 
     const onCodeChangeRef = useRef(onCodeChange);
     const onConfigChangeRef = useRef(onConfigChange);
@@ -56,11 +58,37 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
       }
     }, []);
 
+    const report = useCallback(
+      (tab: TabName) => {
+        const view = viewForTab(tab);
+        const onChange = tab === 'code' ? onCodeChangeRef : onConfigChangeRef;
+
+        delete debounceRef.current[tab];
+
+        if (view) onChange.current(view.state.doc.toString());
+      },
+      [viewForTab],
+    );
+
+    const reportLater = useCallback(
+      (tab: TabName) => {
+        if (suppressRef.current) return;
+
+        clearTimeout(debounceRef.current[tab]);
+        debounceRef.current[tab] = setTimeout(() => report(tab), 500);
+      },
+      [report],
+    );
+
     useImperativeHandle(
       ref,
       () => ({
         setContent(tab: TabName, value: string) {
           const view = viewForTab(tab);
+
+          clearTimeout(debounceRef.current[tab]);
+          delete debounceRef.current[tab];
+          contentRef.current[tab] = value;
 
           if (!view) return;
 
@@ -68,24 +96,22 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
 
           if (current !== value) {
             suppressRef.current = true;
-            clearTimeout(debounceRef.current[tab]);
             view.dispatch({
               changes: { from: 0, to: current.length, insert: value },
             });
             suppressRef.current = false;
           }
         },
-        getContent(tab: TabName): string {
-          const view = viewForTab(tab);
+        applyEdits() {
+          for (const tab of ['code', 'config'] as const) {
+            if (debounceRef.current[tab] === undefined) continue;
 
-          return view ? view.state.doc.toString() : '';
-        },
-        flushPending() {
-          clearTimeout(debounceRef.current.code);
-          clearTimeout(debounceRef.current.config);
+            clearTimeout(debounceRef.current[tab]);
+            report(tab);
+          }
         },
       }),
-      [viewForTab],
+      [viewForTab, report],
     );
 
     useEffect(() => {
@@ -111,7 +137,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
         if (codeContainerRef.current && !codeViewRef.current) {
           codeViewRef.current = new EditorView({
             state: EditorState.create({
-              doc: initialCode,
+              doc: contentRef.current.code,
               extensions: [
                 basicSetup,
                 javascript({ jsx: true, typescript: true }),
@@ -122,12 +148,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
                 suppressLezerHighlight,
                 shikiHighlight('tsx'),
                 EditorView.updateListener.of((update) => {
-                  if (update.docChanged && !suppressRef.current) {
-                    clearTimeout(debounceRef.current.code);
-                    debounceRef.current.code = setTimeout(() => {
-                      onCodeChangeRef.current(update.state.doc.toString());
-                    }, 500);
-                  }
+                  if (update.docChanged) reportLater('code');
                 }),
               ],
             }),
@@ -138,7 +159,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
         if (configContainerRef.current && !configViewRef.current) {
           configViewRef.current = new EditorView({
             state: EditorState.create({
-              doc: initialConfig,
+              doc: contentRef.current.config,
               extensions: [
                 basicSetup,
                 javascript({ jsx: false, typescript: true }),
@@ -149,12 +170,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
                 suppressLezerHighlight,
                 shikiHighlight('typescript'),
                 EditorView.updateListener.of((update) => {
-                  if (update.docChanged && !suppressRef.current) {
-                    clearTimeout(debounceRef.current.config);
-                    debounceRef.current.config = setTimeout(() => {
-                      onConfigChangeRef.current(update.state.doc.toString());
-                    }, 500);
-                  }
+                  if (update.docChanged) reportLater('config');
                 }),
               ],
             }),

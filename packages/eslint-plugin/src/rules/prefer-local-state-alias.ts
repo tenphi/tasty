@@ -1,7 +1,8 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
-import { BUILT_IN_STATE_PREFIXES } from '../constants.js';
+import { isUnconditionalState } from '../parsers/state-key-parser.js';
+import { RESERVED_ALIASES } from '../tasty-source.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 type MessageIds = 'preferLocalStateAlias';
@@ -58,8 +59,8 @@ function isAtStateLevel(before: string): boolean {
 /**
  * Whether `@alias` can replace the interpolation at `index` of a template key
  * without changing what the key means. An alias resolves as one unit, while
- * Tasty's `|` binds tighter than `&`: with `X = 'a & b'`, `${X} | hovered` is
- * `a & (b | hovered)`, but `@x | hovered` is `(a & b) | hovered`. So the
+ * `&` binds tighter than `|`: with `X = 'a | b'`, `${X} & hovered` is
+ * `a | (b & hovered)`, but `@x & hovered` is `(a | b) & hovered`. So the
  * interpolation must be the whole key or sit in its own parentheses.
  */
 function isReplaceableInterpolation(
@@ -198,7 +199,7 @@ export default createRule<[], MessageIds>({
           return;
         }
         const value = getStringValue(unwrapExpression(node.init));
-        if (value === null || ['', '_'].includes(value.trim())) return;
+        if (value === null || isUnconditionalState(value.trim())) return;
         candidates.push(node.id);
       },
       // Style objects are recognized by their imports, so check once all of
@@ -210,7 +211,7 @@ export default createRule<[], MessageIds>({
         // already written anywhere in the file, or suggested for another
         // constant, could change keys that use it.
         const taken = new Set([
-          ...BUILT_IN_STATE_PREFIXES,
+          ...RESERVED_ALIASES,
           ...ctx.config.states,
           ...(context.sourceCode.text.match(/@[A-Za-z][A-Za-z0-9-]*/g) ?? []),
         ]);

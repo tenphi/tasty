@@ -8,12 +8,12 @@ Your printable receipt worked. Now the order page needs a small “Pending” st
 ## Write something the build can see
 
 ```js title="src/stamp.js"
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 export const stamp = tastyStatic({
   padding: '1x 2x',
   radius: '1r',
-  opacity: { '': '1', pending: '.6' },
+  opacity: { _: '1', pending: '.6' },
 });
 ```
 
@@ -21,41 +21,39 @@ Use `stamp.className` for the class and `data-pending` by presence on the elemen
 
 ## Pick the transform
 
-Install `@tenphi/tasty` in the package and add the three Babel peers from the same supported major. Check [Node and peer requirements](/tasty-static-setup#requirements) first.
+Install the compiler and its three Babel peers, all from the same major version. Check [Node and peer requirements](/tasty-static-setup#requirements) first.
 
 ```sh
-pnpm add -D @babel/core @babel/helper-plugin-utils @babel/types
+pnpm add -D @tastyle/compiler @babel/core @babel/helper-plugin-utils @babel/types
 ```
 
-For a Babel pipeline, merge this plugin into the config that transforms the stamp.
-
-```js title="babel.config.cjs"
-module.exports = {
-  plugins: [['@tenphi/tasty/babel-plugin', { output: 'src/tasty.css' }]],
-};
-```
-
-For `@vitejs/plugin-react` 6, install `@rolldown/plugin-babel` as a development dependency and use this version **instead**.
+In Vite, add this plugin to the ones you have. It runs Babel by itself.
 
 ```js title="vite.config.mjs"
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import babel from '@rolldown/plugin-babel';
+import { tastyVite } from '@tastyle/compiler/zero/vite';
 
 export default defineConfig({
-  plugins: [
-    react(),
-    babel({
-      plugins: [['@tenphi/tasty/babel-plugin', { output: 'src/tasty.css' }]],
-    }),
-  ],
+  plugins: [tastyVite()],
 });
 ```
 
-React plugin 5 and earlier take the inner plugin list in `react({ babel: { plugins } })`. Keep a single transform and keep imported CSS inside the source tree. Custom names need the plugin's `config` or `configFile`.
+Every file that calls `tastyStatic()` now brings its own CSS. Vite bundles it, so you import none.
+
+If Babel compiles your files one by one, as `@babel/cli` does, merge this plugin into its config **instead**.
+
+```js title="babel.config.cjs"
+module.exports = {
+  plugins: [['@tastyle/compiler/babel-plugin', { output: 'src/tasty.css' }]],
+};
+```
+
+It writes one CSS file for all calls. A bundler can read that file before the last call is compiled, and lose rules. For webpack or Rollup, [load the CSS in another way](/tasty-static-setup#the-css-file-in-a-bundler). [Next.js has its own wrapper](/tasty-static-setup#nextjs).
+
+Custom names need the `config` or `configFile` option of the plugin.
 
 ## Read the production output
 
-Find the stamp in built JavaScript. You should see class names where the live call used to be. In file mode the plugin normally inserts a CSS import. If you disabled that, load the file yourself. Toggle `data-pending` and check for opacity 0.6.
+Find the stamp in built JavaScript. You should see class names where the live call used to be, and their rules in a stylesheet of the build. The Babel plugin inserts an import of its CSS file. If you disabled that, load the file yourself. Toggle `data-pending` and check for opacity 0.6.
 
 [Static API](/tasty-static) · [Build options](/tasty-static-setup) · [When the CSS goes missing](/shipping)

@@ -6,7 +6,7 @@ const tester = new RuleTester({
 });
 
 const styles = (key: string) =>
-  `import { tasty } from '@tenphi/tasty'; tasty({ styles: { fill: { '': '#white', ${key}: '#blue' } } });`;
+  `import { tasty } from '@tastyle/react'; tasty({ styles: { fill: { _: '#white', ${key}: '#blue' } } });`;
 
 tester.run('prefer-state-negation', rule, {
   valid: [
@@ -24,8 +24,8 @@ tester.run('prefer-state-negation', rule, {
       ':not(:hover))',
     ].map((key) => styles(`'${key}'`)),
     `const object = { fill: { ':not(:hover)': 'red' } };`,
-    `import { tasty } from '@tenphi/tasty'; tasty({ styles: { content: ':not(:hover)' } });`,
-    `import { tastyStatic } from '@tenphi/tasty/static'; tastyStatic(':not(:hover)', { fill: '#blue' });`,
+    `import { tasty } from '@tastyle/react'; tasty({ styles: { content: ':not(:hover)' } });`,
+    `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic(':not(:hover)', { fill: '#blue' });`,
     styles('[dynamicKey]'),
     styles('[`:not(${dynamic})`]'),
   ],
@@ -117,13 +117,13 @@ tester.run('prefer-state-negation', rule, {
       errors: [{ messageId: 'preferStateNegation' }],
     },
     {
-      code: `import { tastyStatic } from '@tenphi/tasty/static'; tastyStatic({ Icon: { fill: { '': '#white', ':not(:hover)': '#blue' } } });`,
-      output: `import { tastyStatic } from '@tenphi/tasty/static'; tastyStatic({ Icon: { fill: { '': '#white', '!:hover': '#blue' } } });`,
+      code: `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ Icon: { fill: { _: '#white', ':not(:hover)': '#blue' } } });`,
+      output: `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ Icon: { fill: { _: '#white', '!:hover': '#blue' } } });`,
       errors: [{ messageId: 'preferStateNegation' }],
     },
     {
-      code: `import { useStyles } from '@tenphi/tasty'; useStyles({ fill: { '': '#white', ':not(:hover)': '#blue' } });`,
-      output: `import { useStyles } from '@tenphi/tasty'; useStyles({ fill: { '': '#white', '!:hover': '#blue' } });`,
+      code: `import { useStyles } from '@tastyle/react'; useStyles({ fill: { _: '#white', ':not(:hover)': '#blue' } });`,
+      output: `import { useStyles } from '@tastyle/react'; useStyles({ fill: { _: '#white', '!:hover': '#blue' } });`,
       errors: [{ messageId: 'preferStateNegation' }],
     },
   ],

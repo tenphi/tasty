@@ -1,4 +1,4 @@
-import { countOpenParens, scan } from '../tasty-source.js';
+import { readSigns, scan } from '../tasty-source.js';
 
 /**
  * Split on commas outside parentheses and quotes, so a comma inside a function
@@ -18,14 +18,13 @@ export function splitTopLevelCommas(src: string): string[] {
   return parts;
 }
 
-/** What is wrong with the parentheses of a value or a state key, if anything. */
-export function checkBracketBalance(src: string): string | null {
-  let extra = false;
-  const open = countOpenParens(src, () => (extra = true));
-  if (extra) return 'Unexpected closing parenthesis';
-  return open > 0
-    ? 'Unbalanced parentheses: missing closing parenthesis'
-    : null;
+/** Whether each quote, parenthesis and bracket of a value has a pair. */
+export function isBalanced(src: string): boolean {
+  let hasExtra = false;
+  const end = readSigns(src, (ch) => {
+    if (ch === ')' || ch === ']') hasExtra = true;
+  });
+  return !end && !hasExtra;
 }
 
 export interface ScannedToken {

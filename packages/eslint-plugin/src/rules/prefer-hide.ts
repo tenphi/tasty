@@ -1,9 +1,10 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
+import { visibleKeys } from '../fix-utils.js';
 import { getKeyName, getStringValue } from '../utils.js';
 
-type MessageIds = 'preferHide';
+type MessageIds = 'preferHide' | 'replaceWithHide';
 
 function isNone(value: string): boolean {
   return value.trim().toLowerCase() === 'none';
@@ -13,7 +14,7 @@ export default createRule<[], MessageIds>({
   name: 'prefer-hide',
   meta: {
     type: 'suggestion',
-    fixable: 'code',
+    hasSuggestions: true,
     docs: {
       description:
         "Suggest hide: true instead of display: 'none' for Tasty's display/hide priority handling",
@@ -21,6 +22,8 @@ export default createRule<[], MessageIds>({
     messages: {
       preferHide:
         "Use 'hide: true' instead of \"display: 'none'\" so it composes with Tasty's display/hide priority handling.",
+      replaceWithHide:
+        "Replace with 'hide: true'. No other 'display' shows the element then.",
     },
     schema: [],
   },
@@ -43,12 +46,21 @@ export default createRule<[], MessageIds>({
             context.report({
               node: prop.value,
               messageId: 'preferHide',
-              fix(fixer) {
-                return [
-                  fixer.replaceText(prop.key, 'hide'),
-                  fixer.replaceText(prop.value, 'true'),
-                ];
-              },
+              // Not a fix: a variant, an extension or a style prop can have a
+              // `display`, and `hide` wins over it.
+              suggest: [
+                {
+                  messageId: 'replaceWithHide',
+                  fix(fixer) {
+                    const keys = visibleKeys(node);
+                    if (!keys || keys.includes('hide')) return null;
+                    return [
+                      fixer.replaceText(prop.key, 'hide'),
+                      fixer.replaceText(prop.value, 'true'),
+                    ];
+                  },
+                },
+              ],
             });
           }
           continue;

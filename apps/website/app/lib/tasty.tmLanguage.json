@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "Tasty",
   "scopeName": "source.tasty",
-  "injectionSelector": "L:source.tsx -comment, L:source.ts -comment, L:source.js -comment, L:source.jsx -comment",
+  "injectionSelector": "L:source.tsx -comment -meta.embedded.block.tasty, L:source.ts -comment -meta.embedded.block.tasty, L:source.js -comment -meta.embedded.block.tasty, L:source.jsx -comment -meta.embedded.block.tasty",
   "patterns": [
     {
       "include": "#tasty-styles"
@@ -231,7 +231,7 @@
           "patterns": [{ "include": "#tasty-syntax" }]
         },
         {
-          "comment": "Style prop with object value: gap={{ '': '2x', hovered: '3x' }}",
+          "comment": "Style prop with object value: gap={{ _: '2x', hovered: '3x' }}",
           "name": "meta.jsx-style-prop.object.tasty",
           "begin": "\\b(display|font|preset|hide|whiteSpace|opacity|transition|gridArea|order|gridColumn|gridRow|placeSelf|alignSelf|justifySelf|zIndex|margin|inset|position|reset|padding|paddingInline|paddingBlock|overflow|scrollbar|textAlign|border|radius|shadow|outline|color|fill|fade|image|textTransform|fontWeight|fontStyle|width|height|flexBasis|flexGrow|flexShrink|flex|flow|placeItems|placeContent|alignItems|alignContent|justifyItems|justifyContent|align|justify|gap|columnGap|rowGap|gridColumns|gridRows|gridTemplate|gridAreas)\\s*(=)\\s*(\\{)\\s*(\\{)",
           "end": "\\}\\s*\\}",
@@ -479,7 +479,7 @@
         {
           "comment": "Quoted custom property definition keys: '$property':",
           "name": "meta.object-property.custom-property-quoted.tasty",
-          "match": "(['\"`])(\\$[a-zA-Z_][a-zA-Z0-9_-]*)(\\1)\\s*(:)",
+          "match": "(['\"`])(\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*)(\\1)\\s*(:)",
           "captures": {
             "1": {
               "name": "punctuation.definition.string.begin.tsx"
@@ -654,6 +654,25 @@
           ]
         },
         {
+          "comment": "Quoted color token definition key: '#primary':",
+          "name": "meta.object-property.color-token.tasty",
+          "match": "(['\"`])(#[a-zA-Z][a-zA-Z0-9_-]*)(\\1)\\s*(:)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.string.begin.tsx"
+            },
+            "2": {
+              "name": "support.constant.color.tasty-token"
+            },
+            "3": {
+              "name": "punctuation.definition.string.end.tsx"
+            },
+            "4": {
+              "name": "punctuation.separator.key-value.tsx"
+            }
+          }
+        },
+        {
           "comment": "Complex state expression keys with attribute selectors",
           "name": "meta.object-property.tasty",
           "begin": "(['\"`])",
@@ -687,7 +706,7 @@
         {
           "comment": "Property value continuation for quoted custom properties",
           "name": "meta.object-property.value.custom-property.tasty",
-          "begin": "(?<=['\"`]\\$[a-zA-Z_][a-zA-Z0-9_-]*['\"`]\\s*:)",
+          "begin": "(?<=['\"`]\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*['\"`]\\s*:)",
           "end": "(?=,|\\})",
           "patterns": [
             {
@@ -709,7 +728,7 @@
         {
           "comment": "Custom property definition",
           "name": "meta.object-property.custom-property.tasty",
-          "begin": "(\\$[a-zA-Z_][a-zA-Z0-9_-]*)\\s*:",
+          "begin": "(\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*)\\s*:",
           "end": "(?=,|\\})",
           "beginCaptures": {
             "1": {
@@ -723,9 +742,9 @@
           ]
         },
         {
-          "comment": "Quoted @keyframes property key",
+          "comment": "Quoted at-rule key: '@keyframes':, '@property':",
           "name": "meta.object-property.at-rule.tasty",
-          "match": "(['\"`])(@keyframes|@properties)(\\1)\\s*(:)",
+          "match": "(['\"`])(@keyframes|@property|@font-face|@counter-style|@function)(\\1)\\s*(:)",
           "captures": {
             "1": {
               "name": "punctuation.definition.string.begin.tsx"
@@ -742,23 +761,20 @@
           }
         },
         {
-          "comment": "Quoted color token definition key: '#primary':",
-          "name": "meta.object-property.color-token.tasty",
-          "match": "(['\"`])(#[a-zA-Z][a-zA-Z0-9_-]*)(\\1)\\s*(:)",
-          "captures": {
+          "comment": "State keys of a map: _ is the default state, __ applies under every state",
+          "name": "meta.object-property.default-state.tasty",
+          "begin": "(?<![a-zA-Z0-9_$-])(__?)\\s*:",
+          "end": "(?=,|\\})",
+          "beginCaptures": {
             "1": {
-              "name": "punctuation.definition.string.begin.tsx"
-            },
-            "2": {
-              "name": "support.constant.color.tasty-token"
-            },
-            "3": {
-              "name": "punctuation.definition.string.end.tsx"
-            },
-            "4": {
-              "name": "punctuation.separator.key-value.tsx"
+              "name": "support.constant.property-value.tasty-state"
             }
-          }
+          },
+          "patterns": [
+            {
+              "include": "#tasty-property-value"
+            }
+          ]
         },
         {
           "name": "meta.object-property.unquoted.tasty",
@@ -1038,8 +1054,9 @@
     "selector-affix-placeholder": {
       "patterns": [
         {
+          "comment": "@ is the sub-element, & the element around it, * any element",
           "name": "variable.language.placeholder.tasty",
-          "match": "@"
+          "match": "[@&*]"
         }
       ]
     },
@@ -1135,6 +1152,11 @@
           "match": "\\b(true|false)\\b"
         },
         {
+          "comment": "null removes a style or a state of the base, undefined is as if not written",
+          "name": "constant.language.null.tasty",
+          "match": "\\b(null|undefined)\\b"
+        },
+        {
           "comment": "Numeric values (integers, decimals, zero)",
           "name": "constant.numeric.bare.tasty",
           "match": "\\b[+-]?(?:\\d*\\.\\d+|\\d+)(?![a-zA-Z%])\\b"
@@ -1142,7 +1164,7 @@
         {
           "comment": "Custom properties starting with $",
           "name": "variable.other.constant.tasty",
-          "match": "\\$[a-zA-Z_][a-zA-Z0-9_-]*"
+          "match": "\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*"
         }
       ]
     },
@@ -1225,7 +1247,7 @@
       "patterns": [
         {
           "name": "variable.other.constant.tasty",
-          "match": "\\$\\$[a-zA-Z_][a-zA-Z0-9_-]*",
+          "match": "\\$\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*",
           "comment": "Property name reference $$name → --name (used in transition, will-change)"
         },
         {
@@ -1268,7 +1290,7 @@
         },
         {
           "name": "meta.function-call.custom-property.tasty",
-          "begin": "\\((\\$[a-zA-Z_][a-zA-Z0-9_-]*)(\\s*,\\s*)",
+          "begin": "\\((\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*)(\\s*,\\s*)",
           "end": "\\)",
           "beginCaptures": {
             "0": {
@@ -1294,7 +1316,7 @@
         },
         {
           "name": "variable.other.constant.tasty",
-          "match": "\\$[a-zA-Z_][a-zA-Z0-9_-]*",
+          "match": "\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*",
           "comment": "Custom properties as single tokens: $local-spacing, $theme-color, etc."
         }
       ]
@@ -1418,7 +1440,7 @@
         },
         {
           "name": "support.constant.property-value.tasty-scrollbar",
-          "match": "\\b(thin|styled|stable|both-edges|always)\\b",
+          "match": "\\b(thin|stable|both-edges|always)\\b",
           "comment": "Scrollbar modifier keywords"
         },
         {
@@ -1974,7 +1996,7 @@
         {
           "comment": "Style query value modifier: $variant=danger or $name",
           "name": "meta.style-query.tasty",
-          "match": "(\\$[a-zA-Z_][a-zA-Z0-9_-]*)(=)([a-zA-Z0-9_-]+)",
+          "match": "(\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*)(=)([a-zA-Z0-9_-]+)",
           "captures": {
             "1": {
               "name": "variable.other.constant.tasty"
@@ -1990,7 +2012,7 @@
         {
           "comment": "Style query property check: $variant",
           "name": "variable.other.constant.tasty",
-          "match": "\\$[a-zA-Z_][a-zA-Z0-9_-]*"
+          "match": "\\$[a-zA-Z0-9_][a-zA-Z0-9_-]*"
         },
         {
           "comment": "Value modifier inside @root: theme=dark",
@@ -2335,7 +2357,7 @@
           ]
         },
         {
-          "comment": "Style prop with object value: gap={{ '': '2x', hovered: '3x' }}",
+          "comment": "Style prop with object value: gap={{ _: '2x', hovered: '3x' }}",
           "name": "meta.jsx-style-prop.object.tasty",
           "begin": "\\b(display|font|preset|hide|whiteSpace|opacity|transition|gridArea|order|gridColumn|gridRow|placeSelf|alignSelf|justifySelf|zIndex|margin|inset|position|reset|padding|paddingInline|paddingBlock|overflow|scrollbar|textAlign|border|radius|shadow|outline|color|fill|fade|image|textTransform|fontWeight|fontStyle|width|height|flexBasis|flexGrow|flexShrink|flex|flow|placeItems|placeContent|alignItems|alignContent|justifyItems|justifyContent|align|justify|gap|columnGap|rowGap|gridColumns|gridRows|gridTemplate|gridAreas)\\s*(=)\\s*(\\{)\\s*(\\{)",
           "end": "\\}\\s*\\}",

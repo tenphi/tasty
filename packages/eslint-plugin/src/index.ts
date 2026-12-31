@@ -54,7 +54,7 @@ const ruleMap: Record<string, TSESLint.RuleModule<string, unknown[]>> = {
 
 const plugin = {
   meta: {
-    name: '@tenphi/eslint-plugin-tasty',
+    name: '@tastyle/eslint-plugin',
     version,
   },
   rules: ruleMap,

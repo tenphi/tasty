@@ -1,32 +1,77 @@
 ---
-title: 'Move a library from v2 to v3'
-description: 'Plan a Tasty 3 migration. Separate mechanical renames from directional shorthand and behavioral changes.'
+title: 'Move to Tasty 4'
+description: 'Migrate an app or a library from Tasty 3. Save the report, run the migrate command, then decide and test what a command cannot.'
 ---
 
-Choose one component with directional spacing, a color override and a server-rendered route. Record both text directions, keyboard focus and the first HTML response. This is your control sample.
+A command writes the new package names and state keys, and lists what it leaves to you. Before you run it, choose one component with several states, a color override and a server-rendered route. Record hover, disabled, keyboard focus and the first HTML response. This is your control sample.
 
-## Make the mechanical pass
+Still on Tasty 2? [Move to Tasty 3](/migration-v3) first. Does Tasty come to your app only through a UI library? [Start with the library](/migration-v4#a-ui-library-and-its-apps).
 
-Inspect the target workspace's lockfile and peer requirements, then upgrade to Tasty 3. Search the Tasty code paths.
+## Prepare on Tasty 3 {#prepare}
+
+1. Check the [new minimum versions](/migration-v4#minimum-versions), such as Node 22 and React 19. Tasty 3 works with them too.
+2. Update `@tenphi/tasty` and `@tenphi/eslint-plugin-tasty` to their latest versions. Run your linter with its fixes.
+3. Check the app and commit. The command refuses to run with uncommitted changes.
+
+## Run the command once {#command #make-the-mechanical-pass}
+
+Keep Tasty 3 installed. In the root folder of the project, save the report. This changes no files.
 
 ```sh
-rg '@tenphi/tasty/next|hydrateTastyCache|getCssText|setFuncs'
-rg '@properties|@fontFace|@counterStyle|funcs:|fontFace:|counterStyle:'
+npx tastyle migrate --dry-run | tee ../tasty-4-report.txt
 ```
 
-Styles use `@property`, `@font-face` and `@counter-style`. Configuration uses `properties`, `fontFaces`, `counterStyles` and `functions`. Keep `@keyframes`. [Complete rename table](/migration-v3#at-a-glance)
+Then change them.
 
-## The change a search can't make
+```sh
+npx tastyle migrate
+```
+
+Open the diff of a component. You should recognize every rule.
 
 ```diff
-- padding: '2x 4x top right',
-+ padding: '2x top, 4x right',
+-import { tasty } from '@tenphi/tasty';
++import { tasty } from '@tastyle/react';
+
+ export const Button = tasty({
+   as: 'button',
+   styles: {
+     fill: {
+-      '': '#surface',
+-      'hovered | focused & !disabled': '#blue.12',
++      _: '#surface',
++      '(hovered | focused) & !disabled': '#blue.12',
+     },
+-    width: { _: '20x', '@roomy': '40x' },
++    width: { __: '20x', '@roomy': '40x' },
+   },
+ });
 ```
 
-The old declaration named two physical edges. Keep ordinary `'2x 4x'` shorthand unchanged. Run the app in development and check warnings.
+`_` is the default state now. The value that always applies moved from `_` to `__`. `&` goes before `|`, so the parentheses keep the old meaning. Commit this result on its own. A second run would read the new `_` as an old one, so the command refuses it.
 
-## Rerun the control sample
+## The change a command can't make {#by-hand #the-change-a-search-cant-make}
 
-Repeated runtime `configure()` calls now merge collections by key. Check any reset logic. The `theme` prop sets `data-theme`. Next.js extraction uses `@tenphi/tasty/zero/next` while the registry belongs to `@tenphi/tasty/ssr/next`. Rebuild extracted CSS and check hydration.
+If the report has the heading “Upgrade these in the same change”, update what it lists. Then install, and add the [command line](/cli) to the project.
 
-Run types, lint, `config-sync` and tests. Repeat the original keyboard and direction checks. [Behavior changes](/migration-v3#8-behavior-changes-that-are-not-renames) · [Migration reference](/migration-v3)
+```sh
+pnpm install
+pnpm add -D tastyle
+```
+
+Run your formatter, and commit. Then work through the report. It names the file and line of each place, such as code that read the old empty key.
+
+```diff
+-keys.map((key) => key || 'default');
++keys.map((key) => (key === '_' ? 'default' : key));
+```
+
+Next, run the type check and the linter with its fixes. The linter finds keys and values that the report leaves out. A few changes give no message at all, such as a state name that your code puts together. [Search for them](/migration-v4#4-fix-the-rest), and read [what to change](/migration-v4#changes-that-need-a-person).
+
+## Compare the control sample {#test #rerun-the-control-sample}
+
+Start the app in development and read the console. Messages from Tasty start with `[Tasty]`. Run your tests, and `pnpm exec tastyle config-sync` if the project has a `tasty.config`. Class names in snapshots change. Then repeat your record: every state, the keyboard and the first HTML response. Do it in a production build too.
+
+Server rendering, extraction, custom handlers and tools that read Tasty's CSS have [notes of their own](/migration-v4#special-cases).
+
+[Migration guide](/migration-v4) · [Errors and what to do](/migration-v4#errors-and-what-to-do) · [State keys](/keys)

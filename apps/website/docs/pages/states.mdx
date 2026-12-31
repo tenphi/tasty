@@ -11,7 +11,7 @@ The checkout is closed. Your pointer is still over the button, and a request is 
 
 ## Read from the bottom
 
-Start at the last branch. Is the field disabled? Stop there. Otherwise, is the order invalid? Keep going up until a condition matches. `''` is the default in Tasty 3.
+Start at the last branch. Is the field disabled? Stop there. Otherwise, is the order invalid? Keep going up until a condition matches. `_` is the default: it applies when nothing else does.
 
 | True on the same field | Fill         | Why you still know what happened              |
 | ---------------------- | ------------ | --------------------------------------------- |
@@ -26,6 +26,6 @@ Try changing the order in [Stamp club](https://tasty.style/playground#button). P
 
 `hovered` reads `data-hovered`. A behavior such as UniAria can put it there. `:hover` asks the browser. Likewise, a `disabled` modifier can change the look while the native `disabled` attribute actually prevents activation. Supply both when the control needs both.
 
-A key like `'pending & (:hover | :focus-visible)'` needs pending and either interaction. Parenthesize mixed expressions. Within one map the last match still wins. External stylesheets still participate in the CSS cascade.
+A key like `'pending & (:hover | :focus-visible)'` needs pending and either interaction. Without the parentheses, `&` goes first and focus alone would match. Within one map the last match still wins. External stylesheets still participate in the CSS cascade.
 
 [Change one state](/override) · [State keys and priority](/keys) · [Wire native and library states](/interactive-states)

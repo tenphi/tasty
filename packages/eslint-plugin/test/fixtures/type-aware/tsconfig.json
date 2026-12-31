@@ -7,7 +7,7 @@
     "strict": true,
     "types": [],
     "skipLibCheck": true,
-    "paths": { "@tenphi/tasty": ["./tasty.d.ts"] }
+    "paths": { "@tastyle/react": ["./tasty.d.ts"] }
   },
   "include": ["*.ts", "*.tsx"]
 }

@@ -1,12 +1,11 @@
 packages:
-  - .
   - packages/*
   - apps/*
 
 # The tools the packages share, so that their versions can't drift apart.
 catalog:
   '@eslint/js': ^10.0.1
-  '@harnesspm/cli': ^0.24.0
+  '@harnesspm/cli': ^0.25.2
   '@types/node': ^24.19.1
   eslint: ^10.12.0
   eslint-config-prettier: ^10.1.8
@@ -19,29 +18,30 @@ catalog:
 
 catalogs:
   # What the website runs: always published versions, never this repository's
-  # code. website-bump.yml moves Tasty and Glaze here after each release.
+  # code. website-bump.yml moves them after each release. While one of them is a
+  # snapshot, website.yml doesn't deploy the website.
   website:
-    '@tenphi/eslint-plugin-tasty': 1.28.0
+    '@tastyle/compiler': 0.0.0-snapshot.876e1d6
+    '@tastyle/eslint-plugin': 0.0.0-snapshot.876e1d6
+    '@tastyle/react': 0.0.0-snapshot.876e1d6
+    tastyle: 0.0.0-snapshot.876e1d6
     '@tenphi/glaze': 3.6.0
-    '@tenphi/tasty': 3.27.1
 
 # Cookbook, which builds the website's docs, pins its own versions. These keep
-# the docs on the same ones as the rest of the website.
+# the docs on the same Glaze as the rest of the website. Cookbook itself runs on
+# Tasty 3, in the version that it pins.
 overrides:
-  '@tenphi/cookbook>@tenphi/eslint-plugin-tasty': 'catalog:website'
   '@tenphi/cookbook>@tenphi/glaze': 'catalog:website'
-  '@tenphi/cookbook>@tenphi/tasty': 'catalog:website'
   '@tenphi/docs>@tenphi/glaze': 'catalog:website'
-  '@tenphi/docs>@tenphi/tasty': 'catalog:website'
-  '@tenphi/renderer>@tenphi/eslint-plugin-tasty': 'catalog:website'
   '@tenphi/renderer>@tenphi/glaze': 'catalog:website'
-  '@tenphi/renderer>@tenphi/tasty': 'catalog:website'
 
 minimumReleaseAge: 20160 # 14 days, in minutes
 minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
 # First-party packages, published by the same maintainer, install immediately.
 minimumReleaseAgeExclude:
+  - '@tastyle/*'
+  - tastyle
   - '@tenphi/*'
   - '@harnesspm/*'
   - '@uniaria/*'
@@ -93,9 +93,21 @@ minimumReleaseAgeExclude:
 
 # The website's lint brings Babel 7, and Tasty's optional Babel peers then get
 # their helpers in version 8. The website uses no Babel plugin.
+#
+# The tests render Server Components with 19.3.1, because 19.3.0 has a security
+# hole. It works with the React 19.3.0 installed here.
 peerDependencyRules:
   allowedVersions:
     '@babel/helper-plugin-utils>@babel/core': '7 || 8'
+    'react-server-dom-webpack>react': '19.3'
+    'react-server-dom-webpack>react-dom': '19.3'
+
+# The tests use only the entries of this package for Node, which need no webpack.
+packageExtensions:
+  react-server-dom-webpack:
+    peerDependenciesMeta:
+      webpack:
+        optional: true
 
 allowBuilds:
   esbuild: false

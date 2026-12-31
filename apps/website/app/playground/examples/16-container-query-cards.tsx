@@ -1,14 +1,14 @@
 // Toggle the poster width. Only the space inside the frame matters.
 // Change the query to 350px. Can both layouts fit in your preview?
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Frame = tasty({
   styles: {
     containerType: 'inline-size',
     containerName: 'poster',
-    width: { '': '100%', narrow: 'min(100%, 26x)' },
+    width: { _: '100%', narrow: 'min(100%, 26x)' },
     margin: '0 auto',
   },
 });
@@ -17,7 +17,7 @@ const Poster = tasty({
   styles: {
     '@wide': '@(poster, w >= 248px)',
     display: 'grid',
-    gridColumns: { '': '1fr', '@wide': '2fr 3fr' },
+    gridColumns: { _: '1fr', '@wide': '2fr 3fr' },
     alignItems: 'center',
     gap: '2x',
     padding: '2x',

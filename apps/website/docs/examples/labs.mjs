@@ -6,13 +6,13 @@ const panel = { padding: '2x', radius: '2r', border: '#text.4' };
 const drawer = {
   containerType: 'inline-size',
   containerName: 'cart',
-  width: { '': '100%', narrow: 'min(100%, 280px)' },
+  width: { _: '100%', narrow: 'min(100%, 280px)' },
 };
 const summary = {
   '@roomy': '@(cart, w >= 360px)',
   display: 'flex',
-  flow: { '': 'column', '@roomy': 'row' },
-  gap: { '': '1x', '@roomy': '2x' },
+  flow: { _: 'column', '@roomy': 'row' },
+  gap: { _: '1x', '@roomy': '2x' },
   justifyContent: 'space-between',
 };
 // #endregion cart
@@ -37,8 +37,8 @@ const gift = {
   display: 'flex',
   gap: '1x',
   border: {
-    _: '#text',
-    '@supports($, :has(*)) & :has(:checked)': '#blue',
+    __: '#text',
+    ':has(:checked)': '#blue',
   },
 };
 // #endregion wrap
@@ -49,10 +49,10 @@ export const wrap = preview(
 
 // #region arrival
 const arrival = {
-  opacity: { '': '1', '@starting': '0' },
-  translate: { '': '0', '@starting': '0 1x' },
+  opacity: { _: '1', '@starting': '0' },
+  translate: { _: '0', '@starting': '0 1x' },
   transition: {
-    '': 'opacity 400ms, translate 400ms',
+    _: 'opacity 400ms, translate 400ms',
     '@media(prefers-reduced-motion: reduce)': 'none',
   },
 };
@@ -81,12 +81,12 @@ export const notice = preview(
 
 // #region shop
 const shop = {
-  '#accent': { '': '#blue', cherry: '#danger' },
+  '#accent': { _: '#blue', cherry: '#danger' },
 };
 const price = {
   color: '#accent',
   border: '#accent',
-  fill: { '': '#surface', invalid: '#danger.16' },
+  fill: { _: '#surface', invalid: '#danger.16' },
 };
 // #endregion shop
 export const brands = preview(
@@ -109,10 +109,10 @@ export const brands = preview(
 );
 
 // #region invoice
-const cell = { padding: { '': '2x 1x', compact: '1x' } };
+const cell = { padding: { _: '2x 1x', compact: '1x' } };
 const row = {
-  fill: { '': '#surface', overdue: '#danger.16' },
-  inlineBorder: { '': 'none', overdue: '#danger start' },
+  fill: { _: '#surface', overdue: '#danger.16' },
+  inlineBorder: { _: 'none', overdue: '#danger start' },
 };
 // #endregion invoice
 export const ledger = preview(

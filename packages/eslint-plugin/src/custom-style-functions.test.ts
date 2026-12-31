@@ -15,6 +15,17 @@ const tester = new RuleTester({
 });
 const imports = `import { defineComponent, resolveComponentStyles, mergeStyles, extendComponent } from '@my-org/styling';\n`;
 
+/** The one report of `no-important`, with its suggestion. */
+const noImportantError = (code: string) => ({
+  messageId: 'noImportant' as const,
+  suggestions: [
+    {
+      messageId: 'removeImportant' as const,
+      output: code.replace(' !important', ''),
+    },
+  ],
+});
+
 tester.run('custom style functions: detection and fixes', noImportant, {
   valid: [
     // No name-only detection, and no inference through unconfigured modules.
@@ -50,7 +61,7 @@ tester.run('custom style functions: detection and fixes', noImportant, {
       `defineComponent(...names, { styles: { fill: 'red !important' } });`,
     imports + `resolveComponentStyles(...names, { fill: 'red !important' });`,
     // The fixture attempts to override tasty's signature; built-ins win.
-    `import { tasty } from '@tenphi/tasty'; tasty(Base, {}, { fill: 'red !important' });`,
+    `import { tasty } from '@tastyle/react'; tasty(Base, {}, { fill: 'red !important' });`,
   ],
   invalid: [
     ...[
@@ -58,7 +69,7 @@ tester.run('custom style functions: detection and fixes', noImportant, {
       `defineComponent('Card', { variants: { active: { fill: 'red !important' } } });`,
       `defineComponent('Card', { variants: { Active: { fill: 'red !important' } } });`,
       `defineComponent('Card', { styles: { Label: { Icon: { fill: 'red !important' } } } });`,
-      `defineComponent('Card', { styles: { fill: { '': 'red', hovered: 'blue !important' } } });`,
+      `defineComponent('Card', { styles: { fill: { _: 'red', hovered: 'blue !important' } } });`,
       `defineComponent('Card', { 'styles': { fill: 'red !important' } as Styles } satisfies Options);`,
       `defineComponent('Card', { 'variants': { Active: { fill: 'red !important' } as Styles } as Variants });`,
       `defineComponent('Card', { styles: { Label: ({ fill: 'red !important' } satisfies Styles) } });`,
@@ -72,26 +83,26 @@ tester.run('custom style functions: detection and fixes', noImportant, {
       `(defineComponent as Factory)('Card', { styles: { fill: 'red !important' } });`,
     ].map((code) => ({
       code: imports + code,
-      output: imports + code.replace(' !important', ''),
-      errors: [{ messageId: 'noImportant' as const }],
+      errors: [noImportantError(imports + code)],
     })),
     {
       code:
         imports +
         `mergeStyles({ fill: 'red !important' }, { color: 'blue !important' });`,
-      output: imports + `mergeStyles({ fill: 'red' }, { color: 'blue' });`,
-      errors: [{ messageId: 'noImportant' }, { messageId: 'noImportant' }],
+      errors: [
+        `mergeStyles({ fill: 'red' }, { color: 'blue !important' });`,
+        `mergeStyles({ fill: 'red !important' }, { color: 'blue' });`,
+      ].map((output) => ({
+        messageId: 'noImportant' as const,
+        suggestions: [
+          { messageId: 'removeImportant' as const, output: imports + output },
+        ],
+      })),
     },
-    {
-      code: `import { defineComponent as component } from '@my-org/styling'; component('Card', { styles: { fill: 'red !important' } });`,
-      output: `import { defineComponent as component } from '@my-org/styling'; component('Card', { styles: { fill: 'red' } });`,
-      errors: [{ messageId: 'noImportant' }],
-    },
-    {
-      code: `import { tasty } from '@tenphi/tasty'; tasty({ styles: { fill: 'red !important' } });`,
-      output: `import { tasty } from '@tenphi/tasty'; tasty({ styles: { fill: 'red' } });`,
-      errors: [{ messageId: 'noImportant' }],
-    },
+    ...[
+      `import { defineComponent as component } from '@my-org/styling'; component('Card', { styles: { fill: 'red !important' } });`,
+      `import { tasty } from '@tastyle/react'; tasty({ styles: { fill: 'red !important' } });`,
+    ].map((code) => ({ code, errors: [noImportantError(code)] })),
   ],
 });
 
@@ -102,17 +113,17 @@ tester.run(
     valid: [
       imports +
         `defineComponent('Card', { styles: {
-      'Label': resolveComponentStyles('Label', { fill: { '': '#clear', '@own(:hover)': '#white' } }),
+      'Label': resolveComponentStyles('Label', { fill: { _: '#clear', '@own(:hover)': '#white' } }),
     } });`,
     ],
     invalid: [
       {
         code:
           imports +
-          `const registry = { Card: defineComponent('Card', { styles: { fill: { '': '#clear', '@own(:hover)': '#white' } } }) };`,
+          `const registry = { Card: defineComponent('Card', { styles: { fill: { _: '#clear', '@own(:hover)': '#white' } } }) };`,
         output:
           imports +
-          `const registry = { Card: defineComponent('Card', { styles: { fill: { '': '#clear', ':hover': '#white' } } }) };`,
+          `const registry = { Card: defineComponent('Card', { styles: { fill: { _: '#clear', ':hover': '#white' } } }) };`,
         errors: [{ messageId: 'ownAtRoot' }],
       },
     ],
@@ -142,13 +153,14 @@ tester.run('custom style functions: partial overrides', requireDefaultState, {
     imports + `mergeStyles(base, { fill: { hovered: '#active' } });`,
     imports +
       `extendComponent(Base, { styles: { Label: { fill: { hovered: '#active' } } } });`,
+    // A variant is merged onto the styles, as in tasty(Base, options).
+    imports +
+      `extendComponent(Base, { variants: { active: { fill: { hovered: '#active' } } } });`,
   ],
   invalid: [
     ...[
       `defineComponent('Card', { styles: { fill: { hovered: '#active' } } });`,
       `resolveComponentStyles('Card', { fill: { hovered: '#active' } });`,
-      // Variants are independent style definitions, as in tasty(Base, options).
-      `extendComponent(Base, { variants: { active: { fill: { hovered: '#active' } } } });`,
     ].map((code) => ({
       code: imports + code,
       errors: [{ messageId: 'missingDefaultState' as const }],

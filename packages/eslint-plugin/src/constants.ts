@@ -1,19 +1,18 @@
 // ---------------------------------------------------------------------------
-// Enhanced logical style families, mirroring `@tenphi/tasty`'s `logical-list.ts`.
+// Enhanced logical style families, mirroring `@tastyle/core`'s `logical-list.ts`.
 //
-// Tasty v3.8 gave each logical axis/category pair its own handler, named
+// Each logical axis/category pair has its own handler, named
 // `<axis><Category>` — `blockPadding`, `inlineBorder` — which emits native
 // logical CSS (`padding-block`, `border-inline`) rather than converting the
 // value to a physical edge. The browser resolves `start`/`end` from the
 // element's `writingMode` and `direction`.
 //
-// The native CSS spellings (`paddingBlock`, `insetInlineStart`, …) stay valid
-// keys, but they are now *ordinary* CSS properties: tasty stopped reading
-// `paddingBlock`/`paddingInline`/`insetBlock`/`insetInline` in its physical
-// handlers, so they no longer get category defaults or directional behaviour.
-// That is why they are absent from `KNOWN_TASTY_PROPERTIES` (they are still
-// recognised, via `KNOWN_CSS_PROPERTIES`) and why `SHORTHAND_MAPPING` points
-// them at the enhanced style instead.
+// The native CSS spellings (`paddingBlock`, `insetInlineStart`, …) are valid
+// keys, but *ordinary* CSS properties: no handler reads them, so they get no
+// category defaults or directional behaviour. That is why they are absent from
+// `KNOWN_TASTY_PROPERTIES` (they are still recognised, via
+// `KNOWN_CSS_PROPERTIES`) and why `SHORTHAND_MAPPING` points them at the
+// enhanced style instead.
 //
 // The groups are split by *vocabulary*, not for tidiness: each one is spread
 // into a different set below, and the splits are what keep `true` off the size
@@ -221,9 +220,8 @@ export const KNOWN_TASTY_PROPERTIES = new Set([
   'caretColor',
   'accentColor',
   'colorScheme',
-  // Physical scroll shorthands: tasty v3.8 gave `scrollPadding` its own
-  // directional handler alongside the `scrollMargin` one, so both take the
-  // padding vocabulary (modifiers, `true`, one value per directional group).
+  // Physical scroll shorthands take the padding vocabulary: modifiers, `true`,
+  // one value per directional group.
   'scrollMargin',
   'scrollPadding',
   ...LOGICAL_STYLES,
@@ -241,18 +239,6 @@ export const SPECIAL_STYLE_KEYS = new Set([
   '@counter-style',
   '@function',
 ]);
-
-/**
- * At-rule style keys renamed in Tasty v3, mapped old spelling -> new.
- *
- * The v2 spellings were camelCase; v3 uses the CSS at-rule names Tasty already
- * emitted. Reported (and auto-fixed) so upgrading is mechanical.
- */
-export const RENAMED_SPECIAL_STYLE_KEYS: Record<string, string> = {
-  '@properties': '@property',
-  '@fontFace': '@font-face',
-  '@counterStyle': '@counter-style',
-};
 
 /**
  * CSS property names, camelCase, derived from `known-css-properties` — the
@@ -1078,6 +1064,58 @@ export const EMERGING_CSS_PROPERTIES = [
   'cornerStartEndShape',
   'cornerEndStartShape',
   'cornerEndEndShape',
+  // The `border-shape` of CSS Borders and Box Decorations 4.
+  'borderShape',
+  // CSS Gap Decorations 1.
+  'columnRuleInset',
+  'columnRuleInsetCap',
+  'columnRuleInsetCapEnd',
+  'columnRuleInsetCapStart',
+  'columnRuleInsetEnd',
+  'columnRuleInsetJunction',
+  'columnRuleInsetJunctionEnd',
+  'columnRuleInsetJunctionStart',
+  'columnRuleInsetStart',
+  'columnRuleVisibilityItems',
+  'rowRuleInset',
+  'rowRuleInsetCap',
+  'rowRuleInsetCapEnd',
+  'rowRuleInsetCapStart',
+  'rowRuleInsetEnd',
+  'rowRuleInsetJunction',
+  'rowRuleInsetJunctionEnd',
+  'rowRuleInsetJunctionStart',
+  'rowRuleInsetStart',
+  'rowRuleVisibilityItems',
+  'ruleInset',
+  'ruleInsetCap',
+  'ruleInsetEnd',
+  'ruleInsetJunction',
+  'ruleInsetStart',
+  'ruleOverlap',
+  'ruleVisibilityItems',
+  // Animation Triggers 1.
+  'timelineTrigger',
+  'timelineTriggerActivationRange',
+  'timelineTriggerActivationRangeEnd',
+  'timelineTriggerActivationRangeStart',
+  'timelineTriggerActiveRange',
+  'timelineTriggerActiveRangeEnd',
+  'timelineTriggerActiveRangeStart',
+  'timelineTriggerName',
+  'timelineTriggerSource',
+  'triggerScope',
+  // Others that Chromium 159 has.
+  'flexLineCount',
+  'frameSizing',
+  'interestDelay',
+  'interestDelayEnd',
+  'interestDelayStart',
+  'scrollAxisLock',
+  'textDecorationInset',
+  'textFit',
+  'viewTransitionScope',
+  'windowDrag',
 ];
 
 /**
@@ -1091,13 +1129,13 @@ export const KNOWN_CSS_PROPERTIES = new Set([
 /**
  * Built-in custom units recognized by the tasty parser.
  */
-export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'lh', 'sf']);
+export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'sf']);
 
 /**
- * Custom properties Tasty registers as default `@property` rules, so they are
- * always defined whatever the config's `tokens` list says. The scale tokens
- * match their built-in units; style handlers read the rest as bare `var()`s
- * (`radius: 'leaf'`, `preset: 'h1 / strong'`, the font fallbacks, timings).
+ * Custom properties that Tasty defines, so they are known whatever the config's
+ * `tokens` list says. The scale tokens match their built-in units; style handlers
+ * read the rest as bare `var()`s (`radius: 'leaf'`, `preset: 'h1 / strong'`, the
+ * font fallbacks, timings).
  */
 export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$gap',
@@ -1109,10 +1147,14 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$bold-font-weight',
   '$font-sans-fallback',
   '$font-mono-fallback',
+  // Each `preset` sets it.
+  '$icon-size',
+  // The color that `color` publishes. `#current` is the keyword instead.
+  '$current-color',
 ]);
 
 /**
- * Standard CSS units (always valid). `lh` is one of Tasty's own.
+ * Standard CSS units (always valid), in lower case. CSS reads them in any.
  */
 export const CSS_UNITS = new Set([
   'px',
@@ -1123,6 +1165,7 @@ export const CSS_UNITS = new Set([
   'ex',
   'cap',
   'ic',
+  'lh',
   'rlh',
   'rch',
   'rex',
@@ -1130,7 +1173,7 @@ export const CSS_UNITS = new Set([
   'ric',
   'cm',
   'mm',
-  'Q',
+  'q',
   'in',
   'pt',
   'pc',
@@ -1158,13 +1201,16 @@ export const CSS_UNITS = new Set([
 /**
  * Properties that accept `true` as a value (means "use default").
  *
- * `fill` has no default color, so `fill: true` stays an error. Older Tasty
- * versions emitted invalid CSS; Tasty 3.14 ignores it instead. Neither gives
- * the element a background. The runtime guard in `constants.round-trip.test.ts`
+ * `fill` has no default color, so Tasty ignores `fill: true` and it stays an
+ * error. The runtime guard in `constants.round-trip.test.ts`
  * checks that accepted properties resolve their defaults and fill stays absent.
  */
 export const BOOLEAN_TRUE_PROPERTIES = new Set([
   'border',
+  'borderTop',
+  'borderRight',
+  'borderBottom',
+  'borderLeft',
   'radius',
   'padding',
   'margin',
@@ -1180,82 +1226,56 @@ export const BOOLEAN_TRUE_PROPERTIES = new Set([
   'hide',
   'preset',
   'font',
+  'textOverflow',
   'scrollbar',
   'scrollMargin',
   'scrollPadding',
+  // One side has the default of its shorthand.
+  ...['padding', 'margin', 'scrollMargin', 'scrollPadding'].flatMap((name) =>
+    ['Top', 'Right', 'Bottom', 'Left'].map((side) => name + side),
+  ),
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'columnGap',
+  'rowGap',
+  'align',
+  'alignContent',
+  'alignItems',
+  'justify',
+  'justifyContent',
+  'justifyItems',
+  'place',
+  'placeContent',
+  'placeItems',
+  'fontStyle',
   // Every enhanced logical *category* carries the same design-system default as
   // its physical counterpart: `1x` for spacing and scroll edges, `0` for inset,
-  // `1bw` for border, a reset for the sizes.
-  //
-  // The min/max size constraints are deliberately excluded, mirroring the
-  // absence of `minWidth`/`maxWidth` here. The runtime does accept `true` on
-  // them — they route through the same dimension handler as the axis — but what
-  // it does with it is reset the whole axis: `minBlockSize: true` emits
-  // `block-size: auto; min-block-size: initial; max-block-size: initial`, not a
-  // default for the one constraint named. `blockSize: true` is how you ask for
-  // that, so the constraint spellings stay an error, exactly as `minWidth: true`
-  // already is.
+  // `1bw` for border, a reset for the sizes. The limits, such as `minWidth` and
+  // `minBlockSize`, have none: `true` removes the limit, and `'initial'` says
+  // so.
   ...LOGICAL_SIZE_STYLES,
   ...LOGICAL_SPACING_STYLES,
   ...LOGICAL_BORDER_STYLES,
 ]);
 
-/**
- * Directional modifiers and which properties accept them.
- */
-export const DIRECTIONAL_MODIFIERS: Record<string, Set<string>> = {
-  border: new Set(['top', 'right', 'bottom', 'left']),
-  radius: new Set([
-    'top',
-    'right',
-    'bottom',
-    'left',
-    'top-left',
-    'top-right',
-    'bottom-left',
-    'bottom-right',
-  ]),
-  padding: new Set(['top', 'right', 'bottom', 'left']),
-  margin: new Set(['top', 'right', 'bottom', 'left']),
-  fade: new Set(['top', 'right', 'bottom', 'left']),
-  scrollMargin: new Set(['top', 'right', 'bottom', 'left']),
-  scrollPadding: new Set(['top', 'right', 'bottom', 'left']),
-  inset: new Set(['top', 'right', 'bottom', 'left', 'dock']),
-  // Enhanced logical styles take `start`/`end` and nothing else. Listing them
-  // here is what makes a physical modifier on a logical axis — `blockPadding:
-  // '1x top'`, which the handler silently drops — a report rather than silence.
-  ...Object.fromEntries(
-    [...LOGICAL_SPACING_STYLES, ...LOGICAL_BORDER_STYLES].map((style) => [
-      style,
-      new Set<string>(LOGICAL_EDGES),
-    ]),
-  ),
-};
-
-/**
- * Properties where a group naming directions carries exactly **one** value.
- *
- * Tasty v3 dropped the positional multi-value form for these: values and
- * modifiers are bucketed separately per comma group, so `'2x 4x top right'` and
- * `'2x top 4x right'` were the same input and the pairing depended on modifier
- * order. Per-side values now come from comma groups.
- *
- * Deliberately excludes `border` and `radius`. A `border` group legitimately
- * carries width + style + color, and a `radius` group can carry two values with
- * `leaf`/`backleaf`; neither takes the positional-per-side form, so neither is
- * subject to the rule.
- */
-export const SINGLE_VALUE_DIRECTIONAL_PROPERTIES = new Set<string>([
+/** The styles whose value can name the sides or the corners it is for. */
+export const DIRECTIONAL_STYLES = new Set<string>([
+  'border',
+  'borderTop',
+  'borderRight',
+  'borderBottom',
+  'borderLeft',
+  'radius',
   'padding',
   'margin',
+  'fade',
   'inset',
   'scrollMargin',
   'scrollPadding',
-  'fade',
-  // The logical axis handlers bucket values and modifiers the same way, and warn
-  // on a second value in a group that names an edge. `blockBorder`/`inlineBorder`
-  // are excluded for the same reason `border` is: width + style + colour.
   ...LOGICAL_SPACING_STYLES,
+  ...LOGICAL_BORDER_STYLES,
 ]);
 
 /**
@@ -1297,7 +1317,7 @@ export interface DirectionalBoxConfig {
  *
  * `radius` uses corner names rather than sides: a directional modifier
  * addresses the corner *pair* along an edge, so only `top-left` & co. can
- * express a single corner (requires `@tenphi/tasty` >= 2.10).
+ * express a single corner.
  */
 export const DIRECTIONAL_BOX: Record<string, DirectionalBoxConfig> = {
   margin: { identity: '0', positions: BOX_SIDES, fixable: true },
@@ -1321,7 +1341,6 @@ export const DIRECTIONAL_BOX: Record<string, DirectionalBoxConfig> = {
  * Properties that support a `dock` modifier — pin one edge and span its full
  * length. Lets a 4-value box with a single `identity` side collapse, e.g.
  * `inset: 'auto 0 0 0'` -> `inset: '0 bottom dock'`.
- * Requires `@tenphi/tasty` >= 2.10.
  */
 export const DOCK_PROPERTIES = new Set(['inset']);
 
@@ -1331,70 +1350,103 @@ export const DOCK_PROPERTIES = new Set(['inset']);
 export const RADIUS_SHAPES = new Set(['round', 'ellipse', 'leaf', 'backleaf']);
 
 /**
- * Known semantic transition names — the keys of Tasty's transition map, plus
- * `zIndex`, which Tasty compiles to `z-index`. Any other name is emitted
- * verbatim as a CSS property.
- */
-export const SEMANTIC_TRANSITIONS = new Set([
-  'fade',
-  'fill',
-  'border',
-  'radius',
-  'shadow',
-  'preset',
-  'gap',
-  'theme',
-  'color',
-  'outline',
-  'inset',
-  'text',
-  'opacity',
-  'translate',
-  'rotate',
-  'scale',
-  'filter',
-  'image',
-  'background',
-  'width',
-  'height',
-  'zIndex',
-]);
-
-/**
  * Mapping of native CSS properties to tasty shorthand alternatives.
  * `extensionOnly` reports the key only in an extension layer, where it changes
  * one part of the base: in a complete style the longhand is the intended form.
  */
 export const SHORTHAND_MAPPING: Record<
   string,
-  { property: string; hint: string; safeFix?: boolean; extensionOnly?: boolean }
+  {
+    property: string;
+    hint: string;
+    safeFix?: boolean;
+    extensionOnly?: boolean;
+    /** One side or one limit of `property`, which sets nothing else alone. */
+    part?: boolean;
+  }
 > = {
   backgroundColor: { property: 'fill', hint: "fill: '...'", safeFix: true },
   borderColor: { property: 'border', hint: "border: '...'" },
   borderWidth: { property: 'border', hint: "border: '...'" },
   borderStyle: { property: 'border', hint: "border: '...'" },
-  borderTop: { property: 'border', hint: "border: '... top'" },
-  borderRight: { property: 'border', hint: "border: '... right'" },
-  borderBottom: { property: 'border', hint: "border: '... bottom'" },
-  borderLeft: { property: 'border', hint: "border: '... left'" },
+  borderTop: { property: 'border', hint: "border: '..., ... top'", part: true },
+  borderRight: {
+    property: 'border',
+    hint: "border: '..., ... right'",
+    part: true,
+  },
+  borderBottom: {
+    property: 'border',
+    hint: "border: '..., ... bottom'",
+    part: true,
+  },
+  borderLeft: {
+    property: 'border',
+    hint: "border: '..., ... left'",
+    part: true,
+  },
   borderRadius: { property: 'radius', hint: "radius: '...'", safeFix: true },
-  maxWidth: { property: 'width', hint: "width: 'max ...'" },
-  minWidth: { property: 'width', hint: "width: 'min ...'" },
-  maxHeight: { property: 'height', hint: "height: 'max ...'" },
-  minHeight: { property: 'height', hint: "height: 'min ...'" },
+  maxWidth: {
+    property: 'width',
+    hint: "width: '{min} {size} {max}'",
+    part: true,
+  },
+  minWidth: {
+    property: 'width',
+    hint: "width: '{min} {size} {max}'",
+    part: true,
+  },
+  maxHeight: {
+    property: 'height',
+    hint: "height: '{min} {size} {max}'",
+    part: true,
+  },
+  minHeight: {
+    property: 'height',
+    hint: "height: '{min} {size} {max}'",
+    part: true,
+  },
   flexDirection: { property: 'flow', hint: "flow: '...'" },
   flexWrap: { property: 'flow', hint: "flow: '...'" },
   flexFlow: { property: 'flow', hint: "flow: '...'" },
   gridAutoFlow: { property: 'flow', hint: "flow: '...'" },
   outlineOffset: { property: 'outline', hint: "outline: '... / offset'" },
-  paddingTop: { property: 'padding', hint: "padding: '... top'" },
-  paddingRight: { property: 'padding', hint: "padding: '... right'" },
-  paddingBottom: { property: 'padding', hint: "padding: '... bottom'" },
-  paddingLeft: { property: 'padding', hint: "padding: '... left'" },
-  marginTop: { property: 'margin', hint: "margin: '... top'" },
-  marginRight: { property: 'margin', hint: "margin: '... right'" },
-  marginBottom: { property: 'margin', hint: "margin: '... bottom'" },
-  marginLeft: { property: 'margin', hint: "margin: '... left'" },
+  paddingTop: {
+    property: 'padding',
+    hint: "padding: '..., ... top'",
+    part: true,
+  },
+  paddingRight: {
+    property: 'padding',
+    hint: "padding: '..., ... right'",
+    part: true,
+  },
+  paddingBottom: {
+    property: 'padding',
+    hint: "padding: '..., ... bottom'",
+    part: true,
+  },
+  paddingLeft: {
+    property: 'padding',
+    hint: "padding: '..., ... left'",
+    part: true,
+  },
+  marginTop: { property: 'margin', hint: "margin: '..., ... top'", part: true },
+  marginRight: {
+    property: 'margin',
+    hint: "margin: '..., ... right'",
+    part: true,
+  },
+  marginBottom: {
+    property: 'margin',
+    hint: "margin: '..., ... bottom'",
+    part: true,
+  },
+  marginLeft: {
+    property: 'margin',
+    hint: "margin: '..., ... left'",
+    part: true,
+  },
   fontSize: { property: 'preset', hint: "preset: '...'" },
   fontWeight: {
     property: 'preset',
@@ -1418,8 +1470,8 @@ export const SHORTHAND_MAPPING: Record<
   letterSpacing: { property: 'preset', hint: "preset: '...'" },
   textTransform: { property: 'preset', hint: "preset: '...'" },
   flexGap: { property: 'gap', hint: "gap: '...'" },
-  // Tasty 3.25 reads both longhands in its `gap` handler, so next to `gap` one
-  // overrides its part, but `gap: '{row} {column}'` is the form to write. The
+  // The `gap` handler reads both longhands, so next to `gap` one overrides its
+  // part, but `gap: '{row} {column}'` is the form to write. The
   // rule skips `columnGap` in a multi-column layout: there `gap` would become
   // margins on the children.
   rowGap: { property: 'gap', hint: "gap: '{row} {column}'" },
@@ -1433,10 +1485,10 @@ export const SHORTHAND_MAPPING: Record<
   },
   gridTemplateRows: { property: 'gridRows', hint: "gridRows: '...'" },
   gridTemplateAreas: { property: 'gridAreas', hint: "gridAreas: '...'" },
-  top: { property: 'inset', hint: "inset: '... top'" },
-  right: { property: 'inset', hint: "inset: '... right'" },
-  bottom: { property: 'inset', hint: "inset: '... bottom'" },
-  left: { property: 'inset', hint: "inset: '... left'" },
+  top: { property: 'inset', hint: "inset: '..., ... top'", part: true },
+  right: { property: 'inset', hint: "inset: '..., ... right'", part: true },
+  bottom: { property: 'inset', hint: "inset: '..., ... bottom'", part: true },
+  left: { property: 'inset', hint: "inset: '..., ... left'", part: true },
   outlineColor: { property: 'outline', hint: "outline: '...'" },
   outlineWidth: { property: 'outline', hint: "outline: '...'" },
   outlineStyle: { property: 'outline', hint: "outline: '...'" },
@@ -1447,9 +1499,8 @@ export const SHORTHAND_MAPPING: Record<
 
   // --- Native logical CSS -> the enhanced Tasty logical style. ---
   //
-  // These mirror the physical rows above one for one. Tasty v3.8 moved the
-  // enhanced behaviour onto `<axis><Category>` names and stopped reading the
-  // native spellings in its handlers, so `paddingBlock` is now a plain CSS
+  // These mirror the physical rows above one for one. The enhanced behaviour is
+  // on the `<axis><Category>` names, and `paddingBlock` is a plain CSS
   // declaration with no category default: the rename is the same advice as
   // `paddingTop` -> `padding: '... top'`, not a new opinion.
   //
@@ -1460,15 +1511,6 @@ export const SHORTHAND_MAPPING: Record<
   // a `start`/`end` modifier added to the value, and a `border-*` rename also
   // gains the style/colour defaults `border-block` never had (`border-block:
   // 1bw` renders nothing at all), so those stay report-only.
-  //
-  // These renames are why the `@tenphi/tasty` peer floor is 3.8.0. The plugin
-  // never imports tasty, so its constants are fixed at publish time and cannot
-  // adapt to the consumer's version: on 3.7 and below `blockPadding` is not a
-  // style tasty knows, and an unhandled camelCase key renders straight through
-  // to `block-padding`, which the browser drops. The fix would silently delete
-  // the padding, so the floor is the only thing standing between that and a
-  // consumer — recognising the logical names is harmless on an older tasty
-  // (a missed warning), but rewriting *to* them is not.
   paddingBlock: {
     property: 'blockPadding',
     hint: "blockPadding: '...'",
@@ -1476,11 +1518,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   paddingBlockStart: {
     property: 'blockPadding',
-    hint: "blockPadding: '... start'",
+    hint: "blockPadding: '..., ... start'",
+    part: true,
   },
   paddingBlockEnd: {
     property: 'blockPadding',
-    hint: "blockPadding: '... end'",
+    hint: "blockPadding: '..., ... end'",
+    part: true,
   },
   paddingInline: {
     property: 'inlinePadding',
@@ -1489,11 +1533,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   paddingInlineStart: {
     property: 'inlinePadding',
-    hint: "inlinePadding: '... start'",
+    hint: "inlinePadding: '..., ... start'",
+    part: true,
   },
   paddingInlineEnd: {
     property: 'inlinePadding',
-    hint: "inlinePadding: '... end'",
+    hint: "inlinePadding: '..., ... end'",
+    part: true,
   },
   marginBlock: {
     property: 'blockMargin',
@@ -1502,9 +1548,14 @@ export const SHORTHAND_MAPPING: Record<
   },
   marginBlockStart: {
     property: 'blockMargin',
-    hint: "blockMargin: '... start'",
+    hint: "blockMargin: '..., ... start'",
+    part: true,
   },
-  marginBlockEnd: { property: 'blockMargin', hint: "blockMargin: '... end'" },
+  marginBlockEnd: {
+    property: 'blockMargin',
+    hint: "blockMargin: '..., ... end'",
+    part: true,
+  },
   marginInline: {
     property: 'inlineMargin',
     hint: "inlineMargin: '...'",
@@ -1512,19 +1563,29 @@ export const SHORTHAND_MAPPING: Record<
   },
   marginInlineStart: {
     property: 'inlineMargin',
-    hint: "inlineMargin: '... start'",
+    hint: "inlineMargin: '..., ... start'",
+    part: true,
   },
   marginInlineEnd: {
     property: 'inlineMargin',
-    hint: "inlineMargin: '... end'",
+    hint: "inlineMargin: '..., ... end'",
+    part: true,
   },
   insetBlock: {
     property: 'blockInset',
     hint: "blockInset: '...'",
     safeFix: true,
   },
-  insetBlockStart: { property: 'blockInset', hint: "blockInset: '... start'" },
-  insetBlockEnd: { property: 'blockInset', hint: "blockInset: '... end'" },
+  insetBlockStart: {
+    property: 'blockInset',
+    hint: "blockInset: '..., ... start'",
+    part: true,
+  },
+  insetBlockEnd: {
+    property: 'blockInset',
+    hint: "blockInset: '..., ... end'",
+    part: true,
+  },
   insetInline: {
     property: 'inlineInset',
     hint: "inlineInset: '...'",
@@ -1532,9 +1593,14 @@ export const SHORTHAND_MAPPING: Record<
   },
   insetInlineStart: {
     property: 'inlineInset',
-    hint: "inlineInset: '... start'",
+    hint: "inlineInset: '..., ... start'",
+    part: true,
   },
-  insetInlineEnd: { property: 'inlineInset', hint: "inlineInset: '... end'" },
+  insetInlineEnd: {
+    property: 'inlineInset',
+    hint: "inlineInset: '..., ... end'",
+    part: true,
+  },
   scrollMarginBlock: {
     property: 'blockScrollMargin',
     hint: "blockScrollMargin: '...'",
@@ -1542,11 +1608,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollMarginBlockStart: {
     property: 'blockScrollMargin',
-    hint: "blockScrollMargin: '... start'",
+    hint: "blockScrollMargin: '..., ... start'",
+    part: true,
   },
   scrollMarginBlockEnd: {
     property: 'blockScrollMargin',
-    hint: "blockScrollMargin: '... end'",
+    hint: "blockScrollMargin: '..., ... end'",
+    part: true,
   },
   scrollMarginInline: {
     property: 'inlineScrollMargin',
@@ -1555,11 +1623,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollMarginInlineStart: {
     property: 'inlineScrollMargin',
-    hint: "inlineScrollMargin: '... start'",
+    hint: "inlineScrollMargin: '..., ... start'",
+    part: true,
   },
   scrollMarginInlineEnd: {
     property: 'inlineScrollMargin',
-    hint: "inlineScrollMargin: '... end'",
+    hint: "inlineScrollMargin: '..., ... end'",
+    part: true,
   },
   scrollPaddingBlock: {
     property: 'blockScrollPadding',
@@ -1568,11 +1638,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollPaddingBlockStart: {
     property: 'blockScrollPadding',
-    hint: "blockScrollPadding: '... start'",
+    hint: "blockScrollPadding: '..., ... start'",
+    part: true,
   },
   scrollPaddingBlockEnd: {
     property: 'blockScrollPadding',
-    hint: "blockScrollPadding: '... end'",
+    hint: "blockScrollPadding: '..., ... end'",
+    part: true,
   },
   scrollPaddingInline: {
     property: 'inlineScrollPadding',
@@ -1581,11 +1653,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollPaddingInlineStart: {
     property: 'inlineScrollPadding',
-    hint: "inlineScrollPadding: '... start'",
+    hint: "inlineScrollPadding: '..., ... start'",
+    part: true,
   },
   scrollPaddingInlineEnd: {
     property: 'inlineScrollPadding',
-    hint: "inlineScrollPadding: '... end'",
+    hint: "inlineScrollPadding: '..., ... end'",
+    part: true,
   },
   borderBlock: { property: 'blockBorder', hint: "blockBorder: '...'" },
   borderBlockColor: { property: 'blockBorder', hint: "blockBorder: '...'" },
@@ -1593,25 +1667,48 @@ export const SHORTHAND_MAPPING: Record<
   borderBlockStyle: { property: 'blockBorder', hint: "blockBorder: '...'" },
   borderBlockStart: {
     property: 'blockBorder',
-    hint: "blockBorder: '... start'",
+    hint: "blockBorder: '..., ... start'",
+    part: true,
   },
-  borderBlockEnd: { property: 'blockBorder', hint: "blockBorder: '... end'" },
+  borderBlockEnd: {
+    property: 'blockBorder',
+    hint: "blockBorder: '..., ... end'",
+    part: true,
+  },
   borderInline: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineColor: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineWidth: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineStyle: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineStart: {
     property: 'inlineBorder',
-    hint: "inlineBorder: '... start'",
+    hint: "inlineBorder: '..., ... start'",
+    part: true,
   },
   borderInlineEnd: {
     property: 'inlineBorder',
-    hint: "inlineBorder: '... end'",
+    hint: "inlineBorder: '..., ... end'",
+    part: true,
   },
-  minBlockSize: { property: 'blockSize', hint: "blockSize: 'min ...'" },
-  maxBlockSize: { property: 'blockSize', hint: "blockSize: 'max ...'" },
-  minInlineSize: { property: 'inlineSize', hint: "inlineSize: 'min ...'" },
-  maxInlineSize: { property: 'inlineSize', hint: "inlineSize: 'max ...'" },
+  minBlockSize: {
+    property: 'blockSize',
+    hint: "blockSize: '{min} {size} {max}'",
+    part: true,
+  },
+  maxBlockSize: {
+    property: 'blockSize',
+    hint: "blockSize: '{min} {size} {max}'",
+    part: true,
+  },
+  minInlineSize: {
+    property: 'inlineSize',
+    hint: "inlineSize: '{min} {size} {max}'",
+    part: true,
+  },
+  maxInlineSize: {
+    property: 'inlineSize',
+    hint: "inlineSize: '{min} {size} {max}'",
+    part: true,
+  },
 };
 
 /**
@@ -1681,26 +1778,95 @@ export const PRESET_MODIFIERS = new Set([
 ]);
 
 /**
- * Default import sources for tasty.
+ * Libraries whose functions and `styles` props take plain CSS, which a file can
+ * use next to Tasty. `tastyle migrate` has the same list.
  */
-export const DEFAULT_IMPORT_SOURCES = ['@tenphi/tasty', '@tenphi/tasty/static'];
+export const CSS_LIBRARY =
+  /^(?:@(?:chakra-ui|compiled|emotion|fluentui|griffel|linaria|mantine|material-ui|mui|pandacss|stitches|stylexjs|theme-ui|vanilla-extract)\/|styled-|(?:antd|aphrodite|goober|jss|react-jss|react-native|react-select|theme-ui|tss-react)(?:\/|$))/;
 
 /**
- * Built-in state prefixes that are always valid (not aliases).
+ * The entries of Tasty's packages that export a function which takes styles.
  */
-export const BUILT_IN_STATE_PREFIXES = new Set([
-  '@media',
-  '@root',
-  '@parent',
-  '@own',
-  '@supports',
-  '@starting',
-  '@keyframes',
-  '@property',
-  '@font-face',
-  '@counter-style',
-  '@function',
-]);
+export const DEFAULT_IMPORT_SOURCES = [
+  '@tastyle/react',
+  '@tastyle/core',
+  '@tastyle/compiler/static',
+  '@tastyle/compiler/zero',
+];
+
+/**
+ * Where the types of styles come from. An app lists only the first; a project
+ * without React has the second.
+ */
+export const TASTY_MODULES = ['@tastyle/react', '@tastyle/core'];
+
+/**
+ * What `@media(…)` can ask about: the media features of `@webref/css`, and
+ * `device-posture`, which only MDN has. A size can be compared, `w < 600px`,
+ * and takes `min-` and `max-`. The others have a word as the value.
+ */
+export const MEDIA_FEATURES = {
+  sizes: new Set([
+    'width',
+    'height',
+    'aspect-ratio',
+    'resolution',
+    'color',
+    'color-index',
+    'monochrome',
+    'horizontal-viewport-segments',
+    'vertical-viewport-segments',
+    'device-width',
+    'device-height',
+    'device-aspect-ratio',
+    'front-limit',
+  ]),
+  words: new Set([
+    'any-hover',
+    'any-pointer',
+    'color-gamut',
+    'device-posture',
+    'display-mode',
+    'display-state',
+    'dynamic-range',
+    'environment-blending',
+    'forced-colors',
+    'grid',
+    'hover',
+    'inverted-colors',
+    'nav-controls',
+    'orientation',
+    'overflow-block',
+    'overflow-inline',
+    'pointer',
+    'prefers-bold-text',
+    'prefers-color-scheme',
+    'prefers-contrast',
+    'prefers-reduced-data',
+    'prefers-reduced-motion',
+    'prefers-reduced-transparency',
+    'resizable',
+    'scan',
+    'scripting',
+    'shape',
+    'ua-color-scheme',
+    'update',
+    'video-color-gamut',
+    'video-dynamic-range',
+  ]),
+};
+
+/** What `@(…)` can ask about the size of a container. */
+export const CONTAINER_FEATURES = {
+  sizes: new Set([
+    'width',
+    'height',
+    'inline-size',
+    'block-size',
+    'aspect-ratio',
+  ]),
+  words: new Set(['orientation']),
+};
 
 /**
  * Known CSS pseudo-classes: every standard element pseudo-class in MDN's
@@ -1877,70 +2043,4 @@ export const COLOR_BEARING_PROPERTIES = new Set<string>([
   'stopColor',
   'floodColor',
   'lightingColor',
-]);
-
-/**
- * Properties where tasty does NOT expand a `$name` custom-property reference.
- *
- * **Empty since tasty 3.0.2**, which taught the pass-through style handlers to
- * substitute `$name` refs too (tasty#264). Before that, `fontFamily:
- * '$font-sans'` emitted a literal `font-family: $font-sans` — an invalid
- * declaration the browser drops — so `prefer-custom-property-syntax` had to
- * suppress the rewrite for two dozen properties. It no longer does, which means
- * those rewrites are now offered where they were previously (and, since 3.0.2,
- * needlessly) held back.
- *
- * The set is kept rather than deleted: it is the seam the round-trip guard
- * writes to, so a future handler that regains pass-through behaviour surfaces
- * as a failing test instead of a silently broken autofix.
- *
- * An empty list here would let `--fix` delete a declaration on 3.0.0/3.0.1,
- * which the `@tenphi/tasty` peer floor rules out — that floor is 3.8.0, set by
- * the logical renames in {@link SHORTHAND_MAPPING} rather than by this list.
- *
- * Note that {@link PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION} is *not* empty:
- * `#token` expansion is still property-scoped (`fontSize: '#accent'` is
- * meaningless and passes through). The two sets are genuinely different.
- *
- * Derived from the runtime, not by hand — `constants.round-trip.test.ts` rebuilds
- * both sets against the installed `@tenphi/tasty` and fails if either drifts.
- */
-export const PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION = new Set<string>([]);
-
-/**
- * Properties where tasty does NOT expand a `#name` colour token.
- *
- * Mostly dimension and keyword properties: `fontSize: '#accent'` is meaningless,
- * so the handler leaves the value alone and the declaration is dropped. Suggesting
- * `#x` for a `var(--x-color)` inside one of these would break it.
- *
- * See {@link PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION} for why this is a
- * separate list rather than the same one.
- */
-export const PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION = new Set([
-  'align',
-  'alignContent',
-  'alignItems',
-  'backgroundAttachment',
-  'backgroundClip',
-  'backgroundOrigin',
-  'backgroundRepeat',
-  'display',
-  'font',
-  'fontFamily',
-  'fontSize',
-  'fontStyle',
-  'fontWeight',
-  'justify',
-  'justifyContent',
-  'justifyItems',
-  'letterSpacing',
-  'lineHeight',
-  'outlineOffset',
-  'overflow',
-  'place',
-  'placeContent',
-  'placeItems',
-  'textTransform',
-  'whiteSpace',
 ]);

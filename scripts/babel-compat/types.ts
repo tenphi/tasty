@@ -1,6 +1,6 @@
 import type { PluginItem } from '@babel/core';
-import tastyZero from '@tenphi/tasty/babel-plugin';
-import type { TastyZeroBabelOptions } from '@tenphi/tasty/babel-plugin';
+import tastyZero from '@tastyle/compiler/babel-plugin';
+import type { TastyZeroBabelOptions } from '@tastyle/compiler/babel-plugin';
 
 const options: TastyZeroBabelOptions = {
   mode: 'inject',

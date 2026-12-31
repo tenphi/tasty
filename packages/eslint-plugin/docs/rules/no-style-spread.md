@@ -4,6 +4,8 @@ Reports object and array spreads inside runtime Tasty style objects, and recomme
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-style-spread.md) instead.
+
 ## Why
 
 A spread hides which properties a style object defines and makes overrides hard to review. Object spread is also shallow: spreading `Label: { fill: '#accent' }` over `Label: { padding: '2x', fill: '#surface' }` loses `padding`. `mergeStyles` merges sub-elements and state maps the way Tasty does.
@@ -21,7 +23,7 @@ const mergedStyles: Styles = mergeStyles(outerStyles, styles);
 const Card = tasty({
   styles: {
     ...sharedStyles,
-    fill: { '': '#surface', active: '#primary' },
+    fill: { _: '#surface', active: '#primary' },
   },
 });
 ```
@@ -31,7 +33,7 @@ const Card = tasty({
 - **Two or more spreads at the root of a style object** get one `mergeStyles` warning, at the first spread. This includes typed and shared objects such as `const finalStyles: Styles = { ...outerStyles, ...styles }`, call-site styles, variants, JSX and Storybook styles, and configured helpers.
 - **Every other spread** in a runtime style object, including state maps and sub-elements, gets a plain warning.
 
-There is no autofix: `mergeStyles` changes override behavior. A state map without `''` extends the inherited entries, while a map with `''` replaces them.
+There is no autofix: `mergeStyles` changes override behavior. A state map without the default state `_` extends the inherited entries, while a map with `_` replaces them.
 
 `tastyStatic()` spreads stay errors under [`tasty/static-no-dynamic-values`](static-no-dynamic-values.md): the extractor rejects them, and a disable comment does not make them valid. To fail CI on warnings that nobody suppressed, run ESLint with `--max-warnings=0`.
 

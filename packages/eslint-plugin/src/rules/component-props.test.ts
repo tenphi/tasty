@@ -7,7 +7,7 @@ import plugin, { recommended, strict } from '../index.js';
 
 const linter = new Linter();
 const filename = resolve('test/fixtures/style-values/component.tsx');
-const imports = `import { tasty as component } from '@tenphi/tasty';\n`;
+const imports = `import { tasty as component } from '@tastyle/react';\n`;
 const local = imports + `const Box = component({});\n`;
 const cases = [
   [
@@ -215,7 +215,7 @@ for (const [rule, prop, messageId, guidance] of optionCases) {
         imports +
         `function render(component) { return component({ ${prop}: value }); }`,
       'other Tasty function':
-        `import { useStyles } from '@tenphi/tasty';\n` +
+        `import { useStyles } from '@tastyle/react';\n` +
         `useStyles({ ${prop}: value });`,
       'options binding':
         imports +
@@ -389,7 +389,7 @@ describe('components imported from relative modules', () => {
       styleFunctions: { component: { argument: 0, kind: 'options' } },
     }),
     'styled.ts': `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       import { component, Card } from '@my/ds';
       export const Panel = tasty({ styles: { width: '$panel-width' } });
       const Inner = tasty({});

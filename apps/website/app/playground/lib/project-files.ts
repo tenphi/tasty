@@ -1,9 +1,7 @@
 import type { FileSystemTree } from '@webcontainer/api';
-import { DEFAULT_EXAMPLE, DEFAULT_CONFIG, ICONS_CODE } from './examples';
+import { DEFAULT_CONFIG, ICONS_CODE } from './examples';
 
 export { DEFAULT_CONFIG };
-
-export const DEFAULT_CODE = DEFAULT_EXAMPLE.code;
 
 export const PREVIEW_SCRIPT = `
 (function() {
@@ -84,7 +82,7 @@ export const PREVIEW_SCRIPT = `
 `;
 
 const MAIN_TSX = `import './config';
-import { configure, tastyDebug } from '@tenphi/tasty';
+import { configure, getCSSText, getRawCSSText } from '@tastyle/react';
 import { App } from './App';
 import { createRoot } from 'react-dom/client';
 
@@ -95,7 +93,7 @@ root.render(<App />);
 
 (window as any).__getPlaygroundCSS = () => {
   try {
-    return tastyDebug.css('all', { raw: true, prettify: true });
+    return getCSSText() + '\\n' + getRawCSSText();
   } catch {
     return '';
   }

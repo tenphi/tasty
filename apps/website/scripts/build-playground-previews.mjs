@@ -3,10 +3,10 @@
  * example so the playground can show it instantly without booting WebContainer.
  *
  * For every example in app/playground/examples/*.tsx:
- *   1. SSR-render it (ServerStyleCollector + renderToString) in an isolated
+ *   1. SSR-render it (a style collector + renderToString) in an isolated
  *      Node realm configured with the playground's default-config.ts tokens.
  *   2. Emit public/playground/preview/<slug>.html containing the SSR HTML,
- *      the full CSS in <style data-tasty-ssr>, and the rendered class list in
+ *      the full CSS in <style data-tastyle-ssr>, and the rendered class list in
  *      window.__TASTY__ for client hydration.
  *   3. Emit a browser hydration bundle (hydrate.js) that re-uses the Tasty
  *      runtime + the example component to hydrate the iframe interactively.
@@ -88,7 +88,7 @@ rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });
 
 // 3. Build the SSR bundle into a cache dir under node_modules (platform=node,
-//    node_modules external so @tenphi/tasty / @tenphi/glaze / react resolve
+//    node_modules external so @tastyle/react / @tenphi/glaze / react resolve
 //    from node_modules at runtime; only local TS/TSX is bundled). The cache
 //    dir lives under node_modules so externalized bare imports resolve, and
 //    it's excluded from tsconfig/eslint.
@@ -103,7 +103,7 @@ try {
     bundle: true,
     format: 'esm',
     platform: 'node',
-    target: 'node20',
+    target: 'node22',
     packages: 'external',
     jsx: 'automatic',
     outfile: ssrOut,
@@ -150,7 +150,7 @@ try {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
 <script>${APPEARANCE_SCRIPT}</script>
-<style data-tasty-ssr>${r.css}</style>
+<style data-tastyle-ssr>${r.css}</style>
 <script>window.__TASTY__ = ${classListJson};</script>
 <script>window.__PLAYGROUND_SLUG__ = ${JSON.stringify(r.slug)};</script>
 <script type="module" src="/playground/preview/hydrate.js"></script>

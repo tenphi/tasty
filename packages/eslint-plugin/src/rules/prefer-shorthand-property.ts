@@ -2,18 +2,12 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import type { StyleContext } from '../context.js';
-import { getKeyName, getStringValue } from '../utils.js';
+import { visibleKeys } from '../fix-utils.js';
+import { findProperty, getKeyName, getStringValue } from '../utils.js';
 import { SHORTHAND_MAPPING } from '../constants.js';
 
-type MessageIds = 'preferShorthand' | 'preferShorthandExtending';
-
-const CSS_WIDE_KEYWORDS = new Set([
-  'inherit',
-  'initial',
-  'unset',
-  'revert',
-  'revert-layer',
-]);
+type MessageIds =
+  'preferShorthand' | 'preferShorthandExtending' | 'preferOneStyle';
 
 /** The keys that make a style object a multi-column layout. */
 const MULTI_COLUMN_KEYS = new Set(['columnCount', 'columnWidth', 'columns']);
@@ -34,26 +28,21 @@ function isMultiColumn(prop: TSESTree.Property): boolean {
   });
 }
 
-/**
- * `font` resolves to `<value>, var(--font-sans, var(--font-sans-fallback))`,
- * so it cannot express a CSS-wide keyword — `font: 'inherit'` emits
- * `font-family: inherit, …`, which is invalid and drops the inherit.
- *
- * `preset` is the property that handles these: a CSS-wide keyword used as the
- * preset name short-circuits token lookup and is emitted verbatim across the
- * whole typography group, so `preset: 'inherit'` yields a real
- * `font-family: inherit`. Point at that instead of `font`.
- */
-function shorthandMapping(key: string, prop: TSESTree.Property) {
-  const mapping = SHORTHAND_MAPPING[key];
-  if (!mapping) return null;
-  if (key === 'columnGap' && isMultiColumn(prop)) return null;
-  if (key !== 'fontFamily') return mapping;
+/** If the object has a style with one value for all states. */
+function hasLiteral(object: TSESTree.ObjectExpression, name: string): boolean {
+  const value = findProperty(object, name)?.value;
 
-  const value = getStringValue(prop.value)?.trim().toLowerCase();
-  return value && CSS_WIDE_KEYWORDS.has(value)
-    ? { ...mapping, property: 'preset', hint: `preset: '${value}'` }
-    : mapping;
+  return (
+    !!value &&
+    (getStringValue(value) !== null ||
+      (value.type === 'Literal' &&
+        (typeof value.value === 'number' || value.value === true)))
+  );
+}
+
+function shorthandMapping(key: string, prop: TSESTree.Property) {
+  if (key === 'columnGap' && isMultiColumn(prop)) return null;
+  return SHORTHAND_MAPPING[key];
 }
 
 function tokenOverrideHint(
@@ -75,21 +64,6 @@ function tokenOverrideHint(
     usesTokensProp && isSubElement
       ? ' Declare the default on the component root so this sub-element inherits the token.'
       : '';
-  const dimension = /^(min|max)(Width|Height|BlockSize|InlineSize)$/.exec(key);
-
-  if (dimension) {
-    const token = `$${key.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`)}`;
-    const values =
-      dimension[1] === 'min'
-        ? `${token} auto initial`
-        : `initial auto ${token}`;
-    const override = usesTokensProp
-      ? `set tokens={{ '${token}': '20x' }}`
-      : `set the '${token.replace('$', '--')}' CSS custom property on the target element to a CSS value (e.g. '160px')`;
-
-    return `${warning} To override only '${key}', expose a token with a default in the ${original} '${property}' (e.g. ${property}: '${values}'), keep its other values, and ${override}.${defaultHint}`;
-  }
-
   const override = usesTokensProp
     ? `set it via the 'tokens' prop`
     : 'set its CSS custom property on the target element';
@@ -119,6 +93,8 @@ export default createRule<[], MessageIds>({
         "When defining the complete style, prefer tasty shorthand '{{alternative}}' instead of '{{native}}'.{{overrideHint}} If this longhand is intentional, explicitly disable tasty/prefer-shorthand-property on this line with a reason.",
       preferShorthandExtending:
         "'{{native}}' changes one part of the base styles. '{{alternative}}' would replace the whole '{{property}}'.{{overrideHint}} If this longhand is intentional, explicitly disable tasty/prefer-shorthand-property on this line with a reason.",
+      preferOneStyle:
+        "'{{property}}' is in the same styles, so write '{{native}}' as a part of it: {{alternative}}. If this longhand is intentional, explicitly disable tasty/prefer-shorthand-property on this line with a reason.",
     },
     schema: [],
   },
@@ -140,12 +116,35 @@ export default createRule<[], MessageIds>({
         const mapping = shorthandMapping(key, prop);
         if (mapping) {
           const hint = mapping.hint;
+
+          // The style of one side or limit sets only that, so nothing replaces
+          // it, except the base style with one value in the same object. An
+          // extension can replace the style of a side that its base has.
+          if (mapping.part) {
+            if (
+              !styleCtx.isExtending &&
+              hasLiteral(node, key) &&
+              hasLiteral(node, mapping.property)
+            ) {
+              context.report({
+                node: prop.key,
+                messageId: 'preferOneStyle',
+                data: {
+                  native: key,
+                  property: mapping.property,
+                  alternative: hint,
+                },
+              });
+            }
+            continue;
+          }
+
           // An extension layer merges per key, so renaming the key replaces the
           // base component's whole `mapping.property` instead of patching the
-          // one part written here — `paddingTop: '2x'` -> `padding: '2x top'`
-          // drops the base's other three edges to 0. The token seam belongs in
-          // the base component, which is another file and may not even be the
-          // author's to edit, so this stays a report with no fix.
+          // one part written here: `backgroundColor` -> `fill` drops a state map
+          // of the base. The token seam belongs in the base component, which is
+          // another file and may not even be the author's to edit, so this stays
+          // a report with no fix.
           if (styleCtx.isExtending) {
             // The token seam has to be added to the base component's own
             // definition, so the suggestion is only actionable when that file
@@ -195,10 +194,18 @@ export default createRule<[], MessageIds>({
             fix(fixer) {
               // Only auto-fix the carry-over subset where the value passes
               // through unchanged (e.g. backgroundColor → fill, borderRadius →
-              // radius). Directional / min/max / border-* renames change
-              // semantics and stay report-only.
+              // radius). The others change the value and stay report-only.
               if (!mapping.safeFix) return null;
-              return fixer.replaceText(prop.key, mapping.property);
+              const keys = visibleKeys(node);
+              // Which of two names for one style decides doesn't depend on their
+              // order. Of two equal keys the last one would decide.
+              if (!keys || keys.includes(mapping.property)) return null;
+              // `background` leaves `backgroundColor`, but it wins over `fill`.
+              if (key === 'backgroundColor' && keys.includes('background'))
+                return null;
+              return prop.shorthand
+                ? fixer.insertTextBefore(prop, `${mapping.property}: `)
+                : fixer.replaceText(prop.key, mapping.property);
             },
           });
         }

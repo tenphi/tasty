@@ -3,7 +3,8 @@ import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { replaceInStringValue } from '../fix-utils.js';
-import { scanTokens, type ScannedToken } from '../parsers/utils.js';
+import { CSS_WIDE_KEYWORDS, toSnakeCase } from '../tasty-source.js';
+import { readTransition, type TransitionEntry } from '../parsers/transition.js';
 import {
   getDurationTokens,
   hasRawTimeInExpression,
@@ -17,22 +18,6 @@ type MessageIds =
   | 'useDurationToken'
   | 'useDefaultDuration';
 
-/**
- * A plausible transition name: a semantic name, a CSS property, or a `$$name` /
- * `##name` / `--name` custom-property reference.
- *
- * This excludes malformed groups from duration advice.
- */
-const TRANSITION_NAME = /^(?:\$\$|##|--)?[a-zA-Z][\w-]*$/;
-const NON_TRANSITION_NAMES = new Set([
-  'none',
-  'inherit',
-  'initial',
-  'unset',
-  'revert',
-  'revert-layer',
-]);
-
 /** The default timing tasty substitutes for a group whose duration is omitted. */
 function defaultTimingHint(name: string): string {
   // The parser turns $$name into --name and ##name into --name-color before
@@ -43,7 +28,10 @@ function defaultTimingHint(name: string): string {
       ? `${name.slice(2)}-color`
       : name.startsWith('--')
         ? name.slice(2)
-        : name;
+        : // `maxHeight` is `max-height`, and so is the name of its token.
+          /[a-z][A-Z]/.test(name)
+          ? toSnakeCase(name)
+          : name.toLowerCase();
   return `$${property}-transition (falling back to $transition)`;
 }
 
@@ -58,7 +46,7 @@ export default createRule<[], MessageIds>({
     },
     messages: {
       rawTransitionDuration:
-        "Transition duration '{{duration}}' is hardcoded. Use a duration token{{available}}, or omit it to inherit {{fallback}}. For intentional custom timing, explicitly disable tasty/no-raw-transition-duration on this line with a reason.",
+        "Transition duration '{{duration}}' is hardcoded. Use a duration token{{available}}{{orOmit}}. For intentional custom timing, explicitly disable tasty/no-raw-transition-duration on this line with a reason.",
       rawTransitionDurationExpression:
         "Transition duration '{{duration}}' contains a hardcoded time. Derive it from a duration token instead. For intentional custom timing, explicitly disable tasty/no-raw-transition-duration on this line with a reason.",
       useDurationToken: "Replace '{{duration}}' with '{{token}}'",
@@ -74,51 +62,56 @@ export default createRule<[], MessageIds>({
     /** `$`-prefixed config tokens whose name reads as a duration. */
     const durationTokens = getDurationTokens(ctx.config.tokens);
 
-    function checkGroup(tokens: ScannedToken[], node: TSESTree.Node): void {
-      const [name, timing] = tokens;
+    function checkEntry(
+      { words, name, duration, hasDelay }: TransitionEntry,
+      node: TSESTree.Node,
+    ): void {
+      if (!name || !duration) return;
+      const keyword = name.value.toLowerCase();
+      if (keyword === 'none' || CSS_WIDE_KEYWORDS.has(keyword)) return;
 
-      // Only the second token is the duration slot. A later time value is a
-      // delay, for which removing the value has different semantics.
-      if (!name || !timing || !TRANSITION_NAME.test(name.value)) return;
-      if (NON_TRANSITION_NAMES.has(name.value)) return;
-
-      const isLiteral = isTimeLiteral(timing.value);
-      if (isLiteral && !isNonzeroTime(timing.value)) return;
-      if (!isLiteral && !hasRawTimeInExpression(timing.value)) return;
-
-      if (!isLiteral) {
+      if (!isTimeLiteral(duration.value)) {
+        if (!hasRawTimeInExpression(duration.value)) return;
         // Replacing or dropping a whole expression can change its behavior in
         // ways the rule cannot infer, so offer a report without a quick fix.
         context.report({
           node,
           messageId: 'rawTransitionDurationExpression',
-          data: { duration: timing.value },
+          data: { duration: duration.value },
         });
         return;
       }
+      if (!isNonzeroTime(duration.value)) return;
 
-      const start = timing.offset;
-      const end = start + timing.value.length;
-      // Removal swallows the separating whitespace too, so dropping the
-      // duration does not leave `fill  ease-in` behind.
-      const removeStart = name.offset + name.value.length;
+      const start = duration.offset;
+      const end = start + duration.value.length;
+      // Remove the space next to the duration too, so that it leaves no
+      // `fill  ease-in` behind.
+      const index = words.indexOf(duration);
+      const previous = words[index - 1];
+      const removed = previous
+        ? { start: previous.offset + previous.value.length, end }
+        : { start, end: words[index + 1].offset };
 
       context.report({
         node,
         messageId: 'rawTransitionDuration',
         data: {
-          duration: timing.value,
+          duration: duration.value,
           available: durationTokens.length
             ? ` (${durationTokens.join(', ')})`
             : '',
-          fallback: defaultTimingHint(name.value),
+          // Without the duration, the delay would be one.
+          orOmit: hasDelay
+            ? ''
+            : `, or omit it to inherit ${defaultTimingHint(name.value)}`,
         },
         suggest: [
           // Config tokens first: naming the project's own duration is better
           // advice than deleting the author's intent, when one exists.
           ...durationTokens.map((token) => ({
             messageId: 'useDurationToken' as const,
-            data: { duration: timing.value, token },
+            data: { duration: duration.value, token },
             fix: (fixer: Parameters<typeof replaceInStringValue>[0]) =>
               replaceInStringValue(
                 fixer,
@@ -127,37 +120,30 @@ export default createRule<[], MessageIds>({
                 context.sourceCode,
               ),
           })),
-          {
-            messageId: 'useDefaultDuration' as const,
-            data: { duration: timing.value },
-            fix: (fixer: Parameters<typeof replaceInStringValue>[0]) =>
-              replaceInStringValue(
-                fixer,
-                node,
-                [{ start: removeStart, end, replacement: '' }],
-                context.sourceCode,
-              ),
-          },
+          ...(hasDelay
+            ? []
+            : [
+                {
+                  messageId: 'useDefaultDuration' as const,
+                  data: { duration: duration.value },
+                  fix: (fixer: Parameters<typeof replaceInStringValue>[0]) =>
+                    replaceInStringValue(
+                      fixer,
+                      node,
+                      [{ ...removed, replacement: '' }],
+                      context.sourceCode,
+                    ),
+                },
+              ]),
         ],
       });
-    }
-
-    function checkTransitionValue(value: string, node: TSESTree.Node): void {
-      let group: ScannedToken[] = [];
-      for (const token of scanTokens(value)) {
-        if (token.value) group.push(token);
-        if (token.isComma) {
-          checkGroup(group, node);
-          group = [];
-        }
-      }
-      checkGroup(group, node);
     }
 
     return stringStyleValueListeners(
       ctx,
       (value, node, property) => {
-        if (property === 'transition') checkTransitionValue(value, node);
+        if (property !== 'transition') return;
+        for (const entry of readTransition(value)) checkEntry(entry, node);
       },
       { requireTastyJSX: true },
     );

@@ -6,19 +6,20 @@ import { getStringValue } from '../utils.js';
 import { replaceInStringValue } from '../fix-utils.js';
 import { maskValueLiterals } from '../value-words.js';
 
-type MessageIds = 'noImportant';
+type MessageIds = 'noImportant' | 'removeImportant';
 
 export default createRule<[], MessageIds>({
   name: 'no-important',
   meta: {
     type: 'problem',
-    fixable: 'code',
+    hasSuggestions: true,
     docs: {
       description: 'Disallow !important in tasty style values',
     },
     messages: {
       noImportant:
         'Do not use !important in tasty styles. The tasty system manages specificity via doubled selectors and state ordering.',
+      removeImportant: 'Remove !important. Another style can win then.',
     },
     schema: [],
   },
@@ -39,8 +40,14 @@ export default createRule<[], MessageIds>({
       context.report({
         node,
         messageId: 'noImportant',
-        fix: (fixer) =>
-          replaceInStringValue(fixer, node, edits, context.sourceCode),
+        // Not a fix: without it, another style can win.
+        suggest: [
+          {
+            messageId: 'removeImportant',
+            fix: (fixer) =>
+              replaceInStringValue(fixer, node, edits, context.sourceCode),
+          },
+        ],
       });
     }
 

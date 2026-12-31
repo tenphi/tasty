@@ -1,10 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { Scope } from '@typescript-eslint/utils/ts-eslint';
-import {
-  BUILT_IN_UNITS,
-  CSS_UNITS,
-  BUILT_IN_STATE_PREFIXES,
-} from './constants.js';
+import { BUILT_IN_UNITS, CSS_UNITS } from './constants.js';
 import type { ResolvedConfig } from './types.js';
 
 /** Strip TypeScript wrappers that do not change an expression's runtime value. */
@@ -24,7 +20,15 @@ export function unwrapExpression(node: TSESTree.Node): TSESTree.Node {
   return current;
 }
 
-/** A whole-string pattern in which `*` matches any run of characters. */
+/** The inverse of `unwrapExpression()`: the node with its TypeScript wrappers. */
+export function outermostExpression(node: TSESTree.Node): TSESTree.Node {
+  let current = node;
+  while (current.parent && unwrapExpression(current.parent) === node) {
+    current = current.parent;
+  }
+  return current;
+}
+
 /**
  * A variable's one value definition. TypeScript declares a same-named type or
  * interface (`const Box = tasty(…); type Box = …`) on the same variable, so
@@ -37,6 +41,7 @@ export function valueDefinition(
   return defs.length === 1 ? defs[0] : null;
 }
 
+/** A whole-string pattern in which `*` matches any run of characters. */
 export function wildcardPattern(pattern: string): RegExp {
   const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -65,6 +70,37 @@ export function getStringValue(node: TSESTree.Node): string | null {
     return node.quasis[0].value.cooked ?? null;
   }
   return null;
+}
+
+/** The number that is written as `2` or `-2`, or null. */
+export function getNumberValue(node: TSESTree.Node): number | null {
+  if (node.type === 'UnaryExpression' && node.operator === '-') {
+    const value = getNumberValue(node.argument);
+    return value === null ? null : -value;
+  }
+  return node.type === 'Literal' && typeof node.value === 'number'
+    ? node.value
+    : null;
+}
+
+/** Whether a node is `undefined` as written. */
+export function isUndefined(node: TSESTree.Node): boolean {
+  return node.type === 'Identifier' && node.name === 'undefined';
+}
+
+/** Whether a node is `null` as written. */
+export function isNullLiteral(node: TSESTree.Node): boolean {
+  return node.type === 'Literal' && node.raw === 'null';
+}
+
+/** Whether a value removes the styles of the same key below it. */
+export function isRemoval(node: TSESTree.Node): boolean {
+  const value = unwrapExpression(node);
+  return (
+    isUndefined(value) ||
+    isNullLiteral(value) ||
+    (value.type === 'Literal' && value.value === false)
+  );
 }
 
 /**
@@ -96,50 +132,6 @@ export function isStaticValue(node: TSESTree.Node): boolean {
 }
 
 /**
- * Validates color token syntax.
- * Returns null if valid, or an error message if invalid.
- */
-export function validateColorTokenSyntax(token: string): string | null {
-  // Strip leading # or ##
-  let name = token;
-  if (name.startsWith('##')) {
-    name = name.slice(2);
-  } else if (name.startsWith('#')) {
-    name = name.slice(1);
-  } else {
-    return 'Color token must start with #';
-  }
-
-  if (name.length === 0) return 'Empty color token name';
-
-  // Check for opacity suffix
-  const dotIndex = name.indexOf('.');
-  if (dotIndex !== -1) {
-    const tokenName = name.slice(0, dotIndex);
-    const opacitySuffix = name.slice(dotIndex + 1);
-
-    if (tokenName.length === 0) return 'Empty color token name before opacity';
-
-    if (opacitySuffix.startsWith('$')) {
-      // Dynamic opacity from CSS custom property — always valid
-      return null;
-    }
-
-    if (opacitySuffix.length === 0) return 'Trailing dot with no opacity value';
-
-    // Tasty reads the digits as a decimal fraction (`.5` and `.50` are 50%,
-    // `.150` is 15%), so any digit string is in range.
-    if (!/^\d+$/.test(opacitySuffix)) {
-      return /^-\d+$/.test(opacitySuffix)
-        ? 'Opacity cannot be negative'
-        : `Invalid opacity value '${opacitySuffix}'`;
-    }
-  }
-
-  return null;
-}
-
-/**
  * Checks if a string looks like a raw hex color (not a token).
  * Hex colors: #fff, #ffff, #ffffff, #ffffffff (3, 4, 6, or 8 hex chars).
  */
@@ -160,67 +152,15 @@ export function extractCustomUnit(token: string): string | null {
   return match[1];
 }
 
-/**
- * Checks if a unit is valid (built-in, CSS, or in config).
- */
+/** Whether a unit is one of Tasty, CSS or the config. All work in any case. */
 export function isValidUnit(unit: string, config: ResolvedConfig): boolean {
   if (config.units === false) return true;
-  if (BUILT_IN_UNITS.has(unit)) return true;
-  if (CSS_UNITS.has(unit)) return true;
-  if (Array.isArray(config.units) && config.units.includes(unit)) return true;
-  return false;
-}
-
-/**
- * How a known name is written, given one that differs only in letter case:
- * `px` for `PX`, `translateX` for `translatex`.
- */
-export function findUsualCase(
-  name: string,
-  ...known: Iterable<string>[]
-): string | undefined {
-  const folded = name.toLowerCase();
-  for (const names of known) {
-    for (const item of names) {
-      if (item.toLowerCase() === folded) return item;
-    }
-  }
-  return undefined;
-}
-
-/**
- * Checks if a state alias key (starting with @) is known.
- */
-export function isKnownStateAlias(
-  key: string,
-  config: ResolvedConfig,
-): boolean {
-  // Built-in prefixes
-  for (const prefix of BUILT_IN_STATE_PREFIXES) {
-    if (key === prefix || key.startsWith(prefix + '(')) return true;
-  }
-  // Container query shorthand
-  if (key.startsWith('@(')) return true;
-  // Config aliases
-  return config.states.includes(key);
-}
-
-/**
- * Checks if a CSS selector string is basically valid.
- */
-export function isValidSelector(selector: string): string | null {
-  if (selector.length === 0) return 'Selector cannot be empty';
-
-  // Check balanced brackets
-  let depth = 0;
-  for (const char of selector) {
-    if (char === '(' || char === '[') depth++;
-    if (char === ')' || char === ']') depth--;
-    if (depth < 0) return 'Unbalanced brackets in selector';
-  }
-  if (depth !== 0) return 'Unbalanced brackets in selector';
-
-  return null;
+  const name = unit.toLowerCase();
+  return (
+    BUILT_IN_UNITS.has(name) ||
+    CSS_UNITS.has(name) ||
+    !!config.units?.some((own) => own.toLowerCase() === name)
+  );
 }
 
 /**
@@ -239,31 +179,18 @@ export function findProperty(
   return undefined;
 }
 
-/**
- * Collects local predefined state alias names from a styles ObjectExpression.
- * Local states are top-level `@name` keys with string literal values,
- * mirroring the runtime's `extractLocalPredefinedStates()`.
- */
-export function collectLocalStateAliases(
-  node: TSESTree.ObjectExpression,
-): string[] {
-  const aliases: string[] = [];
+/** The entries of an object written in place, under the names they have. */
+export function objectEntries(
+  node: TSESTree.Node | undefined,
+): { name: string; key: TSESTree.Node; value: TSESTree.Node }[] {
+  const object = node && unwrapExpression(node);
+  if (object?.type !== 'ObjectExpression') return [];
 
-  for (const prop of node.properties) {
-    if (prop.type !== 'Property' || prop.computed) continue;
-
-    const key = getKeyName(prop.key);
-    if (key === null) continue;
-    if (!/^@[A-Za-z][A-Za-z0-9-]*$/.test(key)) continue;
-
-    // Skip built-in prefixes — they are not local state definitions
-    if (BUILT_IN_STATE_PREFIXES.has(key)) continue;
-
-    // Must have a string value to be a state definition
-    if (getStringValue(prop.value) !== null) {
-      aliases.push(key);
-    }
-  }
-
-  return aliases;
+  return object.properties.flatMap((prop) => {
+    if (prop.type !== 'Property' || prop.computed) return [];
+    const name = getKeyName(prop.key);
+    return name === null
+      ? []
+      : [{ name, key: prop.key, value: unwrapExpression(prop.value) }];
+  });
 }

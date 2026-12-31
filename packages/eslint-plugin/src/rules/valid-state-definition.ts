@@ -1,22 +1,25 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
-import { TastyContext } from '../context.js';
-import { getKeyName, getStringValue } from '../utils.js';
-import { parseStateKey } from '../parsers/state-key-parser.js';
-import { BUILT_IN_STATE_PREFIXES } from '../constants.js';
+import {
+  TastyContext,
+  stateDefinitions,
+  styleObjectListeners,
+} from '../context.js';
+import { getStringValue, objectEntries } from '../utils.js';
+import { parseStateDefinition } from '../parsers/state-key-parser.js';
+import { aliasNameWarnings } from '../tasty-warnings.js';
 
-type MessageIds = 'invalidKeyPrefix' | 'invalidDefinition';
+type MessageIds = 'invalidName' | 'invalidDefinition';
 
 export default createRule<[], MessageIds>({
   name: 'valid-state-definition',
   meta: {
     type: 'problem',
     docs: {
-      description:
-        'Validate state definition values (the right-hand side of state aliases in configure() or tasty.config)',
+      description: 'Validate the names and values of state aliases',
     },
     messages: {
-      invalidKeyPrefix: "State alias '{{key}}' must start with '@'.",
+      invalidName: '{{warning}}',
       invalidDefinition: '{{reason}}',
     },
     schema: [],
@@ -25,46 +28,36 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
-    function checkStateDefinitions(node: TSESTree.ObjectExpression): void {
-      for (const prop of node.properties) {
-        if (prop.type !== 'Property' || prop.computed) continue;
+    function checkName(name: string, node: TSESTree.Node): boolean {
+      const [warning] = aliasNameWarnings(name);
+      if (!warning) return true;
+      context.report({ node, messageId: 'invalidName', data: { warning } });
+      return false;
+    }
 
-        const key = getKeyName(prop.key);
-        if (key === null) continue;
-
-        // Keys should start with @
-        if (!key.startsWith('@')) {
+    function checkDefinitions(
+      definitions: ReturnType<typeof stateDefinitions>,
+    ): void {
+      const values = Object.fromEntries(
+        definitions.flatMap(({ name, value }) =>
+          value === null ? [] : [[name, value]],
+        ),
+      );
+      for (const { name, key, value, valueNode } of definitions) {
+        if (!checkName(name, key) || value === null) continue;
+        const { errors } = parseStateDefinition(name, value, values);
+        for (const { message: reason } of errors) {
           context.report({
-            node: prop.key,
-            messageId: 'invalidKeyPrefix',
-            data: { key },
-          });
-          continue;
-        }
-
-        // Skip built-in prefixes — they're not aliases
-        let isBuiltin = false;
-        for (const prefix of BUILT_IN_STATE_PREFIXES) {
-          if (key === prefix || key.startsWith(prefix + '(')) {
-            isBuiltin = true;
-            break;
-          }
-        }
-        if (isBuiltin) continue;
-
-        // Validate the value (the state definition expression)
-        const value = getStringValue(prop.value);
-        if (!value) continue;
-
-        const result = parseStateKey(value);
-        for (const error of result.errors) {
-          context.report({
-            node: prop.value,
+            node: valueNode,
             messageId: 'invalidDefinition',
-            data: { reason: error.message },
+            data: { reason },
           });
         }
       }
+    }
+
+    function handleStyleObject(node: TSESTree.ObjectExpression) {
+      if (ctx.isStyleObject(node)) checkDefinitions(stateDefinitions(node));
     }
 
     return {
@@ -72,31 +65,20 @@ export default createRule<[], MessageIds>({
         ctx.trackImport(node);
       },
 
-      /**
-       * Detect configure({ states: { ... } }) calls.
-       */
-      CallExpression(node: TSESTree.CallExpression) {
-        if (node.callee.type !== 'Identifier') return;
+      ...styleObjectListeners(handleStyleObject),
 
-        const imp = ctx.getImport(node.callee.name);
-        if (!imp) return;
-
-        // Only handle configure() calls
-        if (imp.importedName !== 'configure') return;
-
-        const arg = node.arguments[0];
-        if (arg?.type !== 'ObjectExpression') return;
-
-        for (const prop of arg.properties) {
-          if (
-            prop.type === 'Property' &&
-            !prop.computed &&
-            prop.key.type === 'Identifier' &&
-            prop.key.name === 'states' &&
-            prop.value.type === 'ObjectExpression'
-          ) {
-            checkStateDefinitions(prop.value);
-          }
+      CallExpression(node) {
+        if (ctx.isTastyCall(node)?.importedName !== 'configure') return;
+        for (const option of objectEntries(node.arguments[0])) {
+          if (option.name !== 'states') continue;
+          checkDefinitions(
+            objectEntries(option.value).map(({ name, key, value }) => ({
+              name,
+              key,
+              value: getStringValue(value),
+              valueNode: value,
+            })),
+          );
         }
       },
     };

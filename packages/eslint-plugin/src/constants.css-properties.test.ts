@@ -1,7 +1,12 @@
 import { all } from 'known-css-properties';
 import webref from '@webref/css';
 
-import { EMERGING_CSS_PROPERTIES, KNOWN_CSS_PROPERTIES } from './constants.js';
+import {
+  CONTAINER_FEATURES,
+  EMERGING_CSS_PROPERTIES,
+  KNOWN_CSS_PROPERTIES,
+  MEDIA_FEATURES,
+} from './constants.js';
 
 /**
  * The sync guard for the CSS property list.
@@ -73,6 +78,9 @@ describe('KNOWN_CSS_PROPERTIES', () => {
       'textBox',
       'textWrapStyle',
       'cornerShape',
+      'interestDelay',
+      'ruleInset',
+      'timelineTrigger',
       'readingFlow',
       'itemFlow',
     ]) {
@@ -112,5 +120,38 @@ describe('KNOWN_CSS_PROPERTIES', () => {
     for (const typo of ['colour', 'boarder', 'paddng', 'bakcground']) {
       expect(KNOWN_CSS_PROPERTIES.has(typo)).toBe(false);
     }
+  });
+});
+
+describe('the features of queries', () => {
+  /** The features of an at-rule that can be compared, and the others. */
+  const featuresOf = (atRule: string) => {
+    const features = atrules
+      .find(({ name }) => name === atRule)!
+      .descriptors!.filter(({ name }) => !name.startsWith('-'));
+    const namesOf = (type: string) =>
+      features
+        .filter((feature) => feature.type === type)
+        .map(({ name }) => name)
+        .sort();
+    return { sizes: namesOf('range'), words: namesOf('discrete') };
+  };
+
+  it('knows each media feature', () => {
+    const { sizes, words } = featuresOf('@media');
+    expect([...MEDIA_FEATURES.sizes].sort()).toEqual(sizes);
+    // `device-posture` is on MDN only.
+    expect([...MEDIA_FEATURES.words].sort()).toEqual(
+      [...words, 'device-posture'].sort(),
+    );
+  });
+
+  it('knows each size feature of a container', () => {
+    const { sizes, words } = featuresOf('@container');
+    expect([...CONTAINER_FEATURES.sizes].sort()).toEqual(sizes);
+    // The others belong in a function: `scroll-state(stuck: top)`.
+    expect(words).toEqual(
+      expect.arrayContaining([...CONTAINER_FEATURES.words]),
+    );
   });
 });

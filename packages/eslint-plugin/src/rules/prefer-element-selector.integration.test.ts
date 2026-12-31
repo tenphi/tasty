@@ -1,11 +1,11 @@
 import { Linter } from 'eslint';
-import { renderStyles } from '@tenphi/tasty';
+import { renderStyles } from '@tastyle/react';
 import selectorParser from 'postcss-selector-parser';
 import plugin from '../index.js';
 
 const linter = new Linter();
 const source = (selector: string, owner = 'Search') =>
-  `import { tasty } from '@tenphi/tasty'; tasty({ styles: { ${owner}: { $: \`${selector}\`, display: 'block' } } });`;
+  `import { tasty } from '@tastyle/react'; tasty({ styles: { ${owner}: { $: \`${selector}\`, display: 'block' } } });`;
 function selectorMeaning(node: selectorParser.Node): unknown {
   if (node.type === 'attribute') {
     return [

@@ -1,6 +1,6 @@
 // Use left and right arrows on the tabs. Resize the preview across 420px.
 // Move @roomy to 540px to keep the stacked layout longer.
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useTabs } from '@uniaria/react/tabs';
 
 const Forecast = tasty({
@@ -13,7 +13,7 @@ const Forecast = tasty({
       display: 'grid',
       alignItems: 'center',
       gap: '1x',
-      gridColumns: { '': '1fr', '@roomy': '1fr 1fr' },
+      gridColumns: { _: '1fr', '@roomy': '1fr 1fr' },
       fill: '#accent-text.08',
       radius: '2r',
       padding: '3x',

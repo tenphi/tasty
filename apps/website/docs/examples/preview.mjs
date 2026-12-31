@@ -3,7 +3,7 @@ import {
   configure,
   extractStylesForSelector,
   mergeStyles,
-} from '@tenphi/tasty/zero';
+} from '@tastyle/compiler/zero';
 import { brandBlue, brandRed, ink, surface } from '../../app/brand.mjs';
 import { field, tint, replacement, focus } from './order.mjs';
 
@@ -75,7 +75,7 @@ export function preview(html, styles, javascript) {
 function showRules(styles) {
   const keys = Object.keys(styles.fill);
   const css = sheet({ '.order': styles });
-  return `<strong>Branches kept</strong> · ${keys.map((key) => key || 'default').join(' → ')}
+  return `<strong>Branches kept</strong> · ${keys.map((key) => (key === '_' ? 'default' : key)).join(' → ')}
     <pre>${css.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</pre>`;
 }
 
@@ -84,7 +84,7 @@ function checkout(challenge) {
   const alternative = mergeStyles(inherited, challenge ? focus : replacement);
   return preview(
     `<div class="row">
-      <label><input id="edit" type="checkbox"> ${challenge ? 'Change focus' : 'Add the default (&#39;&#39;)'}</label>
+      <label><input id="edit" type="checkbox"> ${challenge ? 'Change focus' : 'Add the default (_)'}</label>
       <label><input id="hover" type="checkbox" checked> Hold hover</label>
       <label><input id="stock" type="checkbox" ${challenge ? '' : 'checked'}> Sold out</label>
       <label><input id="lock" type="checkbox"> Disabled</label>
@@ -106,7 +106,7 @@ function checkout(challenge) {
         padding: '2x',
         radius: '2r',
         border: '#text.4',
-        outline: { '': 'none', 'focus-within': '1ow #blue / 1ow' },
+        outline: { _: 'none', 'focus-within': '1ow #blue / 1ow' },
       },
       '.order.changed': alternative,
       '#flavor': {

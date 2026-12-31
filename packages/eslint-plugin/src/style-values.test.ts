@@ -1,11 +1,11 @@
 import { Linter } from 'eslint';
 import parser from '@typescript-eslint/parser';
 import { resolve } from 'node:path';
-import { renderStyles } from '@tenphi/tasty';
+import { renderStyles } from '@tastyle/react';
 import plugin from './index.js';
 
 const filename = resolve('test/fixtures/style-values/component.tsx');
-const factory = `import { tasty } from '@tenphi/tasty';\n`;
+const factory = `import { tasty } from '@tastyle/react';\n`;
 const linter = new Linter();
 
 function lint(code: string, rule: string, file = filename) {
@@ -31,9 +31,9 @@ const cases = [
   ['valid-color-token', 'fill', '#missing-color', 'unknownToken'],
   ['valid-custom-property', 'gap', '$missing-gap', 'unknownProperty'],
   ['valid-custom-unit', 'gap', '2unknownunit', 'unknownUnit'],
-  ['valid-value', 'padding', '1x sideways', 'invalidMod'],
-  ['valid-directional-modifier', 'padding', '1x 2x top', 'tooManyValues'],
-  ['valid-radius-shape', 'radius', 'square', 'unknownShape'],
+  ['valid-value', 'padding', '1x sideways', 'tastyWarning'],
+  ['valid-directional-modifier', 'padding', '1x 2x top', 'tastyWarning'],
+  ['valid-radius-shape', 'radius', 'square', 'tastyWarning'],
   ['valid-preset', 'preset', 'missing-preset', 'unknownPreset'],
   ['valid-recipe', 'recipe', 'missing-recipe', 'unknownRecipe'],
   ['consistent-token-usage', 'gap', '17px', 'rawPixelValue'],
@@ -74,7 +74,7 @@ for (const [rule, property, value, messageId] of cases) {
         `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={\`${value}\`} />;`,
       'JSX state map':
         factory +
-        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={{ '': '${value}' }} />;`,
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={{ _: '${value}' }} />;`,
       'JSX conditional':
         factory +
         `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={active ? '${value}' : undefined} />;`,
@@ -92,6 +92,14 @@ for (const [rule, property, value, messageId] of cases) {
         ]);
       });
     }
+    it('leaves the value that a state takes from the base', () => {
+      const states = `${property}: { hovered: '${value}', pressed: '@inherit' }`;
+      const code = `const New = tasty(Base, { styles: { ${states} } });`;
+
+      expect(
+        lint(factory + code, rule).map((message) => message.messageId),
+      ).toEqual([messageId]);
+    });
     const native = `
         <svg ${property}="${value}" />;
         <div ${property}="${value}" />;`;
@@ -392,15 +400,33 @@ it('leaves zero, token definitions, quoted content, URLs and identifiers alone',
   }
 });
 
+it.each(['2X', '2q', '10PX', '1.5Rem', '3COLS'])(
+  'takes the unit of %s in any case',
+  (value) => {
+    const code = `<Box gap="${value}" />;`;
+    expect(lint(code, 'valid-custom-unit')).toEqual([]);
+    expect(lint(code, 'valid-value')).toEqual([]);
+  },
+);
+
+it('takes a preset that starts with a digit for a name', () => {
+  expect(lint(`<Box preset="2XL" />;`, 'valid-custom-unit')).toEqual([]);
+  const token = (value: string) =>
+    lint(`<Box styles={{ $size: '${value}' }} />;`, 'valid-custom-unit');
+  expect(token('"2XL"')).toEqual([]);
+  // Tasty writes `2xl`, so the name needs quotes.
+  expect(token('2XL')).toHaveLength(1);
+});
+
 it('skips CSS function names while validating their token arguments', () => {
-  expect(lint(`<Box fill="##tint(#surface)" />;`, 'valid-color-token')).toEqual(
+  expect(lint(`<Box fill="$$tint(#surface)" />;`, 'valid-color-token')).toEqual(
     [],
   );
   expect(
     lint(`<Box gap="$$double($gap)" />;`, 'valid-custom-property'),
   ).toEqual([]);
   expect(
-    lint(`<Box fill="##tint(#missing-color)" />;`, 'valid-color-token'),
+    lint(`<Box fill="$$tint(#missing-color)" />;`, 'valid-color-token'),
   ).toHaveLength(1);
   expect(
     lint(`<Box gap="$$double($missing-gap)" />;`, 'valid-custom-property'),
@@ -432,7 +458,7 @@ it('validates complete color opacity suffixes', () => {
   ]) {
     expect(
       lint(`<Box fill="${value}" />;`, 'valid-color-token')[0].messageId,
-    ).toBe('invalidSyntax');
+    ).toBe('tastyWarning');
   }
 });
 
@@ -503,10 +529,11 @@ it('does not rewrite token-like text or quoted CSS-variable fallbacks', () => {
   expect(lint(code, 'no-important')).toEqual([]);
 });
 
-it('removes a real important suffix while preserving quoted text', () => {
+it('suggests to remove a real important suffix and keeps quoted text', () => {
   const code = `<Box content={'"!important" !IMPORTANT'} />;`;
   const [message] = lint(code, 'no-important');
-  const fix = message.fix!;
+  expect(message.fix).toBeUndefined();
+  const { fix } = message.suggestions![0];
   expect(
     code.slice(0, fix.range[0]) + fix.text + code.slice(fix.range[1]),
   ).toBe(`<Box content={'"!important"'} />;`);
@@ -595,4 +622,68 @@ it('does not mistake a reference before an expression for a function call', () =
       'valid-custom-property',
     ),
   ).toHaveLength(1);
+});
+
+describe('valid-state-key in style props', () => {
+  const Box =
+    factory + `const Box = tasty({ styles: {}, styleProps: ['padding'] });`;
+
+  it.each([
+    ['the default of Tasty 3', `{ '': '1x', hovered: '2x' }`, "key ''"],
+    [
+      'a missing operator',
+      `{ _: '1x', 'hovered pressed': '2x' }`,
+      'before "pressed"',
+    ],
+    ['no default state', `{ 'hovered pressed': '2x' }`, 'before "pressed"'],
+    ['wrapped values', `({ _: '1x', ':hovr': '2x' } as const)`, "':hovr'"],
+    ['a branch', `wide ? '1x' : { _: '1x', ':hovr': '2x' }`, "':hovr'"],
+    ['a fallback', `wide || (tall && { ':hovr': '2x' })`, "':hovr'"],
+  ])('reports %s', (_, map, text) => {
+    expect(
+      lint(`${Box} <Box padding={${map}} />;`, 'valid-state-key'),
+    ).toMatchObject([{ message: expect.stringContaining(text) }]);
+  });
+
+  it('reads a component from another file when the map has a default', () => {
+    const load = `import { Box } from './box'; import { Other } from 'other';`;
+    const map = `{ _: '1x', 'hovered pressed': '2x' }`;
+    expect(
+      lint(
+        `${load}
+        <Box padding={${map}} />;
+        <Other padding={${map}} />;
+        <Box columns={{ 'First name': 1 }} />;
+        <Box unrelated={${map}} style={${map}} />;
+        <div padding={${map}} />;`,
+        'valid-state-key',
+      ).map(({ line }) => line),
+    ).toEqual([2]);
+  });
+
+  it('leaves the props of a component that Tasty wraps', () => {
+    expect(
+      lint(
+        `import { Table } from './table';
+        ${factory}
+        const Plain = (props) => null;
+        const One = tasty(Table, { styles: {} });
+        const Two = tasty({ as: Plain, styles: {} });
+        <One columns={{ 'First name': 1 }} />;
+        <Two columns={{ 'First name': 1 }} />;`,
+        'valid-state-key',
+      ),
+    ).toEqual([]);
+  });
+
+  it('leaves a prop that the element passes on, and valid maps', () => {
+    expect(
+      lint(
+        `${Box}
+        <Box margin={{ 'First name': 1 }} />;
+        <Box padding={{ _: '1x', __: '2x', 'hovered & !disabled': '3x' }} />;`,
+        'valid-state-key',
+      ),
+    ).toEqual([]);
+  });
 });

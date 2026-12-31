@@ -1,7 +1,7 @@
 // Turn on the lights. Find the inferred @property under CSS → Utility.
 // Change the final angle to 180deg and watch where the loop restarts.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Sky = tasty({
@@ -11,11 +11,11 @@ const Sky = tasty({
       orbit: { '0%': { $angle: '0deg' }, '100%': { $angle: '360deg' } },
     },
     animation: {
-      '': 'none',
+      _: 'none',
       'lit & !@reduce-motion': 'orbit 6s linear infinite',
     },
     image: {
-      '': 'linear-gradient(135deg, #accent-surface, #info-accent-surface)',
+      _: 'linear-gradient(135deg, #accent-surface, #info-accent-surface)',
       lit: 'conic-gradient(from $angle at 65% 70%, #accent-surface, #success-accent-surface, #info-accent-surface, #danger-accent-surface, #accent-surface)',
     },
     display: 'grid',

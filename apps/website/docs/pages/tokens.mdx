@@ -8,12 +8,13 @@ description: 'Learn Tasty color tokens, alpha, custom properties, units and calc
 ```tsx
 const Field = tasty({
   styles: {
+    boxSizing: 'border-box',
     width: '(100% - 2x)',
     margin: '0 auto',
     padding: '$inset',
     radius: '1r',
     border: '#ink',
-    fill: { '': '#surface', ':hover': '#blue.12' },
+    fill: { _: '#surface', ':hover': '#blue.12' },
   },
 });
 ```

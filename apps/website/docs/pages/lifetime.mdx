@@ -13,10 +13,10 @@ Open [Mood dial](https://tasty.style/playground#mood-ring). Inspect the element,
 
 ## Let go of the last copy
 
-The injector tracks use in the DOM. Ordinary cleanup can be batched. Removing one of ten copies shouldn't break the other nine. Removing the last one needn't immediately shorten the stylesheet. Some registrations, such as CSS functions, have a longer lifetime.
+The injector looks at the page to see which classes are in use. Removing one of ten copies doesn't break the other nine. Removing the last one leaves its rule in the stylesheet, ready for the next copy. To delete unused rules, call `gc({ force: true })` or [turn on automatic collection](/injector#unused-styles). An unused rule can stay ten seconds longer, because a render may still need it. Some definitions, such as CSS functions, stay even then.
 
 ## Know the root
 
 A document stylesheet can't select into a shadow tree. For a mounted widget, pass its actual root to the APIs that accept it. In a server-rendered app, [transfer the classes](/server) so the browser can recognize work the server already did.
 
-[Injector internals](/injector) · [Batched injection](/configuration#batched-injection) · [Inspection tools](/debug)
+[Injector internals](/injector) · [Batched injection](/configuration#batched-injection) · [Debugging styles](/debug)

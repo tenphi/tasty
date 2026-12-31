@@ -13,10 +13,9 @@ import {
   LOGICAL_STYLES,
   SHORTHAND_MAPPING,
 } from './constants.js';
-import { getExpectation } from './property-expectations.js';
 
 /**
- * Cross-rule coverage for tasty v3.8's enhanced logical styles.
+ * Cross-rule coverage for the enhanced logical styles.
  *
  * The feature is one style family that every property-keyed rule reads through
  * a different constant, so a per-rule test file would spread eighteen property
@@ -24,7 +23,7 @@ import { getExpectation } from './property-expectations.js';
  * constants agree with each other? — untested. This file asks that directly,
  * then pins the behaviour each rule owes the family.
  *
- * Mirrors `@tenphi/tasty`'s `src/styles/logical.test.ts` and `logical-list.ts`.
+ * Mirrors `@tastyle/core`'s `src/styles/logical.test.ts` and `logical-list.ts`.
  */
 
 const tester = new RuleTester({
@@ -32,7 +31,7 @@ const tester = new RuleTester({
 });
 
 const wrap = (styles: string) => `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${styles} } });
       `;
 
@@ -43,7 +42,7 @@ describe('logical style catalogue', () => {
     }
   });
 
-  it('covers the eighteen names tasty v3.8 added', () => {
+  it('covers the eighteen enhanced logical styles', () => {
     // Spelled out rather than derived, so a name dropped from the groups above
     // fails here instead of quietly narrowing every rule that reads them.
     expect([...LOGICAL_STYLES].sort()).toEqual(
@@ -70,29 +69,9 @@ describe('logical style catalogue', () => {
     );
   });
 
-  it('gives every style with a modifier vocabulary an expectation entry', () => {
-    // A missing entry silently falls back to PASSTHROUGH, which accepts any
-    // modifier — the one failure mode that looks like the rule working.
-    for (const style of [...LOGICAL_SPACING_STYLES, ...LOGICAL_BORDER_STYLES]) {
-      const { acceptsMods } = getExpectation(style);
-
-      expect(Array.isArray(acceptsMods), style).toBe(true);
-    }
-  });
-
-  it('leaves the min/max size constraints on passthrough, as width does', () => {
-    // `minWidth`/`maxWidth` carry no expectation entry either: they take a bare
-    // value, and the shorthand (`blockSize: 'min 2x'`) is where the `min`/`max`
-    // modifiers live. Tightening one axis and not the other would be the drift.
-    for (const style of LOGICAL_SIZE_CONSTRAINT_STYLES) {
-      expect(getExpectation(style), style).toEqual(getExpectation('minWidth'));
-    }
-  });
-
   it('leaves the native CSS spellings to the CSS property list', () => {
-    // Tasty 3.8 stopped reading these in its physical handlers, so they are
-    // ordinary CSS declarations now and `prefer-shorthand-property` points them
-    // at the enhanced style.
+    // No Tasty handler reads these, so they are ordinary CSS declarations, and
+    // `prefer-shorthand-property` points them at the enhanced style.
     for (const native of [
       'paddingBlock',
       'paddingInline',
@@ -152,9 +131,7 @@ tester.run('valid-boolean-property (logical styles)', validBooleanProperty, {
     wrap(`scrollMargin: true, scrollPadding: true`),
   ],
   invalid: [
-    // The min/max constraints are an error, mirroring `minWidth: true`. The
-    // runtime accepts them, but resets the whole axis rather than defaulting the
-    // one constraint named — `blockSize: true` is how you ask for that.
+    // A limit has no default, as `minWidth` has none.
     ...LOGICAL_SIZE_CONSTRAINT_STYLES.map((style) => ({
       code: wrap(`${style}: true`),
       errors: [{ messageId: 'invalidBooleanTrue' as const }],
@@ -186,9 +163,6 @@ tester.run(
       wrap(`blockPadding: '1x 2x'`),
       wrap(`inlineInset: 'auto 0'`),
 
-      // The `longhand` output modifier emits the two native declarations.
-      wrap(`blockPadding: '1x start longhand'`),
-
       // A border group legitimately carries width + style + colour, exactly as
       // the physical `border` does.
       wrap(`blockBorder: '1bw solid #accent start'`),
@@ -196,38 +170,37 @@ tester.run(
     ],
     invalid: [
       {
-        // A physical side on a logical axis: the handler drops it silently.
+        // A physical side on a logical axis.
         code: wrap(`blockPadding: '1x top'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         code: wrap(`inlineBorder: '1bw solid left'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         // And the mirror image: a logical edge on a physical property.
         code: wrap(`padding: '1x start'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         code: wrap(`inset: '0 end'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         // One value per group that names an edge — per-edge values come from
         // comma groups, since values and modifiers are bucketed separately.
         code: wrap(`blockPadding: '1x 2x start'`),
-        errors: [{ messageId: 'tooManyValues' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         code: wrap(`inlineScrollMargin: '1x 2x end'`),
-        errors: [{ messageId: 'tooManyValues' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
-        // `scrollPadding` gained a directional handler in 3.8 and now answers
-        // to the same arity rule as `scrollMargin`.
+        // `scrollPadding` answers to the same arity rule as `scrollMargin`.
         code: wrap(`scrollPadding: '1x 2x top'`),
-        errors: [{ messageId: 'tooManyValues' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
     ],
   },
@@ -245,6 +218,10 @@ tester.run(
       // Logical radius has no enhanced counterpart — `radius` is physical, so
       // pointing a logical corner at it would be wrong advice.
       wrap(`borderStartStartRadius: '1r'`),
+
+      // An edge or a limit alone sets nothing else.
+      wrap(`paddingInlineStart: '1x'`),
+      wrap(`minBlockSize: '2x'`),
     ],
     invalid: [
       {
@@ -260,11 +237,10 @@ tester.run(
         errors: [{ messageId: 'preferShorthand' }],
       },
       {
-        // An edge longhand needs a `start`/`end` modifier added to the value,
-        // so it is reported without a fix.
-        code: wrap(`paddingInlineStart: '1x'`),
+        // An edge next to its axis is a part of the same style.
+        code: wrap(`inlinePadding: '2x', paddingInlineStart: '1x'`),
         output: null,
-        errors: [{ messageId: 'preferShorthand' }],
+        errors: [{ messageId: 'preferOneStyle' }],
       },
       {
         // `border-block: 1bw` renders nothing — the rename also gains the
@@ -279,9 +255,9 @@ tester.run(
         errors: [{ messageId: 'preferShorthand' }],
       },
       {
-        code: wrap(`minBlockSize: '2x'`),
+        code: wrap(`blockSize: '10x', minBlockSize: '2x'`),
         output: null,
-        errors: [{ messageId: 'preferShorthand' }],
+        errors: [{ messageId: 'preferOneStyle' }],
       },
     ],
   },

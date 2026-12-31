@@ -20,6 +20,17 @@ export interface ModuleComponentOptions {
   importSources: ReadonlySet<string>;
   /** Imported names whose call result is a Tasty component. */
   isComponentFactory(importedName: string): boolean;
+  files: ModuleFiles;
+}
+
+/**
+ * What was looked at on the disk, null where there is no file. Each name
+ * imported from an index with `export *` leads to all of its modules again.
+ */
+export interface ModuleFiles {
+  versions: Map<string, string | null>;
+  /** The path of each module, by the file that imports it and its specifier. */
+  paths: Map<string, string | null>;
 }
 
 type TypeScript = typeof ts;
@@ -78,20 +89,30 @@ function getTypeScript(): TypeScript | null {
   return typescript;
 }
 
-function version(filename: string): string | null {
-  try {
-    const stat = statSync(filename);
-    return stat.isFile() ? `${stat.mtimeMs}:${stat.size}` : null;
-  } catch {
-    return null;
+function version(filename: string, { versions }: ModuleFiles): string | null {
+  let result = versions.get(filename);
+  if (result === undefined) {
+    try {
+      const stat = statSync(filename, { throwIfNoEntry: false });
+      result = stat?.isFile() ? `${stat.mtimeMs}:${stat.size}` : null;
+    } catch {
+      result = null;
+    }
+    versions.set(filename, result);
   }
+  return result;
 }
 
 /** Resolve a relative specifier the way a bundler would, without `paths`. */
-export function resolveRelativeModule(
+function resolveRelativeModule(
   fromFile: string,
   specifier: string,
+  files: ModuleFiles,
 ): string | null {
+  const key = `${fromFile}\0${specifier}`;
+  const known = files.paths.get(key);
+  if (known !== undefined) return known;
+
   const base = resolve(dirname(fromFile), specifier);
   const extension = extname(base);
   const candidates = [
@@ -103,7 +124,10 @@ export function resolveRelativeModule(
     ...EXTENSIONS.map((ext) => join(base, 'index' + ext)),
   ];
 
-  return candidates.find((candidate) => version(candidate) !== null) ?? null;
+  const path =
+    candidates.find((candidate) => version(candidate, files) !== null) ?? null;
+  files.paths.set(key, path);
+  return path;
 }
 
 function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
@@ -114,9 +138,9 @@ function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
   );
 }
 
-function readModule(filename: string): ModuleInfo | null {
+function readModule(filename: string, files: ModuleFiles): ModuleInfo | null {
   const T = getTypeScript();
-  const current = version(filename);
+  const current = version(filename, files);
   if (!T || current === null) return null;
 
   const cached = modules.get(filename);
@@ -210,14 +234,14 @@ export function isModuleTastyComponent(
   visited = new Set<string>(),
 ): boolean {
   if (!specifier.startsWith('.')) return false;
-  const filename = resolveRelativeModule(fromFile, specifier);
+  const filename = resolveRelativeModule(fromFile, specifier, options.files);
   if (filename === null) return false;
 
   const key = `${filename}\0${exportName}`;
   if (visited.has(key)) return false;
   visited.add(key);
 
-  const info = readModule(filename);
+  const info = readModule(filename, options.files);
   if (!info) return false;
   const T = getTypeScript()!;
 
@@ -343,14 +367,14 @@ export function resolveModuleExportOrigin(
   visited = new Set<string>(),
 ): ModuleExportOrigin | null {
   if (!specifier.startsWith('.')) return null;
-  const filename = resolveRelativeModule(fromFile, specifier);
+  const filename = resolveRelativeModule(fromFile, specifier, options.files);
   if (filename === null) return null;
 
   const key = `${filename}\0${exportName}`;
   if (visited.has(key)) return null;
   visited.add(key);
 
-  const info = readModule(filename);
+  const info = readModule(filename, options.files);
   if (!info) return null;
   const T = getTypeScript()!;
 

@@ -1,0 +1,10 @@
+{
+  "name": "types-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@acme/ui": "workspace:*",
+    "@types/react": "*",
+    "react": "*"
+  }
+}

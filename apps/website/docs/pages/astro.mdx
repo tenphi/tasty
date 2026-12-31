@@ -7,28 +7,36 @@ The menu uses React to render at build time. The cart lets a customer choose a f
 
 ## Start with the cart
 
-In an Astro project with the React integration and [Tasty](/install#components), keep the React renderer and add Tasty once.
+In an Astro project with the React integration and [Tasty](/install#components), add the Astro package.
+
+```sh
+pnpm add @tastyle/astro
+```
+
+Keep the React renderer and add Tasty once.
 
 ```js title="astro.config.mjs"
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
-import { tastyIntegration } from '@tenphi/tasty/ssr/astro';
+import { tastyIntegration } from '@tastyle/astro';
 
 export default defineConfig({
-  integrations: [react(), tastyIntegration()],
+  integrations: [react(), tastyIntegration({ setup: './src/setup.mjs' })],
 });
 ```
 
-A `client:*` island needs the server's class names before hydration. The integration handles this by default. Import the same token setup on the server and in the island. Remove duplicate manual middleware when switching.
+`setup` is the [module that calls `configure()`](/vocabulary#setup). Leave it out if you have none. It runs before a page renders and before the first island hydrates, so neither imports it.
+
+A `client:*` island needs the server's class names before hydration. The integration handles this by default. Remove duplicate manual middleware when switching.
 
 ## A purely static menu
 
-When **no** Tasty tree hydrates, use `tastyIntegration({ islands: false })`. Inspect the build. You should see styled markup without a Tasty class-transfer script.
+When **no** Tasty tree hydrates, add `islands: false` to the options. Inspect the build. You should see styled markup without a Tasty class-transfer script.
 
-For prerendered pages on Astro 5+, add `css: { mode: 'extract' }` to integration options to produce shared and per-page stylesheets. Use absolute or root-relative asset URLs. On-demand routes still use inline CSS.
+For prerendered pages on Astro 5+, add `css: { mode: 'extract' }` to produce shared and per-page stylesheets. Use absolute or root-relative asset URLs. On-demand routes still use inline CSS.
 
 ## Prove the split
 
-Serve the built site. With scripts off check both surfaces and look for the loaded stylesheets or `data-tasty-ssr`. Enable scripts again. Selecting a flavor should work in the island. A static receipt served from plain HTML can skip this integration and [generate CSS directly](/node).
+Serve the built site. With scripts off check both surfaces and look for the loaded stylesheets or `data-tastyle-ssr`. Enable scripts again. Selecting a flavor should work in the island. A static receipt served from plain HTML can skip this integration and [generate CSS directly](/node).
 
 [Astro options](/ssr#astro) · [Extraction limits](/ssr#build-wide-css-extraction)

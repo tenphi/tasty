@@ -4,7 +4,7 @@ import {
   configure,
   extractConfigProperties,
   extractStylesForSelector,
-} from '@tenphi/tasty/zero';
+} from '@tastyle/compiler/zero';
 
 configure({ units: { u: '4px' } });
 
@@ -17,7 +17,7 @@ const css = [
     padding: '4u',
     border: '#accent',
     radius: '1r',
-    opacity: { '': '1', pending: '.6' },
+    opacity: { _: '1', pending: '.6' },
   }).css,
 ].join('\n');
 // #endregion output

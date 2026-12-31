@@ -1,13 +1,17 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { RADIUS_SHAPES } from '../constants.js';
 import { replaceStringValue } from '../fix-utils.js';
+import { valueWarningsFor } from '../tasty-warnings.js';
 
-type MessageIds = 'unknownShape' | 'replaceWithShape';
+type MessageIds = 'tastyWarning' | 'replaceWithShape';
 
-const SHAPE_LIKE = /^[a-z]+$/;
+function findClosestShape(word: string): string | undefined {
+  return [...RADIUS_SHAPES].find((shape) =>
+    shape.startsWith(word.toLowerCase().slice(0, 3)),
+  );
+}
 
 export default createRule<[], MessageIds>({
   name: 'valid-radius-shape',
@@ -15,12 +19,10 @@ export default createRule<[], MessageIds>({
     type: 'problem',
     hasSuggestions: true,
     docs: {
-      description:
-        'Validate special shape keywords used with the radius property',
+      description: 'Report a radius of one word that Tasty does not know',
     },
     messages: {
-      unknownShape:
-        "Unknown radius shape '{{shape}}'. Valid shapes: {{valid}}.",
+      tastyWarning: '{{warning}}',
       replaceWithShape: "Replace '{{shape}}' with '{{suggestion}}'",
     },
     schema: [],
@@ -29,72 +31,30 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
-    function checkRadiusValue(value: string, node: TSESTree.Node): void {
-      const trimmed = value.trim();
-      // Only check single-word values that look like keywords
-      if (!SHAPE_LIKE.test(trimmed)) return;
-
-      // Known valid keywords
-      if (RADIUS_SHAPES.has(trimmed)) return;
-      if (trimmed === 'true' || trimmed === 'false') return;
-      if (trimmed === 'none' || trimmed === 'inherit' || trimmed === 'initial')
-        return;
-
-      // Check if it's a directional modifier (handled elsewhere)
-      const directions = new Set([
-        'top',
-        'right',
-        'bottom',
-        'left',
-        'top-left',
-        'top-right',
-        'bottom-left',
-        'bottom-right',
-      ]);
-      if (directions.has(trimmed)) return;
-
-      // It looks like they tried to use a shape keyword
-      const suggestion = findClosestShape(trimmed);
-      const validList = [...RADIUS_SHAPES].join(', ');
-
-      const suggest = suggestion
-        ? [
-            {
-              messageId: 'replaceWithShape' as const,
-              data: { shape: trimmed, suggestion },
-              fix(fixer: TSESLint.RuleFixer) {
-                return replaceStringValue(fixer, node, suggestion);
-              },
-            },
-          ]
-        : undefined;
-
-      context.report({
-        node,
-        messageId: 'unknownShape',
-        data: {
-          shape: trimmed,
-          valid:
-            validList + (suggestion ? `. Did you mean '${suggestion}'?` : ''),
-        },
-        suggest,
-      });
-    }
-
-    function findClosestShape(input: string): string | null {
-      for (const shape of RADIUS_SHAPES) {
-        if (
-          shape.startsWith(input.slice(0, 3)) ||
-          input.startsWith(shape.slice(0, 3))
-        ) {
-          return shape;
-        }
-      }
-      return null;
-    }
-
     return stringStyleValueListeners(ctx, (value, node, property) => {
-      if (property === 'radius') checkRadiusValue(value, node);
+      for (const warning of valueWarningsFor(
+        'valid-radius-shape',
+        property,
+        value,
+        ctx.config,
+      )) {
+        const shape = value.trim();
+        const suggestion = findClosestShape(shape);
+        context.report({
+          node,
+          messageId: 'tastyWarning',
+          data: { warning },
+          suggest: suggestion
+            ? [
+                {
+                  messageId: 'replaceWithShape',
+                  data: { shape, suggestion },
+                  fix: (fixer) => replaceStringValue(fixer, node, suggestion),
+                },
+              ]
+            : [],
+        });
+      }
     });
   },
 });

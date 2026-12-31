@@ -3,7 +3,8 @@ name: Website
 # Checks the website on pull requests and publishes tasty.style from `main`. The
 # website runs published versions of Tasty (the `website` catalog in
 # pnpm-workspace.yaml), so a change to the engine reaches it only when
-# website-bump.yml moves it to a release.
+# website-bump.yml moves it to a release. On a snapshot, the website is built
+# but not deployed.
 on:
   pull_request:
     branches: [main]
@@ -58,6 +59,8 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      deploy: ${{ steps.snapshot.outputs.deploy }}
 
     steps:
       - name: Checkout
@@ -71,8 +74,20 @@ jobs:
       - name: Type check, build and check the docs
         run: pnpm website validate
 
+      # tasty.style shows what people can install, so a snapshot stays off it.
+      # Only this step allows a deployment.
+      - name: Look for a snapshot
+        id: snapshot
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          if grep -e '-snapshot\.' pnpm-workspace.yaml; then
+            echo "::notice title=Not deployed::The website runs a snapshot. website-bump.yml moves it to the next release and deploys it."
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload the site
-        if: github.event_name != 'pull_request'
+        if: steps.snapshot.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v4.0.0
         with:
           path: apps/website/out
@@ -80,7 +95,7 @@ jobs:
   deploy:
     name: Deploy to tasty.style
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

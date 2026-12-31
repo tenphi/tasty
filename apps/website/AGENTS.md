@@ -10,12 +10,20 @@
 - When editing `harnesspm.json`, `harnesspm.local.json`, `harness/**`, read node_modules/.harnesspm/pkgs/@harnesspm/cli/harness/dev.harnesspm/rules/harnesspm-config.md — How to change harnesspm configuration and harness files safely (harnesspm:rules/harnesspm-config)
 - Docs: .harnesspm/docs/harnesspm/llms.txt (harnesspm:docs)
 
-## @tenphi/eslint-plugin-tasty
+## @tastyle/eslint-plugin
 
-- Always-on rule: Linting Tasty styles — After you change styles, Exceptions. Read it with `help @tenphi/eslint-plugin-tasty` (tasty-lint:rules/usage)
+- Always-on rule: Linting Tasty styles — After you change styles, Exceptions. Read it with `help @tastyle/eslint-plugin` (tasty-lint:rules/usage)
 - Docs: .harnesspm/docs/tasty-lint/llms.txt (tasty-lint:docs)
 - Tool: `tasty-lint:check` — Lint files or folders with only the tasty/* rules, as the project's Oxlint or ESLint config sets them (else the recommended preset, or --strict), and print each problem with its rule's page (tasty-lint:scripts/check)
 - Edit files with your file tools, not shell commands such as `sed`, so the hook that checks each edit runs (tasty-lint:hooks/check-edit)
+
+## tastyle
+
+- Always-on rule: Tasty styles — Writing styles, Checking styles. Read it with `help tastyle` (tasty:rules/usage)
+- Docs: .harnesspm/docs/tasty/llms.txt (tasty:docs)
+- Tool: `tasty:styles` — Print the CSS a Tasty styles object produces and report rendering warnings, including unknown token references when the --setup config defines tokens (tasty:scripts/styles)
+- Tool: `tasty:config` — List the names the app's Tasty config defines (tokens, presets, recipes, state aliases, units, functions), or the values of one kind, with the app's setup loaded (tasty:scripts/config)
+- Tool: `tasty:config-sync` — Check that tasty.config lists the names the app's configure() defines, for the ESLint plugin and the editor; exits with 1 when they drift (tasty:scripts/config-sync)
 
 ## @tenphi/glaze
 
@@ -25,14 +33,6 @@
 - Tool: `glaze:color` — Resolve one color without a theme: its values and tone in light, dark and high contrast, and its contrast on a --base (over a --backdrop when the base is translucent) (glaze:scripts/color)
 - Tool: `glaze:contrast` — Measure the WCAG and APCA contrast of a text color on a background (glaze:scripts/contrast)
 - Tool: `glaze:audit` — Find color math written by hand (luminance, WCAG ratios, sRGB gamma, compositing, hex, color regexes) in files or folders, and name the Glaze API that replaces each (glaze:scripts/audit)
-
-## @tenphi/tasty
-
-- Always-on rule: Tasty styles — Writing styles, Checking styles. Read it with `help @tenphi/tasty` (tasty:rules/usage)
-- Docs: .harnesspm/docs/tasty/llms.txt (tasty:docs)
-- Tool: `tasty:styles` — Print the CSS a Tasty styles object produces and report rendering warnings, including unknown token references when the --setup config defines tokens (tasty:scripts/styles)
-- Tool: `tasty:config` — List the names the app's Tasty config defines (tokens, presets, recipes, state aliases, units, functions), or the values of one kind, with the app's setup loaded (tasty:scripts/config)
-- Tool: `tasty:config-sync` — Check that tasty.config lists the names the app's configure() defines, for the ESLint plugin and the editor; exits with 1 when they drift (tasty:scripts/config-sync)
 
 ## @tenphi/cookbook
 
@@ -50,9 +50,9 @@
 
 ## Project Overview
 
-Marketing site, documentation and interactive playground for `@tenphi/tasty`. The landing page and playground are built with Next.js (App Router) and statically exported; `/docs` is a separate [Cookbook](https://cookbook.tenphi.me) build. Hosted at [https://tasty.style](https://tasty.style).
+Marketing site, documentation and interactive playground for `@tastyle/react`. The landing page and playground are built with Next.js (App Router) and statically exported; `/docs` is a separate [Cookbook](https://cookbook.tenphi.me) build. Hosted at [https://tasty.style](https://tasty.style).
 
-It is a private package of the [Tasty repository](../../AGENTS.md), and it runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code next to it. Their versions are in the `website` catalog of `pnpm-workspace.yaml`. A change to Tasty or its docs reaches the site with a release: `website-bump.yml` moves the catalog, and `website.yml` deploys. Don't bump Tasty or Glaze by hand, except to a new major version.
+It is a private package of the [Tasty repository](../../AGENTS.md), and it runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code next to it. Their versions are in the `website` catalog of `pnpm-workspace.yaml`. A change to Tasty or its docs reaches the site with a release of the major version it uses: `website-bump.yml` moves the catalog after each release, and `website.yml` deploys. A site on a snapshot is built but not deployed. Don't bump Tasty, its ESLint plugin or Glaze by hand, except to a new major version.
 
 The site never needs a changeset. Its commits and pull requests follow the repository's rules.
 
@@ -78,20 +78,20 @@ Run these in `apps/website`, or as `pnpm website <script>` from the repository's
 
 ## Styling the site
 
-Use Tasty for all site styles, including SVG colors, loading states, and CodeMirror. Use Glaze for palettes and contrast. Apply dynamic values with Tasty tokens and mods. Use `''` for the default style in Tasty 3. The `_` key is the fallback.
+Use Tasty for all site styles, including SVG colors, loading states, and CodeMirror. Use Glaze for palettes and contrast. Apply dynamic values with Tasty tokens and mods. Use the `_` key for the default state. The `__` key is the fallback that applies under every state.
 
-Keep Glaze’s default tone windows. Use UniAria for Select behavior and style its parts with Tasty. Set `$border-width` on the component when the default thickness changes, then use color-only borders. Use `1ow` for outlines.
+Keep Glaze’s default tone windows. Use UniAria for the behavior of controls and style its parts with Tasty. Set `$border-width` on the component when the default thickness changes, then use color-only borders. Only the homepage's flavor field writes `2bw`, because the page prints its border for readers with another config. Use `1ow` for outlines.
 
 Run `pnpm check:harness` after changing dependencies, themes or Tasty configuration. The playground examples and Cookbook docs have separate package boundaries so validation stops at their own configs. Run the Cookbook theme tools from `docs/`. Regenerate the examples and previews after editing them.
 
 ## Stack
 
 - **Framework**: Next.js 16 (App Router, static export)
-- **Styling**: `@tenphi/tasty` (runtime + SSR)
+- **Styling**: `@tastyle/react` (runtime + SSR)
 - **Color system**: `@tenphi/glaze` (OKHST color themes)
 - **Playground**: WebContainers (in-browser Node.js) + CodeMirror
 - **Docs**: Cookbook (Astro) with its own Pagefind search
-- **Lint**: ESLint 10 + typescript-eslint + prettier + `@tenphi/eslint-plugin-tasty`
+- **Lint**: ESLint 10 + typescript-eslint + prettier + `@tastyle/eslint-plugin`
 - **Format**: Prettier (single quotes, semicolons, trailing commas)
 - **Package manager**: pnpm 11, with the repository's lockfile and shared catalog
 
@@ -110,7 +110,7 @@ app/
   fonts.ts            Font definitions (Onest, JetBrains Mono)
 
   components/         Shared appearance controls and playground header
-  ui/                 Reusable UI primitives (Button, Badge, etc.)
+  ui/                 Reusable UI primitives (Button, Select, Switcher)
   playground/         Interactive playground
     examples/         Source example files (.tsx) + config files
     lib/              Playground runtime (examples bundle, CodeMirror, WebContainer)
@@ -124,7 +124,7 @@ docs/                 Cookbook documentation site (Astro root)
 
 ## Documentation
 
-Cookbook builds `/docs` from local guides in `docs/pages/` and the installed `@tenphi/tasty` reference. Keep package guidance in the repository's `docs/`. `pnpm build` runs Next.js first because it recreates `out/`, then builds extensionless docs into `out/docs`. The examples in `docs/examples/` compile separately with `pnpm build:docs-examples`. Do not edit the generated `docs/previews.mjs`.
+Cookbook builds `/docs` from local guides in `docs/pages/` and the reference in the installed `tastyle` package. Package guidance goes in [`packages/tastyle/docs`](../../packages/tastyle/docs). `pnpm build` runs Next.js first because it recreates `out/`, then builds extensionless docs into `out/docs`. The examples in `docs/examples/` compile separately with `pnpm build:docs-examples`. Do not edit the generated `docs/previews.mjs`.
 
 List new pages in `docs/docs.config.ts`. Preserve existing route and heading links. The package README and directory remain available for old links outside the guide navigation. Links from the Next.js app to `/docs` must be plain `<a>` elements because the docs are a separate site.
 
@@ -144,6 +144,6 @@ The file is also regenerated automatically by `predev` and `prebuild` hooks.
 | File                                        | Purpose                                                         |
 | ------------------------------------------- | --------------------------------------------------------------- |
 | `tasty.config.ts` (root)                    | ESLint plugin validation config (tokens, states, presets lists) |
-| `app/tasty-config.ts`                       | Runtime `configure()` for SSR and client rendering    |
+| `app/tasty-config.ts`                       | Runtime `configure()` for SSR and client rendering              |
 | `app/playground/examples/default-config.ts` | Default config injected into playground examples                |
 | `app/playground/examples/tasty.config.ts`   | ESLint validation config for playground example files           |

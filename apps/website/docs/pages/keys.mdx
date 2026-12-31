@@ -7,7 +7,8 @@ Read one property at a time. The last matching conditional value wins. Use the s
 
 | Key                  | Reads                           |
 | -------------------- | ------------------------------- |
-| `''`                 | Default in Tasty 3              |
+| `_`                  | Default: no other state applies |
+| `__`                 | Fallback floor: always applies  |
 | `pending`            | `data-pending` on the root      |
 | `size=small`         | `data-size="small"`             |
 | `:hover`             | Native CSS hover                |
@@ -18,7 +19,7 @@ Read one property at a time. The last matching conditional value wins. Use the s
 | `@(w >= 640px)`      | Nearest eligible container      |
 | `@starting`          | Entry frame                     |
 
-Combine with `&` for all, `|` or a comma for any, `!` to negate, and `^` for exactly one of up to four operands. OR binds more tightly than AND. Use parentheses around alternatives.
+Combine with `&` for all, `|` or a comma for any, `!` to negate, and `^` for exactly one of two. They bind as in JavaScript: `!` first, then `&`, `^` and `|`. Use parentheses for another order.
 
 ## Extend or replace {#merge #extending-vs-replacing-state-maps}
 
@@ -26,13 +27,14 @@ Combine with `&` for all, `|` or a comma for any, `!` to negate, and `^` for exa
 | ---------------------------------------- | ------------------------------------------------------ |
 | Existing state only                      | Edit in place                                          |
 | A new state                              | Append it after inherited states                       |
-| `''` in the map                          | Replace the map                                        |
+| `_` in the map                           | Replace the map                                        |
 | `disabled: '@inherit'` after a new state | Move the inherited disabled value to that position     |
+| `null` on a state                        | Remove the inherited state                             |
 | `null` on a property                     | Remove the inherited value, allow recipe contributions |
 | `false` on a property                    | Also block recipe contributions                        |
 
 ## Fallback {#fallback}
 
-Use `_` first when a value must survive an unsupported selector or a missing container. It emits an unconditional declaration. Put `''` second if you also need an ordinary default. [Try the checkbox](/modern-css).
+Use `__` when a value must survive an unsupported selector or a missing container. It has no condition, so it always applies and the states go on top. Write it first, and `_` second if you also need an ordinary default. [Try the checkbox](/modern-css).
 
 [State syntax](/dsl#state-key-types) · [Advanced states](/dsl#advanced-states--prefix) · [Reset rules](/dsl#resetting-properties-with-null-and-false)

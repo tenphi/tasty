@@ -1,7 +1,8 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
-import { getKeyName } from '../utils.js';
+import { nestedMapWarnings } from '../tasty-warnings.js';
+import { getKeyName, objectEntries, unwrapExpression } from '../utils.js';
 
 type MessageIds = 'nestedStateMap';
 
@@ -13,8 +14,7 @@ export default createRule<[], MessageIds>({
       description: 'Prevent state mapping objects inside state mapping objects',
     },
     messages: {
-      nestedStateMap:
-        "Nested state maps are not allowed. Use combined state keys instead (e.g., 'hovered & pressed').",
+      nestedStateMap: '{{warning}}',
     },
     schema: [],
   },
@@ -36,14 +36,21 @@ export default createRule<[], MessageIds>({
 
         // If value is an object (state map), check for nested objects
         if (prop.value.type !== 'ObjectExpression') continue;
+        if (ctx.isStateBlock(prop)) continue;
 
-        for (const stateProp of prop.value.properties) {
-          if (stateProp.type !== 'Property') continue;
-
-          if (stateProp.value.type === 'ObjectExpression') {
+        for (const state of prop.value.properties) {
+          if (state.type !== 'Property') continue;
+          const value = unwrapExpression(state.value);
+          if (value.type !== 'ObjectExpression') continue;
+          const name =
+            (state.computed ? null : getKeyName(state.key)) ??
+            context.sourceCode.getText(state.key);
+          const nested = objectEntries(value).map((entry) => entry.name);
+          for (const warning of nestedMapWarnings(key, name, nested)) {
             context.report({
-              node: stateProp.value,
+              node: value,
               messageId: 'nestedStateMap',
+              data: { warning },
             });
           }
         }

@@ -10,9 +10,9 @@ Someone typed `#accnet`. The fastest feedback is a suggestion while typing, foll
 Use the [receipt setup](/vocabulary) for this exercise. `configure()` supplies values. A declaration file teaches TypeScript the names. The validation config lists the vocabulary for lint.
 
 ```ts title="tasty.d.ts"
-import '@tenphi/tasty';
+import '@tastyle/react';
 
-declare module '@tenphi/tasty' {
+declare module '@tastyle/react' {
   interface TastyNamedColors {
     accent: true;
   }
@@ -36,6 +36,6 @@ Find `tasty/valid-color-token` in the output. With `#accent` listed in `tasty.co
 
 ## Make drift visible
 
-Run `pnpm exec tasty config-sync`, project lint, types and a production build in CI. In a monorepo check each consuming package. Only trust output from the intended setup. [Missing names](/missing)
+Run `pnpm exec tastyle config-sync`, project lint, types and a production build in CI. In a monorepo check each consuming package. Only trust output from the intended setup. [Missing names](/missing)
 
 [Registration reference](/configuration#registering-your-names-and-extensions) · [ESLint and oxlint](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) · [VS Code highlighting](https://github.com/tenphi/tasty-vscode-extension)

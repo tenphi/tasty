@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useTabs } from '@uniaria/react/tabs';
-import { renderStyles, mergeStyles, tasty, useStyles } from '@tenphi/tasty';
+import { renderStyles, mergeStyles, tasty, useStyles } from '@tastyle/react';
 import Handoff, { edits, type Accent, type BriefProps } from './Brief';
 import Checkbox from './Checkbox';
-import FlavorField, { fieldBorderWidth, type Flavor } from './FlavorField';
+import FlavorField, { fieldBorder, type Flavor } from './FlavorField';
 import {
   Button,
   Caption,
@@ -22,7 +22,7 @@ import {
 } from './ui';
 
 const fill = {
-  '': '#field',
+  _: '#field',
   hovered: '#ink.08',
   'focus-within': '#focus',
   invalid: '#danger',
@@ -34,7 +34,7 @@ const controls = {
   'focus-within': 'Focus',
   disabled: 'Disabled',
 };
-const names = { ...controls, invalid: 'Invalid', '': 'Default' };
+const names = { ...controls, invalid: 'Invalid', _: 'Default' };
 const states = Object.keys(fill) as State[];
 
 const Examples = tasty({
@@ -42,7 +42,7 @@ const Examples = tasty({
   styles: {
     display: 'grid',
     gridColumns: {
-      '': 'repeat(2, minmax(0, 1fr))',
+      _: 'repeat(2, minmax(0, 1fr))',
       '@phone': 'minmax(0, 1fr)',
     },
     border: '#ink top bottom',
@@ -52,26 +52,26 @@ const Examples = tasty({
 const Sample = tasty({
   styles: {
     '#result': {
-      '': '#border',
+      _: '#border',
       'result=hovered': '#paint',
       'result=focus-within': '#focus',
       'result=invalid': '#danger',
       'result=disabled': '#muted',
     },
     padding: {
-      '': '$demo-space min(5.15vw, 8x) $demo-space $edge',
+      _: '$demo-space min(5.15vw, 8x) $demo-space $edge',
       ':last-child': '$demo-space $edge $demo-space min(5.15vw, 8x)',
       '@phone': '4vw $edge',
     },
-    fill: { '': '#paper+#result.09', 'result=invalid': '#error-panel' },
+    fill: { _: '#paper+#result.09', 'result=invalid': '#error-panel' },
     border: {
-      '': 0,
+      _: 0,
       ':last-child': '#ink left',
       ':last-child & @phone': '#ink top',
     },
-    transition: { '': 'fill', '@reduce-motion': 'none' },
+    transition: { _: 'fill', '@reduce-motion': 'none' },
     Note: {
-      color: { '': '#secondary', 'result=invalid': '#error' },
+      color: { _: '#secondary', 'result=invalid': '#error' },
       margin: 'clamp(1x, 1vw, 1.5x) top',
       preset: 'home-note',
     },
@@ -103,8 +103,8 @@ const SampleHeading = tasty(Row, {
 const Tools = tasty(Row, {
   styles: {
     justifyContent: 'space-between',
-    flow: { '': 'row', '@phone': 'column' },
-    alignItems: { '': 'center', '@phone': 'start' },
+    flow: { _: 'row', '@phone': 'column' },
+    alignItems: { _: 'center', '@phone': 'start' },
     padding: 'clamp(1.5x, 1.55vw, 3x) $edge',
     border: '#line bottom',
     preset: 'home-name',
@@ -112,7 +112,7 @@ const Tools = tasty(Row, {
       display: 'flex',
       gap: 'min(2.8vw, 4x)',
       justifyContent: 'space-between',
-      width: { '': 'auto', '@phone': '100%' },
+      width: { _: 'auto', '@phone': '100%' },
     },
   },
   elements: { Options: 'div' },
@@ -141,15 +141,15 @@ const Tab = tasty(Button, {
     preset: 'home-link',
     padding: '0.85em 0.75em',
     radius: 0,
-    fill: { '': '#clear', hovered: '#paint.08' },
+    fill: { _: '#clear', hovered: '#paint.08' },
     textDecoration: 'none',
     color: {
-      '': '#secondary',
+      _: '#secondary',
       selected: '#ink',
       hovered: '#ink',
     },
-    outline: { '': 'none', 'focus-visible': '1ow #ink / -1ow' },
-    shadow: { '': 'none', selected: 'inset 0 -0.375x #ink' },
+    outline: { _: 'none', 'focus-visible': '1ow #ink / -1ow' },
+    shadow: { _: 'none', selected: 'inset 0 -0.375x #ink' },
   },
 });
 
@@ -158,7 +158,7 @@ function marker(state: State, active: boolean) {
     active,
     invalid: state === 'invalid',
     focus: state === 'focus-within',
-    neutral: state === '' || state === 'disabled',
+    neutral: state === '_' || state === 'disabled',
   };
 }
 
@@ -187,10 +187,9 @@ function Inspector({ accent, winners, className }: InspectorProps) {
         </Caption>
         <Lines>
           <Line>
-            {"'$border-width': "}
-            <Line.Value>{`'${fieldBorderWidth}'`}</Line.Value>,
+            {'border: '}
+            <Line.Value>{`'${fieldBorder}'`}</Line.Value>,
           </Line>
-          <Line>{"border: '#ink',"}</Line>
           <Line>{'fill: {'}</Line>
           {states.map((state) => (
             <Line
@@ -200,7 +199,7 @@ function Inspector({ accent, winners, className }: InspectorProps) {
                 state !== 'hovered' && winners.includes(state),
               )}
             >
-              {`  ${state === '' || state === 'focus-within' ? `'${state}'` : state}: `}
+              {`  ${state === 'focus-within' ? `'${state}'` : state}: `}
               <Line.Value>{`'${fill[state]}'`}</Line.Value>,
             </Line>
           ))}
@@ -292,12 +291,12 @@ export default function StateExample({ accent, onAccent }: BriefProps) {
       'focus-within': flags['focus-within'] && !flags.disabled,
       invalid: value === 'Black cherry',
     };
-    const matches = states.filter((state) => state && mods[state]);
+    const matches = states.filter((state) => state !== '_' && mods[state]);
     return {
       value,
       mods,
-      result: matches.at(-1) ?? '',
-      caption: matches.map((state) => names[state]).join(' + ') || names[''],
+      result: matches.at(-1) ?? '_',
+      caption: matches.map((state) => names[state]).join(' + ') || names._,
     };
   });
 

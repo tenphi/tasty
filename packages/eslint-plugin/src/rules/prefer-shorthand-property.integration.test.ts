@@ -1,7 +1,7 @@
 import { Linter } from 'eslint';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { renderStyles, tasty } from '@tenphi/tasty';
+import { renderStyles, tasty } from '@tastyle/react';
 import plugin from '../index.js';
 import { SHORTHAND_MAPPING } from '../constants.js';
 
@@ -14,76 +14,21 @@ const ruleConfig = [
 ] as never;
 
 describe('prefer-shorthand-property token guidance', () => {
-  it.each([
-    ['minHeight', 'height', '$min-height', '$min-height auto initial'],
-    ['maxHeight', 'height', '$max-height', 'initial auto $max-height'],
-    ['minWidth', 'width', '$min-width', '$min-width auto initial'],
-    ['maxWidth', 'width', '$max-width', 'initial auto $max-width'],
-    [
-      'minBlockSize',
-      'blockSize',
-      '$min-block-size',
-      '$min-block-size auto initial',
-    ],
-    [
-      'maxBlockSize',
-      'blockSize',
-      '$max-block-size',
-      'initial auto $max-block-size',
-    ],
-    [
-      'minInlineSize',
-      'inlineSize',
-      '$min-inline-size',
-      '$min-inline-size auto initial',
-    ],
-    [
-      'maxInlineSize',
-      'inlineSize',
-      '$max-inline-size',
-      'initial auto $max-inline-size',
-    ],
-  ])(
-    'offers a token for %s in definitions and extensions',
-    (native, property, token, value) => {
-      for (const args of ['', 'Base, ']) {
-        const code = `import { tasty } from '@tenphi/tasty'; tasty(${args}{ styles: { ${native}: '100vh' } });`;
-        const result = linter.verifyAndFix(code, ruleConfig);
-
-        expect(result.fixed).toBe(false);
-        expect(result.output).toBe(code);
-        expect(result.messages).toHaveLength(1);
-        const message = result.messages[0].message;
-        expect(message).toContain(`To override only '${native}'`);
-        expect(message).toContain(`${property}: '${value}'`);
-        expect(message).toContain(`tokens={{ '${token}': '20x' }}`);
-        expect(message).toContain('with a default');
-        expect(message).toContain('keep its other values');
-        expect(message).not.toContain("padding: '$v-padding");
-      }
-
-      expect(
-        renderStyles({ [property]: value }).rules[0].declarations,
-      ).toContain(`${token.slice(1)}: var(--${token.slice(1)});`);
-      expect(
-        renderStyles({ [property]: value.replace(token, '20x') }).rules[0]
-          .declarations,
-      ).toBe(renderStyles({ [native]: '20x' }).rules[0].declarations);
-    },
-  );
-
   it.each(['inherit', 'initial', 'unset', 'revert', 'revert-layer'])(
-    'keeps the property advice consistent for fontFamily: %s',
+    'names `font` for fontFamily: %s, which gives the same CSS',
     (keyword) => {
       for (const args of ['', 'Base, ']) {
-        const code = `import { tasty } from '@tenphi/tasty'; tasty(${args}{ styles: { fontFamily: '${keyword}' } });`;
+        const code = `import { tasty } from '@tastyle/react'; tasty(${args}{ styles: { fontFamily: '${keyword}' } });`;
         const messages = linter.verify(code, ruleConfig);
 
         expect(messages).toHaveLength(1);
-        expect(messages[0].message).toContain(`preset: '${keyword}'`);
-        expect(messages[0].message).toContain("'preset'");
-        expect(messages[0].message).not.toContain("'font'");
+        expect(messages[0].message).toContain("'font'");
+        expect(messages[0].message).not.toContain("'preset'");
       }
+
+      expect(renderStyles({ font: keyword }).rules[0].declarations).toBe(
+        renderStyles({ fontFamily: keyword }).rules[0].declarations,
+      );
     },
   );
 
@@ -91,10 +36,10 @@ describe('prefer-shorthand-property token guidance', () => {
     'explains independent overrides for report-only %s diagnostics',
     (native, mapping) => {
       for (const args of ['', 'Base, ']) {
-        const code = `import { tasty } from '@tenphi/tasty'; tasty(${args}{ styles: { ${native}: '1x' } });`;
+        const code = `import { tasty } from '@tastyle/react'; tasty(${args}{ styles: { ${native}: '1x' } });`;
         const result = linter.verifyAndFix(code, ruleConfig);
 
-        if (mapping.extensionOnly && !args) {
+        if (mapping.part || (mapping.extensionOnly && !args)) {
           expect(result.fixed).toBe(false);
           expect(result.messages).toEqual([]);
         } else if (mapping.safeFix && !args) {
@@ -112,19 +57,19 @@ describe('prefer-shorthand-property token guidance', () => {
   );
 
   it.each([
-    [`tasty({ styles: { minHeight: { '': '100vh', compact: '20x' } } })`, true],
-    [`tasty({ styles: { Body: { minHeight: '100vh' } } })`, true],
-    [`tastyStatic({ minHeight: '100vh' })`, false],
-    [`tastyStatic('.card', { minHeight: '100vh' })`, false],
-    [`tastyStatic(Base, { minHeight: '100vh' })`, false],
-    [`useStyles({ minHeight: '100vh' })`, false],
-    [`useGlobalStyles('body', { minHeight: '100vh' })`, false],
+    [`tasty({ styles: { borderColor: { _: '#red', on: '#blue' } } })`, true],
+    [`tasty({ styles: { Body: { borderColor: '#red' } } })`, true],
+    [`tastyStatic({ borderColor: '#red' })`, false],
+    [`tastyStatic('.card', { borderColor: '#red' })`, false],
+    [`tastyStatic(Base, { borderColor: '#red' })`, false],
+    [`useStyles({ borderColor: '#red' })`, false],
+    [`useGlobalStyles('body', { borderColor: '#red' })`, false],
     [
-      `const Card = tasty({}); const view = <Card styles={{ minHeight: '100vh' }} />`,
+      `const Card = tasty({}); const view = <Card styles={{ borderColor: '#red' }} />`,
       true,
     ],
   ])('includes applicable token guidance in %s', (call, usesTokensProp) => {
-    const code = `import { tasty, tastyStatic, useStyles, useGlobalStyles } from '@tenphi/tasty'; ${call};`;
+    const code = `import { tasty, useStyles, useGlobalStyles } from '@tastyle/react'; import { tastyStatic } from '@tastyle/compiler/static'; ${call};`;
     const config = [
       {
         ...ruleConfig[0],
@@ -137,28 +82,21 @@ describe('prefer-shorthand-property token guidance', () => {
     expect(result.output).toBe(code);
     expect(result.messages).toHaveLength(1);
     if (usesTokensProp) {
-      expect(result.messages[0].message).toContain(
-        "tokens={{ '$min-height': '20x' }}",
-      );
+      expect(result.messages[0].message).toContain("via the 'tokens' prop");
     } else {
       expect(result.messages[0].message).toContain(
-        "set the '--min-height' CSS custom property on the target element",
+        'set its CSS custom property on the target element',
       );
-      expect(result.messages[0].message).toContain("'160px'");
-      expect(result.messages[0].message).not.toContain('tokens={{');
       expect(result.messages[0].message).not.toContain('base component');
     }
   });
 
   it('accepts the token pattern under recommended and strict presets', () => {
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
       const Card = tasty({
-        styles: {
-          '$min-height': '100vh',
-          height: '$min-height auto 100vw',
-        },
+        styles: { '$v-padding': '2x', padding: '$v-padding 1x' },
       });
-      const view = <Card tokens={{ '$min-height': '20x' }} />;
+      const view = <Card tokens={{ '$v-padding': '4x' }} />;
     `;
 
     for (const preset of ['recommended', 'strict'] as const) {
@@ -173,29 +111,29 @@ describe('prefer-shorthand-property token guidance', () => {
   });
 
   it('keeps sub-element token defaults on the component root', () => {
-    const code = `import { tasty } from '@tenphi/tasty';
-      tasty({ styles: { Body: { minHeight: '100vh' } } });`;
+    const code = `import { tasty } from '@tastyle/react';
+      tasty({ styles: { Body: { borderColor: '#red' } } });`;
     const messages = linter.verify(code, ruleConfig);
     expect(messages[0].message).toContain(
       'Declare the default on the component root so this sub-element inherits the token.',
     );
 
     const { rules } = renderStyles({
-      '$body-min-height': '100vh',
-      Body: { height: '$body-min-height auto 100vw' },
+      '#body-border': '#red',
+      Body: { border: '#body-border' },
     });
     expect(rules.find((rule) => !rule.selector)?.declarations).toContain(
-      '--body-min-height: 100vh;',
+      '--body-border-color:',
     );
     const body = rules.find((rule) => rule.selector.includes('Body'))!;
-    expect(body.declarations).toContain('min-height: var(--body-min-height);');
-    expect(body.declarations).not.toContain('--body-min-height:');
+    expect(body.declarations).toContain('var(--body-border-color)');
+    expect(body.declarations).not.toContain('--body-border-color:');
   });
 
   it.each(['fontSize', 'fontWeight', 'lineHeight', 'fontStyle'])(
     'keeps preset names and modifiers static when overriding %s',
     (native) => {
-      const code = `import { tasty } from '@tenphi/tasty';
+      const code = `import { tasty } from '@tastyle/react';
         tasty(Base, { styles: { ${native}: 'inherit' } });`;
       const messages = linter.verify(code, ruleConfig);
       expect(messages[0].message).toContain(
@@ -210,7 +148,7 @@ describe('prefer-shorthand-property token guidance', () => {
   it.each(['scrollbarWidth', 'scrollbarGutter'])(
     'uses a token in the %s longhand rather than a static modifier',
     (native) => {
-      const code = `import { tasty } from '@tenphi/tasty';
+      const code = `import { tasty } from '@tastyle/react';
         tasty(Base, { styles: { ${native}: 'auto' } });`;
       const messages = linter.verify(code, ruleConfig);
       expect(messages[0].message).toContain(`'${native}' longhand`);
@@ -238,50 +176,56 @@ function renderCard(Card: any, props: object = {}) {
   return { css, style };
 }
 
-describe('dimension token guidance against Tasty', () => {
-  it('uses min / max for two values and min / height / max for three', () => {
-    expect(renderStyles({ height: '20x 100vw' }).rules[0].declarations).toBe(
-      'height: auto; min-height: 160px; max-height: 100vw;',
-    );
-    expect(
-      renderStyles({ height: '20x 100vh 100vw' }).rules[0].declarations,
-    ).toBe(
-      renderStyles({ height: '100vh', minHeight: '20x', maxHeight: '100vw' })
-        .rules[0].declarations,
-    );
-    expect(renderStyles({ height: 'min 20x' }).rules[0].declarations).toBe(
-      'height: auto; min-height: 160px; max-height: initial;',
+describe('the rewrite of a side or a limit', () => {
+  const parts = Object.entries(SHORTHAND_MAPPING).filter(
+    ([, mapping]) => mapping.part,
+  );
+
+  // `borderBlockStart` is plain CSS, so it needs a style and a color.
+  const partValue = (native: string) =>
+    native.startsWith('border') ? '2x solid #red' : '2x';
+
+  /** The styles that the hint names, for a base of `1x`. */
+  function rewrite(native: string, { property, hint }: (typeof parts)[0][1]) {
+    const value = hint
+      .slice(hint.indexOf("'") + 1, -1)
+      .replace('..., ...', `1x, ${partValue(native)}`)
+      .replace('{min}', native.startsWith('min') ? '2x' : 'initial')
+      .replace('{size}', '1x')
+      .replace('{max}', native.startsWith('max') ? '2x' : 'initial');
+
+    return { [property]: value };
+  }
+
+  /** The declarations, with a border or an axis written side by side. */
+  function longhands(styles: Record<string, string>) {
+    const result: Record<string, string> = {};
+
+    for (const { declarations } of renderStyles(styles).rules) {
+      for (const [, name, value] of declarations.matchAll(
+        /([\w-]+): ([^;]+);/g,
+      )) {
+        const sides = /^border$/.test(name)
+          ? ['top', 'right', 'bottom', 'left']
+          : /-(block|inline)$/.test(name)
+            ? ['start', 'end']
+            : null;
+        const values = name.startsWith('border') ? [value] : value.split(' ');
+
+        if (!sides) result[name] = value;
+        sides?.forEach((side, i) => {
+          result[`${name}-${side}`] = values[i] ?? values[0];
+        });
+      }
+    }
+    return result;
+  }
+
+  it.each(parts)('%s gives the same CSS as the hint', (native, mapping) => {
+    expect(longhands(rewrite(native, mapping))).toEqual(
+      longhands({ [mapping.property]: '1x', [native]: partValue(native) }),
     );
   });
-
-  it.each(['styles', 'tokens'])(
-    'overrides only the token with defaults in %s',
-    (defaults) => {
-      const Card = tasty({
-        ...(defaults === 'tokens'
-          ? { tokens: { '$min-height': '100vh' } }
-          : {}),
-        styles: {
-          ...(defaults === 'styles' ? { '$min-height': '100vh' } : {}),
-          height: '$min-height auto 100vw',
-        },
-      });
-      const initial = renderCard(Card);
-      const overridden = renderCard(Card, { tokens: { '$min-height': '20x' } });
-
-      if (defaults === 'tokens') {
-        expect(initial.style).toBe('--min-height:100vh');
-      } else {
-        expect(initial.css).toContain('--min-height: 100vh;');
-        expect(initial.style).toBeUndefined();
-      }
-      expect(overridden.style).toBe('--min-height:160px');
-      expect(overridden.css).toBe(initial.css);
-      expect(overridden.css).toContain(
-        'height: auto; min-height: var(--min-height); max-height: 100vw;',
-      );
-    },
-  );
 });
 
 describe('preset token guidance against Tasty', () => {

@@ -8,37 +8,112 @@ const tester = new RuleTester({
   },
 });
 
+const jsx = { parserOptions: { ecmaFeatures: { jsx: true } } };
+
 tester.run('valid-value', rule, {
   valid: [
-    // `dock` is a valid inset modifier (tasty >= 2.10) and is what
+    // A prop with the name of a style can be another prop.
+    {
+      code: `
+        import { Image, Panel, Table } from './parts';
+        const view = [
+          <Image alt="" />,
+          <Panel content={isEmpty ? '' : text} />,
+          <Tooltip content="Hello" />,
+          <Table columns={{ name: undefined, size: '' }} />,
+          <Slide transition={0.2} />,
+        ];
+      `,
+      languageOptions: jsx,
+    },
+    // A style in `styles` of the config has a handler of the project.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { border: 'thick', opacity: '#red half', transition: 'inherit' } });
+      `,
+      filename: 'test/fixtures/own-styles/component.ts',
+    },
+    // `valid-custom-unit` reports a unit.
+    `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { padding: '2gu', width: '2X', opacity: '3cols' } });
+      `,
+    // `require-default-state` reports a default state without a value.
+    ...['undefined', 'null'].map(
+      (value) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: ${value}, ':hover': '#red' } } });
+      `,
+    ),
+    ...[
+      "flexBasis: 'content'",
+      "align: 'safe center'",
+      "fontStyle: 'oblique 10deg'",
+      "'@fontFace': { Brand: { src: 'url(/a.woff2)', fontWeight: '400 700' } }",
+      "flex: '1 1 content'",
+      'padding: 2',
+      'top: -2',
+    ].map(
+      (style) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${style} } });
+      `,
+    ),
+    // One value of a color token, in any form.
+    ...[
+      '#red.5',
+      '#surface+#dark.04',
+      '(#brand, #surface+#dark.04)',
+      '$x-color',
+      'light-dark(#dark, #light)',
+      'okhsl(280 80% 50%)',
+      'color-mix(in oklab, #dark 4%, white)',
+      'transparent',
+      'inherit',
+    ].map((value) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '#brand': '${value}', color: '${value}' } });
+      `,
+    })),
+    // `$name` can hold anything.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '$stops': '#red 4%, #blue 10%' } });
+      `,
+    },
+    // `dock` is a valid inset modifier and is what
     // prefer-directional-shorthand auto-fixes to, so it must not be reported.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { inset: '0 bottom dock' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { inset: 'dock' } });
       `,
     },
     // corner modifiers on radius, likewise
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '1r top-right' } });
       `,
     },
     // Color properties with valid color tokens
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#purple.5' } });
       `,
     },
-    // svgFill takes colors like fill, plus the SVG paint values
+    // `valid-color-token` reports the wrong opacity of a token.
+    ...['fill', '#brand', 'padding'].map((property) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '${property}': '#purple.5.5' } });
+      `,
+    })),
+    // svgFill takes colors like fill, plus the SVG paint values. So does stroke.
     ...[
       '#purple.10',
       '#current',
@@ -49,242 +124,284 @@ tester.run('valid-value', rule, {
       'context-stroke',
       'light-dark(#dark, #light)',
       'url(#gradient)',
-      // A url() paint's fallback is plain CSS.
+      // A url() paint can have a fallback.
       'url(#gradient) none',
       'url(#gradient) currentColor',
       'url(#gradient) #fff',
+      'url(#gradient) #purple',
+      'url(#gradient) #purple.5',
+      'url(#gradient) #current',
       'url(#gradient) $icon-color',
-    ].map((value) => ({
+    ].flatMap((value) =>
+      ['svgFill', 'stroke'].map((property) => ({
+        code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
+      `,
+      })),
+    ),
+    // CSS says how many colors each of its properties takes.
+    ...[
+      ['caretColor', 'auto'],
+      ['caretColor', '-webkit-link'],
+      ['accentColor', '#purple.5'],
+      ['outlineColor', '$accent'],
+      ['borderColor', '#dark #purple.5 currentColor transparent'],
+      ['borderInlineColor', '#dark #purple'],
+      ['scrollbarColor', '#dark #purple'],
+      ['columnRuleColor', '#dark, #purple'],
+      ['willChange', '##purple'],
+    ].map(([property, value]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { svgFill: '${value}' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
       `,
     })),
     // Padding with directional mods
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { padding: '2x top bottom' } });
       `,
     },
     // Border with color + direction + style mod
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { border: '1bw solid #red top' } });
       `,
     },
     // Width with min/max mod
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { width: 'min 200px' } });
       `,
     },
     // Height with max mod
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { height: 'max 100vh' } });
       `,
     },
     // Display with keyword mod
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { display: 'flex' } });
       `,
     },
     // Flow with valid mods
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { flow: 'column wrap' } });
       `,
     },
     // Flow with wrap-reverse, which prefer-shorthand-property suggests for flexWrap
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { flow: 'row wrap-reverse' } });
       `,
     },
     // Gap (value only, no mods needed)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { gap: '2x' } });
       `,
     },
     // Opacity (value only)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { opacity: '0.5' } });
       `,
     },
-    // Radius with shape mod
+    // Radius with a shape
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: '1r round' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { radius: 'round' } });
       `,
     },
     // Radius with directional mod
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '1r top-left bottom-right' } });
       `,
     },
     // Outline with color and style
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { outline: '2px solid #purple' } });
       `,
     },
     // Shadow with color
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { shadow: '0 2px 4px #dark.2' } });
       `,
     },
     // Passthrough properties accept anything
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { cursor: 'pointer' } });
       `,
     },
     // State map values
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: { '': '#white', ':hover': '#purple.1' } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: '#white', ':hover': '#purple.1' } } });
       `,
     },
-    // @inherit merge directive is valid for any property
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: { '': '#white', isPressed: '@inherit' } } });
+    // A state can take the value that the styles below have for it, or remove
+    // it. Without these styles in view, both can be right.
+    ...["'@inherit'", 'null'].flatMap((value) =>
+      [
+        `tasty(Base, { styles: { fill: { ':hover': ${value} } } });`,
+        `tasty({ styles: {}, variants: { a: { fill: { ':hover': ${value} } } } });`,
+        `tasty({ styles: { recipe: 'card', fill: { ':hover': ${value} } } });`,
+        `tasty({ styles: { ...CARD, fill: { ':hover': ${value} } } });`,
+        `tasty({ styles: { fill: { ...FILLS, ':hover': ${value} } } });`,
+        `const CARD: Styles = { fill: { ':hover': ${value} } };`,
+      ].map((code) => `import { tasty } from '@tastyle/react'; ${code}`),
+    ),
+    // A key of the spread has a value again.
+    `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { ...FILLS, ':hover': undefined } } });
       `,
-    },
+    // A condition can give no value, and so can a style.
+    `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { ':hover': isOn ? '#red' : undefined }, color: undefined } });
+      `,
+    // `no-important` reports it.
+    `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '#red !important' } });
+      `,
+    // Two colors of a background: `prefer-fill-mix` reports these.
+    ...['#red #blue.5', '#red, #blue'].map(
+      (value) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '${value}' } });
+      `,
+    ),
     // Sub-elements are skipped (uppercase keys)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Input: { fill: '#white' } } });
       `,
     },
     // Token definitions are skipped (# keys)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '#accent': 'rgb(100, 200, 50)' } });
       `,
     },
     // Custom property definitions are skipped ($ keys)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '$spacing': '8px' } });
       `,
     },
     // CSS functions are valid values
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: 'rgb(255, 0, 0)' } });
+      `,
+    },
+    // In any letter case, as in CSS
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: 'RGB(255 0 0)', transform: 'translatex(1x)', width: 'Calc(100% - 2x)' } });
       `,
     },
     // Fade with directional mods
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fade: 'top bottom' } });
       `,
     },
     // Fade accepts color tokens
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fade: '#tabs-fade-left' } });
+      `,
+    },
+    // Functions that not every browser has yet
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: {
+            fill: 'if(style(--on: 1): #accent; else: #surface)',
+            '#own': 'if(media(print): #dark; else: #surface)',
+            width: 'calc(1x * sibling-index() / sibling-count())',
+            rotate: 'random(1deg, 5deg)',
+            opacity: 'progress(1rem, 0rem, 2rem)',
+            clipPath: 'shape(from 0 0, line to 100% 100%)',
+            cornerShape: 'superellipse(2)',
+          },
+        });
       `,
     },
     // calc-size() is a valid CSS function
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { height: 'calc-size(auto, size)' } });
       `,
     },
     // Inset with directional mods
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { inset: '0 top left' } });
       `,
     },
     // Color with custom property
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '$bg-color' } });
       `,
     },
     // Overflow with known mod
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { overflow: 'hidden' } });
       `,
     },
     // Position with known mod
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { position: 'absolute' } });
       `,
     },
-    // `longhand` output modifier — accepted by every box property
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { padding: '2x longhand' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { margin: '2x longhand' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { inset: '0 longhand' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { border: '1bw longhand' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: '$group-radius longhand' } });
-      `,
-    },
-    // CSS system colors are colors wherever a color is (tasty >= 3.12),
+    // CSS system colors are colors wherever a color is,
     // matched case-insensitively — forced-colors styles are written in them.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             border: '1bw Highlight',
@@ -297,14 +414,14 @@ tester.run('valid-value', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             border: '2bw dashed buttonborder top',
             blockBorder: '1bw GrayText start',
             shadow: 'inset 0 0 0 1bw AccentColor',
             caretColor: 'FieldText',
-            fill: { '': '#white', '@media(forced-colors: active)': 'Field' },
+            fill: { _: '#white', '@media(forced-colors: active)': 'Field' },
           },
         });
       `,
@@ -313,7 +430,7 @@ tester.run('valid-value', rule, {
     // them toward tokens.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: 'red', border: '1bw solid RebeccaPurple' } });
       `,
     },
@@ -332,30 +449,33 @@ tester.run('valid-value', rule, {
       'block flow-root',
       'list-item block',
       'inline flow list-item',
+      'TABLE-CAPTION',
     ].map((value) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { display: '${value}' } });
       `,
     })),
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { display: { '': 'grid', '@supports(display: grid-lanes)': 'grid-lanes' } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { display: { _: 'grid', '@supports(display: grid-lanes)': 'grid-lanes' } } });
       `,
     },
-    // The legacy box keywords `-webkit-line-clamp` still needs.
+    // `-webkit-line-clamp` still needs the old boxes. The others are for old
+    // versions of Safari.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { display: { '': 'block', clamped: '-webkit-box' } } });
-        tasty({ styles: { display: '-webkit-inline-box' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { display: { _: 'block', clamped: '-webkit-box' } } });
+        tasty({ styles: { display: '-webkit-inline-box', position: '-webkit-sticky' } });
+        tasty({ styles: { display: '-webkit-flex' } });
       `,
     },
     // <ratio> allows optional whitespace around the slash.
     ...['16/10', '16 / 10', '1.5/1', '4/3', '1'].map((value) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { aspectRatio: '${value}' } });
       `,
     })),
@@ -363,213 +483,392 @@ tester.run('valid-value', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { display: 'block flexbox' } });
+        import { tasty } from '@tastyle/react';
+        const Box = tasty({ styleProps: ['margin'] });
+        const view = <Box margin="" />;
       `,
-      errors: [{ messageId: 'invalidMod' }],
+      languageOptions: jsx,
+      errors: [{ messageId: 'emptyString' }],
     },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { display: '-webkit-flexbox' } });
-      `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    // Only two numbers make a ratio, and only `aspectRatio` takes one.
-    ...['16/x', '16/10/2', '-16/10'].map((value) => ({
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { aspectRatio: '${value}' } });
-      `,
-      errors: [{ messageId: 'unexpectedMod' as const }],
-    })),
-    ...['opacity', 'zIndex', 'flex'].map((property) => ({
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { ${property}: '1/2' } });
-      `,
-      errors: [{ messageId: 'unexpectedMod' as const }],
-    })),
-    // Unbalanced parentheses
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: 'rgb(255, 0, 0' } });
-      `,
-      errors: [{ messageId: 'unbalancedParens' }],
-    },
-    // !important not allowed
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: '#red !important' } });
-      `,
-      errors: [{ messageId: 'importantNotAllowed' }],
-    },
-    // fill doesn't accept unknown tokens — typo 'purle'
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: 'purle' } });
-      `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    ...['purle', 'context-fil'].map((value) => ({
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { svgFill: '${value}' } });
-      `,
-      errors: [{ messageId: 'invalidMod' as const }],
-    })),
-    // Tasty keeps one color of an svgFill and drops the rest.
+    // What Tasty itself says.
     ...[
-      'none #red',
-      '#red #blue',
-      '#red, #blue',
-      '#purple 2x',
-      'url(#gradient) none red',
-      'url(#gradient), red',
-    ].map((value) => ({
+      [
+        'padding',
+        '2x topp',
+        `padding="2x topp": this style doesn't know "topp". Its words are "top", "right", "bottom", "left".`,
+      ],
+      [
+        'padding',
+        '1x / 2x',
+        'padding="1x / 2x": this style reads no slash. Write a space instead.',
+      ],
+      [
+        'padding',
+        '1x 2x 3x 4x 5x',
+        'padding="1x 2x 3x 4x 5x": takes at most 4 values. The extra values are ignored.',
+      ],
+      [
+        'gap',
+        '2x foo',
+        `gap="2x foo": this style doesn't know "foo". Write the space between rows, then between columns: "2x 1x".`,
+      ],
+      [
+        'width',
+        'medium 200px',
+        `width="medium 200px": this style doesn't know "medium". Its words are "min", "max", "fixed".`,
+      ],
+      [
+        'radius',
+        '1r round',
+        'radius="1r round": write "round" without a value.',
+      ],
+      [
+        'color',
+        '#red #blue.5',
+        '"#red #blue.5": only the first color is used here. To paint a color over another one, join them with a plus: "#surface+#dark.04".',
+      ],
+      [
+        'fill',
+        'url(/a.png)',
+        'fill="url(/a.png)" is ignored: a background is one color. Write an image in the `image` style.',
+      ],
+      [
+        'content',
+        '',
+        `"content" has an empty string, which is no value. For an empty box, write content: '""'.`,
+      ],
+      [
+        'fill',
+        '@inherit',
+        `"fill" has the value '@inherit'. It works only for a state in a state map. Tasty ignores the style.`,
+      ],
+    ].map(([property, value, warning]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { svgFill: '${value}' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: ${JSON.stringify(value)} } });
+      `,
+      errors: [{ messageId: 'tastyWarning' as const, data: { warning } }],
+    })),
+    // One mistake, one report: also for what lint alone would report, and for a
+    // word that is there twice.
+    ...(
+      [
+        ['padding', '1x foo bar(1x)', 'tastyWarning'],
+        ['order', 'foo 1 foo', 'unexpectedMod'],
+        ['overflow', 'foo foo', 'invalidMod'],
+        ['opacity', '#red #red', 'unexpectedColor'],
+      ] as const
+    ).map(([property, value, messageId]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
+      `,
+      errors: [{ messageId }],
+    })),
+    // A style for one color keeps the first one and drops the rest.
+    ...['svgFill', 'color', '#brand'].flatMap((property) =>
+      [
+        'none #red',
+        '#red #blue.5',
+        '#red + #blue.5',
+        '#red, #blue',
+        '#purple 4%',
+        'white+#dark.04',
+        '(#a.5, #b)',
+        '#dark/50',
+        'light-dark(#dark/50, #b)',
+      ].map((value) => ({
+        code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '${property}': { _: '#red', hovered: '${value}' } } });
+      `,
+        errors: [{ messageId: 'tastyWarning' as const }],
+      })),
+    ),
+    // A color where the style takes none.
+    ...[
+      ['padding', 'okhsl(280 80% 50%)'],
+      ['padding', '#red'],
+      ['padding', '2x Highlight'],
+      ['gap', '#red'],
+      ['border', '1bw sollid #red'],
+    ].map(([property, value]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
+      `,
+      errors: [{ messageId: 'tastyWarning' as const }],
+    })),
+    // An empty string is the same as `false`.
+    ...['padding', '$x', '#x', 'preset'].map((property) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '${property}': { ':hover': ' ' } } });
+      `,
+      errors: [{ messageId: 'emptyString' as const, data: { property } }],
+    })),
+    // Nothing is below the styles of a component without a base, so a state
+    // has nothing to take or remove.
+    ...[
+      `tasty({ styles: { fill: { ':hover': VALUE } } });`,
+      `tasty({ styles: { Title: { fill: { ':hover': VALUE } } } });`,
+      `useStyles({ fill: { ':hover': VALUE } });`,
+      `configure({ globalStyles: { body: { fill: { ':hover': VALUE } } } });`,
+    ].flatMap((code) => {
+      const withValue = (value: string) => `
+        import { configure, tasty, useStyles } from '@tastyle/react';
+        ${code.replace('VALUE', value)}
+      `;
+      return [
+        {
+          code: withValue(`'@inherit'`),
+          errors: [
+            {
+              messageId: 'tastyWarning' as const,
+              data: {
+                warning: `The state ":hover" of "fill" has the value '@inherit', but the parent has no such state. Tasty ignores it.`,
+              },
+            },
+          ],
+        },
+        {
+          code: withValue('null'),
+          errors: [
+            {
+              messageId: 'nullState' as const,
+              data: { property: 'fill', state: ':hover' },
+            },
+          ],
+        },
+      ];
+    }),
+    // This one does nothing, whatever is below.
+    ...[':hover', '_'].map((state) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty(Base, { styles: { fill: { '${state}': undefined } } });
       `,
       errors: [
         {
-          messageId: 'multiplePaints' as const,
-          data: { property: 'svgFill', value },
+          messageId: 'undefinedState' as const,
+          data: { property: 'fill', state },
         },
       ],
     })),
-    // ...and passes a url() paint through unexpanded, so a token fallback is
-    // invalid CSS.
+    // Tasty reads numbers too.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { svgFill: 'url(#gradient) #purple' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: 0.2, scrollbar: { _: 'thin', ':hover': -1 } } });
+      `,
+      errors: [{ messageId: 'tastyWarning' }, { messageId: 'tastyWarning' }],
+    },
+    // Tasty warns about these in the browser, and lint says the same.
+    ...['okhsl(280 80 52)', 'okhst(280 80%)'].map((value) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '${value}' } });
+      `,
+      errors: [{ messageId: 'tastyWarning' as const }],
+    })),
+    // The first warning is the one that Tasty prints.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { scrollbar: '2x top' } });
+      `,
+      errors: [{ message: /doesn't know "top"/ }],
+    },
+    // Styles under a selector are styles, although the key is wrong.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: {
+          '&:hover': { padding: '2x topp', fill: { ':active': '' } },
+          '.item': { margin: '' },
+        } });
       `,
       errors: [
-        { messageId: 'unexpandedPaintToken', data: { token: '#purple' } },
+        { messageId: 'tastyWarning' },
+        { messageId: 'emptyString', data: { property: 'fill' } },
+        { messageId: 'emptyString', data: { property: 'margin' } },
       ],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { svgFill: 'url(#gradient) ##purple' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { cursor: 'a)', gridColumns: 'a] 1fr', position: '-sticky' } });
       `,
       errors: [
-        { messageId: 'unexpandedPaintToken', data: { token: '##purple' } },
+        { messageId: 'unbalancedParens' },
+        { messageId: 'unbalancedParens' },
+        { messageId: 'invalidMod' },
       ],
     },
-    {
+    ...[
+      ['fontFamily', "Bob's Font"],
+      ['gridAreas', '"a b'],
+      ['$quote', "it's"],
+    ].map(([property, value]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { svgFill: 'url(#gradient) #fff.5' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: ${JSON.stringify(value)} } });
       `,
       errors: [
-        { messageId: 'unexpandedPaintToken', data: { token: '#fff.5' } },
+        {
+          messageId: 'tastyWarning' as const,
+          data: {
+            warning: `"${value}" is ignored: a quote is not closed on its line.`,
+          },
+        },
+      ],
+    })),
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: 'rgb(255, 0, 0' } });
+      `,
+      errors: [
+        {
+          messageId: 'tastyWarning',
+          data: {
+            warning: '"rgb(255, 0, 0" is ignored: a ")" is missing.',
+          },
+        },
       ],
     },
-    // The SVG paint keywords are not background values.
-    {
+    // Styles that Tasty passes on to CSS as they are.
+    ...[
+      ['display', 'block flexbox'],
+      ['display', '-webkit-flexbox'],
+      ['flow', 'columns'],
+    ].map(([property, value]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: 'context-fill' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: { _: '${value}' } } });
       `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    // padding doesn't accept colors
-    {
+      errors: [{ messageId: 'invalidMod' as const }],
+    })),
+    ...[
+      ['fill', 'purle'],
+      ['color', 'purle'],
+      ['svgFill', 'purle'],
+      ['svgFill', 'context-fil'],
+      // The SVG paint keywords are not background values.
+      ['fill', 'context-fill'],
+      // Deprecated system colors are not recognized.
+      ['fill', 'ButtonHighlight'],
+    ].map(([property, value]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { padding: '#red' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: { _: '${value}' } } });
       `,
-      errors: [{ messageId: 'unexpectedColor' }],
-    },
-    // padding invalid directional mod
-    {
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: {
+            warning: `${property}="${value}": "${value}" is no color. A color token has a "#": "#${value}".`,
+          },
+        },
+      ],
+    })),
+    // The CSS properties for a color.
+    ...[
+      [
+        'caretColor',
+        '##purple',
+        '"--purple-color" is the name of a property. For its value, write "#purple".',
+      ],
+      [
+        'caretColor',
+        '#dark #purple',
+        'this style takes one color. To paint a color over another one, join them with a plus: "#surface+#dark.04".',
+      ],
+      ['outlineColor', '#dark 4%', 'this style doesn\'t take "4%".'],
+      ['stroke', 'url(#gradient), red', 'this style reads no comma.'],
+      ['borderColor', '#a #b #c #d #e', 'this style takes at most 4 colors.'],
+      ['borderColor', '#dark 4%', 'this style doesn\'t take "4%".'],
+      [
+        'accentColor',
+        'purle',
+        '"purle" is no color. A color token has a "#": "#purle".',
+      ],
+    ].map(([property, value, problem]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { padding: '2x topp' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
       `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    // gap doesn't accept mods
-    {
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: { warning: `${property}="${value}": ${problem}` },
+        },
+      ],
+    })),
+    // What Tasty warns about in styles that take any other word.
+    ...[
+      ['content', 'Hello'],
+      ['hide', '@mobile'],
+      ['image', 'url(/a.png) center'],
+      ['justify', 'between'],
+      ['fontSize', '10'],
+      ['fontSize', '14px / 20px'],
+      ['fontWeight', '700 italic'],
+      ['align', 'start end'],
+      ['justifyContent', 'center, start'],
+      ['outline', 'hidden'],
+      ['gridColumns', '1fr / 2fr'],
+      ['scrollbar', 'thin auto'],
+      ['$transition', '300ms ease-out'],
+      ["'#brand'", 'calc(1px)'],
+      ['fill', 'okhsl($hue 80% 50%)'],
+      ['fill', 'rgb(#dark / .5)'],
+    ].map(([property, value]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { gap: '2x foo' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
       `,
-      errors: [{ messageId: 'unexpectedMod' }],
-    },
-    // width invalid mod
-    {
+      errors: [{ messageId: 'tastyWarning' as const }],
+    })),
+    // Only two numbers make a ratio, and only `aspectRatio` takes one.
+    ...[
+      ['aspectRatio', '16/x'],
+      ['aspectRatio', '16/10/2'],
+      ['aspectRatio', '-16/10'],
+      ['opacity', '1/2'],
+      ['zIndex', '1/2'],
+      ['flex', '1/2'],
+      ['opacity', 'half'],
+    ].map(([property, value]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { width: 'medium 200px' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
       `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    // border with invalid mod
+      errors: [{ messageId: 'unexpectedMod' as const }],
+    })),
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { border: '1bw sollid #red' } });
-      `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    // radius with invalid mod
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { radius: '1r circle' } });
-      `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    // opacity doesn't accept mods
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { opacity: 'half' } });
-      `,
-      errors: [{ messageId: 'unexpectedMod' }],
-    },
-    // State map value error
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: { '': '#white', ':hover': 'purle' } } });
-      `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
-    // gap doesn't accept colors
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { gap: '#red' } });
-      `,
-      errors: [{ messageId: 'unexpectedColor' }],
-    },
-    // ...including color keywords
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { padding: '2x Highlight' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { opacity: '#red' } });
       `,
       errors: [
         {
           messageId: 'unexpectedColor',
-          data: { property: 'padding', color: 'Highlight' },
+          data: { property: 'opacity', color: '#red' },
         },
       ],
     },
-    // Deprecated system colors are not recognized
-    {
+    ...['svgFill', 'stroke'].map((property) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: 'ButtonHighlight' } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: 'url(#gradient) none red' } });
       `,
-      errors: [{ messageId: 'invalidMod' }],
-    },
+      errors: [
+        {
+          messageId: 'multiplePaints' as const,
+          data: { property, value: 'url(#gradient) none red' },
+        },
+      ],
+    })),
   ],
 });

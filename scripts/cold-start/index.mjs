@@ -281,7 +281,7 @@ async function measure(browser, base, { mode, network, cpu }) {
 
 /**
  * Prove each mode is doing what its label says, before any of its numbers are
- * reported. Runs untimed, on its own page load, with devMode on.
+ * reported. Runs untimed, on its own page load.
  *
  * Two things have to hold. The runtime modes must actually generate their CSS
  * in the browser — a page that quietly served it some other way would report
@@ -295,12 +295,12 @@ async function verifyModes(browser, base, modes, sizes) {
   for (const mode of modes) {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto(`${base}/?mode=${mode}&dev=1`, { waitUntil: 'commit' });
+    await page.goto(`${base}/?mode=${mode}`, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__benchDone === true, null, {
       timeout: 120_000,
     });
     const state = await page.evaluate(() => ({
-      metrics: window.__benchMetrics,
+      generated: window.__benchGenerated,
       proof: window.__benchProof,
       noPaint: window.__benchNoPaint === true,
       transfer: Object.fromEntries(
@@ -314,8 +314,8 @@ async function verifyModes(browser, base, modes, sizes) {
     }));
     await context.close();
 
-    const generated = state.metrics?.misses ?? 0;
-    results[mode] = { generated, transfer: state.transfer, ...state.proof };
+    const { generated, transfer } = state;
+    results[mode] = { generated, transfer, ...state.proof };
 
     if (state.noPaint) {
       throw new Error(`${mode} mode never painted.`);

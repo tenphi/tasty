@@ -1,15 +1,15 @@
 // Make more toast. New slices slide into place on their first render.
 // Try a negative translation in @starting to bring them in from the left.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useButton } from '@uniaria/react/button';
 
 const Slice = tasty({
   styles: {
-    $transition: { '': '0.4s', '@reduce-motion': '0s' },
+    $transition: { _: '0.4s', '@reduce-motion': '0s' },
     transition: 'opacity, transform',
-    opacity: { '': 1, '@starting': 0 },
-    transform: { '': 'translateX(0)', '@starting': 'translateX(4x)' },
+    opacity: { _: 1, '@starting': 0 },
+    transform: { _: 'translateX(0)', '@starting': 'translateX(4x)' },
     recipe: 'row',
     justifyContent: 'space-between',
     radius: '1.5r',

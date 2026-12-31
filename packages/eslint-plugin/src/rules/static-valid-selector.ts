@@ -1,9 +1,61 @@
 import type { TSESTree } from '@typescript-eslint/utils';
+import selectorParser from 'postcss-selector-parser';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
-import { getStringValue, isValidSelector } from '../utils.js';
+import { stripComments } from '../tasty-source.js';
+import { getStringValue } from '../utils.js';
 
 type MessageIds = 'invalidSelector' | 'selectorNotString';
+
+/** An element, a class, an id or a pseudo-class, with a letter for each escape. */
+const RE_NAME =
+  /^(?:[.#]|::?|.*\|)?(?:--|-?[a-z_\x80-\uffff])[\w\x80-\uffff-]*$/i;
+/** `\:`, or a character code with the space that ends it: `\31 `. */
+const RE_ESCAPE = /\\(?:[\da-f]{1,6}\s?|[^\n])/gi;
+/** `[data-level=1]`. */
+const RE_BARE_NUMBER = /^\[[^"'\\]*=\s*-?\d/;
+
+/** Why browsers drop a rule with this selector, or null. */
+function findProblem(source: string): string | null {
+  const selector = stripComments(source);
+  if (!selector.trim()) return 'Selector cannot be empty';
+
+  let root: selectorParser.Root;
+  try {
+    root = selectorParser().astSync(selector);
+  } catch (error) {
+    return (error as Error).message;
+  }
+
+  for (const { nodes } of root.nodes) {
+    if (!nodes.join('').trim()) return 'A selector next to a comma is empty';
+
+    // The parser takes any text for a name or a combinator.
+    for (const [index, node] of nodes.entries()) {
+      // The arguments of a pseudo-class are left out, because `2n` in
+      // `:nth-child(2n)` is not a name.
+      const text = node.type === 'pseudo' ? node.value : String(node).trim();
+      const next = nodes[index + 1];
+
+      if (node.type === 'combinator') {
+        if (!/^[>+~]?$/.test(text)) return `Unexpected ${text}`;
+        if (text && (index === 0 || !next || next.type === 'combinator'))
+          return `Nothing on one side of '${text}'`;
+      } else if (node.type === 'string') {
+        return `Unexpected ${text}`;
+      } else if (node.type === 'attribute') {
+        if (RE_BARE_NUMBER.test(text))
+          return `The value in ${text} needs quotes`;
+      } else if (
+        /^(?:tag|class|id|pseudo)$/.test(node.type) &&
+        !RE_NAME.test(text.replace(RE_ESCAPE, 'a'))
+      ) {
+        return `'${text}' is not a valid name`;
+      }
+    }
+  }
+  return null;
+}
 
 export default createRule<[], MessageIds>({
   name: 'static-valid-selector',
@@ -55,12 +107,12 @@ export default createRule<[], MessageIds>({
           return;
         }
 
-        const error = isValidSelector(selectorValue);
-        if (error) {
+        const reason = findProblem(selectorValue);
+        if (reason) {
           context.report({
             node: firstArg,
             messageId: 'invalidSelector',
-            data: { reason: error },
+            data: { reason },
           });
         }
       },

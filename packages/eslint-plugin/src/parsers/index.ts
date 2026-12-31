@@ -1,8 +1,9 @@
-export { scanTokens, checkBracketBalance } from './utils.js';
+export { scanTokens, isBalanced } from './utils.js';
 export {
   parseValue,
-  extractTokensByType,
   flattenTokens,
+  isColor,
+  isColorFunction,
 } from './value-parser.js';
 export type {
   ValueToken,

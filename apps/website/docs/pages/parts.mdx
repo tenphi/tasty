@@ -6,21 +6,21 @@ description: 'Use Tasty sub-elements for labels and totals. Distinguish root sta
 An order can be pending. Its price should fade, but the edit button has to stay readable. Putting opacity on the whole card fades both.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Order = tasty({
   as: 'article',
   elements: { Group: 'div', Total: 'span' },
   styles: {
     Group: { display: 'flex', gap: '1x' },
-    Total: { opacity: { '': '1', pending: '.6' } },
+    Total: { opacity: { _: '1', pending: '.6' } },
   },
 });
 
 const Edit = tasty({
   as: 'button',
   styles: {
-    inlineMargin: { '': '0', '@parent(Group, >)': 'auto start' },
+    inlineMargin: { _: '0', '@parent(Group, >)': 'auto start' },
   },
 });
 ```

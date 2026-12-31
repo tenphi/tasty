@@ -1,12 +1,12 @@
 import { parseValue } from './value-parser.js';
 
 /**
- * `$$name(...)` is a Tasty `@function` call, added in v3; bare `$$name` is the
+ * `$$name(...)` is a Tasty `@function` call; bare `$$name` is the
  * custom-property reference `transition` has always used. The two share a prefix,
  * so the call form has to be recognized before the bare-name validation runs —
  * otherwise `$$negative(10px)` is rejected as an invalid property name.
  */
-describe('$$name(...) / ##name(...) function calls', () => {
+describe('$$name(...) function calls', () => {
   const tokensOf = (src: string) =>
     parseValue(src).groups.flatMap((group) =>
       group.parts.flatMap((part) => part.tokens),
@@ -23,15 +23,16 @@ describe('$$name(...) / ##name(...) function calls', () => {
     });
   });
 
-  it('classifies a ## call as tasty-function', () => {
-    const [token] = tokensOf('##tint(#purple)');
-
-    expect(token).toMatchObject({ type: 'tasty-function', name: 'tint' });
+  it('leaves a ## call without a kind', () => {
+    // Tasty warns about it.
+    expect(tokensOf('##tint(#purple)')).toEqual([
+      { type: 'unknown', raw: '##tint(#purple)' },
+    ]);
   });
 
   it('reports no errors for a well-formed call', () => {
     expect(parseValue('$$negative(10px)').errors).toEqual([]);
-    expect(parseValue('##tint(#purple)').errors).toEqual([]);
+    expect(parseValue('$$tint(#surface+#dark.04)').errors).toEqual([]);
   });
 
   it('keeps the bare $$name reference form that transition uses', () => {
@@ -50,11 +51,10 @@ describe('$$name(...) / ##name(...) function calls', () => {
     expect(token).toMatchObject({ type: 'color-ref', name: 'accent' });
   });
 
-  it('rejects a malformed function name', () => {
-    const result = parseValue('$$9bad(10px)');
-
-    expect(result.errors).toHaveLength(1);
-    expect(result.errors[0].message).toContain('Invalid function name');
+  it('leaves a malformed function name without a kind', () => {
+    expect(tokensOf('$$-bad(10px)')).toEqual([
+      { type: 'unknown', raw: '$$-bad(10px)' },
+    ]);
   });
 
   it('handles nested parentheses in arguments', () => {

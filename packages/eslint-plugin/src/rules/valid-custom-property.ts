@@ -3,7 +3,7 @@ import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { BUILT_IN_CUSTOM_PROPERTIES } from '../constants.js';
-import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
+import { isTransitionName } from '../parsers/transition.js';
 import { scanValueWords } from '../value-words.js';
 
 type MessageIds = 'invalidSyntax' | 'unknownProperty';
@@ -35,37 +35,6 @@ export default createRule<[], MessageIds>({
     const fileCustomProperties = new Set<string>();
     const pendingChecks: PendingExistenceCheck[] = [];
 
-    function collectLocalProperties(node: TSESTree.ObjectExpression): void {
-      for (const prop of node.properties) {
-        if (prop.type !== 'Property' || prop.computed) continue;
-        const key = getKeyName(prop.key);
-        if (key && key.startsWith('$') && !key.startsWith('$$')) {
-          fileCustomProperties.add(key);
-        }
-      }
-    }
-
-    /**
-     * Tokens declare custom properties too: `tokens={{ $progress: … }}` on an
-     * element, a `tokens` option of a component definition, and a raw
-     * `'--progress'` entry of an inline `style`, which sets the same property.
-     */
-    function collectDeclaredTokens(
-      node: TSESTree.ObjectExpression,
-      prefix: '$' | '--',
-    ): void {
-      for (const prop of node.properties) {
-        if (prop.type !== 'Property') continue;
-        const key = prop.computed
-          ? getStringValue(unwrapExpression(prop.key))
-          : getKeyName(prop.key);
-        if (key === null) continue;
-        const name =
-          prefix === '$' ? key : key.startsWith('--') ? '$' + key.slice(2) : '';
-        if (/^\$[^$]/.test(name)) fileCustomProperties.add(name);
-      }
-    }
-
     function checkValue(value: string, node: TSESTree.Node): void {
       if (ctx.config.tokens === false) return;
 
@@ -84,14 +53,26 @@ export default createRule<[], MessageIds>({
           continue;
         const baseName = token.startsWith('$$') ? '$' + token.slice(2) : token;
 
-        if (BUILT_IN_CUSTOM_PROPERTIES.has(baseName)) continue;
-
         pendingChecks.push({ token, baseName, node });
       }
     }
 
-    const listeners = stringStyleValueListeners(ctx, checkValue, {
-      onStyleObject: collectLocalProperties,
+    function isKnown(name: string): boolean {
+      // A transition without a duration reads it from `$<its name>-transition`.
+      const transition = /^\$(.+)-transition$/.exec(name)?.[1];
+      return (
+        BUILT_IN_CUSTOM_PROPERTIES.has(name) ||
+        fileCustomProperties.has(name) ||
+        (ctx.config.tokens || []).includes(name) ||
+        (!!transition &&
+          (isTransitionName(transition) || isKnown('$' + transition)))
+      );
+    }
+
+    return stringStyleValueListeners(ctx, checkValue, {
+      onDeclaration(name) {
+        if (/^\$[^$]/.test(name)) fileCustomProperties.add(name);
+      },
       onProgramExit() {
         if (
           !Array.isArray(ctx.config.tokens) ||
@@ -101,8 +82,7 @@ export default createRule<[], MessageIds>({
         }
 
         for (const { token, baseName, node } of pendingChecks) {
-          if (fileCustomProperties.has(baseName)) continue;
-          if (ctx.config.tokens.includes(baseName)) continue;
+          if (isKnown(baseName)) continue;
 
           context.report({
             node,
@@ -112,37 +92,5 @@ export default createRule<[], MessageIds>({
         }
       },
     });
-
-    return {
-      ...listeners,
-      JSXAttribute(node: TSESTree.JSXAttribute) {
-        listeners.JSXAttribute(node);
-        if (node.name.type !== 'JSXIdentifier') return;
-        const name = node.name.name;
-        if (name !== 'tokens' && name !== 'style') return;
-        if (node.value?.type !== 'JSXExpressionContainer') return;
-        const value = unwrapExpression(node.value.expression);
-        if (value.type !== 'ObjectExpression') return;
-        collectDeclaredTokens(value, name === 'tokens' ? '$' : '--');
-      },
-      Property(node: TSESTree.Property) {
-        if (node.computed || getKeyName(node.key) !== 'tokens') return;
-        const value = unwrapExpression(node.value);
-        const call = node.parent.parent;
-        if (
-          value.type !== 'ObjectExpression' ||
-          call?.type !== 'CallExpression'
-        )
-          return;
-        const imp = ctx.isTastyCall(call);
-        if (
-          imp?.importedName === 'tasty' ||
-          (imp &&
-            ctx.config.styleFunctions?.[imp.importedName]?.kind === 'options')
-        ) {
-          collectDeclaredTokens(value, '$');
-        }
-      },
-    };
   },
 });

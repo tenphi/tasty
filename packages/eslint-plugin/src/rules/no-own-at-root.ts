@@ -4,9 +4,10 @@ import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName, getStringValue } from '../utils.js';
 import {
   getOwnUnwrapEdits,
+  isUnconditionalState,
   parseStateKey,
 } from '../parsers/state-key-parser.js';
-import { replaceInStringValue } from '../fix-utils.js';
+import { replaceStateKey } from '../fix-utils.js';
 
 type MessageIds = 'ownAtRoot';
 
@@ -33,7 +34,7 @@ export default createRule<[], MessageIds>({
       if (!ctx.isStyleObject(node)) return;
 
       if (ctx.isInsideSubElement(node)) return;
-      // Shared styles may be spread into a sub-element, where `@own` matters.
+      // Shared styles may land in a sub-element, where `@own` matters.
       if (ctx.isSharedStyleObject(node)) return;
 
       for (const prop of node.properties) {
@@ -53,8 +54,7 @@ export default createRule<[], MessageIds>({
           const stateKey = !stateProp.computed
             ? getKeyName(stateProp.key)
             : getStringValue(stateProp.key);
-          if (stateKey === null || stateKey === '' || stateKey === '_')
-            continue;
+          if (stateKey === null || isUnconditionalState(stateKey)) continue;
 
           const result = parseStateKey(stateKey);
 
@@ -62,16 +62,13 @@ export default createRule<[], MessageIds>({
             context.report({
               node: stateProp.key,
               messageId: 'ownAtRoot',
-              fix(fixer) {
-                const edits = getOwnUnwrapEdits(stateKey);
-                if (edits.length === 0) return null;
-                return replaceInStringValue(
+              fix: (fixer) =>
+                replaceStateKey(
                   fixer,
-                  stateProp.key,
-                  edits,
+                  stateProp,
+                  getOwnUnwrapEdits,
                   context.sourceCode,
-                );
-              },
+                ),
             });
           }
         }

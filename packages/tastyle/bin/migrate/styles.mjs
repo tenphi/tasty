@@ -46,7 +46,7 @@ export const STYLE_NOTES = {
   selectorKey:
     "Write the styles of a pseudo-element as a sub-element, with a name that is free: Before: { $: '&::before', … }.",
   selectorUse:
-    "The styles of a pseudo-element have a name now, and nothing is left under the old key. If these are styles of Tasty, use the name: base.Before for base['&::before'].",
+    "The styles of a pseudo-element have a name now. If these are styles of Tasty, use the name: base.Before for base['&::before']. If the object still has the old key, rename it there too.",
   rawStateValue:
     'The value in @($name=…) is one of Tasty now: 2x is 16px. Before, it was a text. If you compare with the text, write @($name="2x").',
   recipeList:

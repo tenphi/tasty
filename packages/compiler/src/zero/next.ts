@@ -41,6 +41,14 @@ const __dirname = path.dirname(__filename);
 /** The CSS file of this package that the compiled modules import. */
 const CSS_FILE = 'tastyle-static.css';
 
+/** What Next.js reads too. The plugin takes `jsx` away for `.ts` files. */
+const PARSER_PLUGINS = [
+  'typescript',
+  'jsx',
+  'decorators-legacy',
+  'decoratorAutoAccessors',
+];
+
 // Next.js types (inline to avoid requiring next as a dependency)
 interface WebpackConfigContext {
   isServer: boolean;
@@ -203,9 +211,7 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     const turbopackBabelOptions: Record<string, unknown> = {
       babelrc: false,
       configFile: false,
-      parserOpts: {
-        plugins: ['typescript', 'jsx', 'decorators-legacy'],
-      },
+      parserOpts: { plugins: PARSER_PLUGINS },
       plugins: [[babelPluginPath, turbopackPluginOptions]],
     };
 
@@ -319,9 +325,7 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
                 options: {
                   babelrc: false,
                   configFile: false,
-                  parserOpts: {
-                    plugins: ['typescript', 'jsx', 'decorators-legacy'],
-                  },
+                  parserOpts: { plugins: PARSER_PLUGINS },
                   plugins: [[babelPluginPath, babelPluginOptions]],
                 },
               },

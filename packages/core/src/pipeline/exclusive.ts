@@ -13,7 +13,11 @@ import type { StyleValue } from '../utils/styles';
 
 import type { ConditionNode } from './conditions';
 import { and, isCompoundCondition, not, or, trueCondition } from './conditions';
-import { branchesProduceDifferentContexts } from './materialize';
+import {
+  branchesProduceDifferentContexts,
+  hasContainerQuery,
+  sortOrBranches,
+} from './materialize';
 import { simplifyCondition } from './simplify';
 import { emitWarning } from './warnings';
 
@@ -679,8 +683,8 @@ export function expandOrConditions(
 /**
  * Expand a single entry's OR condition into multiple exclusive entries.
  *
- * Note: branches are NOT sorted by at-rule context here (unlike the
- * `expandExclusiveOrs` pass below). User-authored ORs in state keys aren't
+ * Note: apart from the container queries, branches are NOT sorted here (unlike
+ * the `expandExclusiveOrs` pass below). User-authored ORs in state keys aren't
  * the product of De Morgan negation, so each branch is expected to render
  * independently in its own scope and at-rule sort isn't load-bearing.
  * The post-build pass needs the sort because it has to preserve at-rule
@@ -711,6 +715,11 @@ function expandSingleEntry(entry: ParsedStyleEntry): ParsedStyleEntry[] {
   if (!branchesProduceDifferentContexts(orBranches)) {
     return [entry];
   }
+
+  // The container queries come last, as in `sortOrBranches()`.
+  orBranches.sort(
+    (a, b) => Number(hasContainerQuery(a)) - Number(hasContainerQuery(b)),
+  );
 
   // Make each OR branch exclusive from prior branches
   const result: ParsedStyleEntry[] = [];
@@ -814,64 +823,6 @@ export function expandExclusiveOrs(
 }
 
 /**
- * Rank an OR branch for exclusive expansion ordering. Lower rank is
- * processed first (becomes the more "outer" / less-constrained branch):
- *   0 — branch involves `@supports` (feature-detection guard)
- *   1 — branch involves another at-rule (media / container / starting)
- *   2 — branch is pure selector context (modifiers / pseudos)
- */
-function orBranchRank(node: ConditionNode): 0 | 1 | 2 {
-  if (node.kind === 'state') {
-    if (node.type === 'supports') return 0;
-    if (
-      node.type === 'media' ||
-      node.type === 'container' ||
-      node.type === 'starting'
-    ) {
-      return 1;
-    }
-  } else if (node.kind === 'compound') {
-    let rank: 0 | 1 | 2 = 2;
-    for (const child of node.children) {
-      const childRank = orBranchRank(child);
-      if (childRank === 0) return 0;
-      if (childRank === 1) rank = 1;
-    }
-    return rank;
-  }
-
-  return 2;
-}
-
-/**
- * Sort OR branches to prioritize at-rule conditions first, with
- * `@supports` branches ahead of all other at-rules.
- *
- * This is critical for correct CSS generation. For `!A | !B` where A is at-rule
- * and B is modifier, we want:
- *   - Branch 0: !A (at-rule negation - covers "no @supports/media" case)
- *   - Branch 1: A & !B (modifier negation with at-rule context)
- *
- * If we process in wrong order (!B first), we'd get:
- *   - Branch 0: !B (modifier negation WITHOUT at-rule context - WRONG!)
- *   - Branch 1: B & !A (at-rule negation with modifier - incomplete coverage)
- *
- * The extra `@supports`-first tier matters when a feature query guards a
- * dependent query. For `!(S & C) = !S | !C` (S = `@supports(...)`, C =
- * `@container scroll-state(...)`), `simplify` sorts the branches
- * alphabetically into `[!C, !S]`. Expanding in that order would emit `!C`
- * as a bare `@container (not scroll-state(...))` — meaningless where the
- * feature is unsupported, so the default would never apply there. Putting
- * `!S` first yields `!S | (S & !C)`: a bare supports fallback plus the
- * dependent negation nested in the supported scope.
- */
-function sortOrBranchesForExpansion(
-  branches: ConditionNode[],
-): ConditionNode[] {
-  return branches.sort((a, b) => orBranchRank(a) - orBranchRank(b));
-}
-
-/**
  * Expand ORs in a single entry's exclusive condition
  */
 function expandExclusiveConditionOrs(
@@ -896,9 +847,7 @@ function expandExclusiveConditionOrs(
     return [entry];
   }
 
-  // Sort branches so at-rule conditions come first
-  // This ensures proper context inheritance during expansion
-  orBranches = sortOrBranchesForExpansion(orBranches);
+  orBranches = sortOrBranches(orBranches, true);
 
   // Make each OR branch exclusive from prior branches
   const result: ExclusiveStyleEntry[] = [];

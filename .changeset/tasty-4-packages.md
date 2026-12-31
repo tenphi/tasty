@@ -107,6 +107,7 @@ These changes are less common:
 - **At-rules in more places:** `@keyframes`, `@property` and the others work in the styles of a sub-element, also from a recipe, and a variant can replace the ones of the component.
 - **No mixed-up styles:** a map with `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`, loses no rule. `[data-size=""]` and `size` are two states. A map with `:is(a) & hovered` keeps its default value. `width: '2rem'` and `width: '40em'` get two classes.
 - **Container queries without a name:** `@($compact)` and `@(w < 600px)` in one map each take their nearest container, not the nearest one that has both.
+- **An element without the container** of a query keeps its other states: `hovered` applies next to a `@(card, w < 40x)` with the same value, and the default next to `hovered & @(card, w < 40x)`.
 - **Types of custom properties:**
   - `'@property'` and `useProperty()` win over a type that Tasty guessed from a value.
   - A property with values of different types, or with `auto` or `none` next to a length, has no type, so `$h: { _: '0px', open: 'none' }` works.

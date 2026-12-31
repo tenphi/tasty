@@ -97,3 +97,25 @@ it.each([
     expect(getComputedStyle(element).color).toBe(GREEN);
   },
 );
+
+it.each([
+  // [the state of the element, the map, the color]
+  [
+    'hovered',
+    { _: 'red', '@(card, w < 40x)': 'green', hovered: 'green' },
+    GREEN,
+  ],
+  ['hovered', { _: 'red', '@(card, w < 40x) | hovered': 'green' }, GREEN],
+  ['', { _: 'green', 'hovered & @(card, w < 40x)': 'red' }, GREEN],
+  ['hovered', { _: 'red', 'hovered & !@(w < 40x)': 'green' }, 'rgb(0, 0, 0)'],
+])(
+  'only the states that need the container do nothing without it: "%s" %j',
+  (state, color, expected) => {
+    const element = document.createElement('div');
+    element.className = computeStyles({ color } as Styles).className;
+    if (state) element.setAttribute(`data-${state}`, '');
+    document.body.append(element);
+
+    expect(getComputedStyle(element).color).toBe(expected);
+  },
+);

@@ -322,7 +322,7 @@ Four things are left to you.
 
 **3. Check the values from another place**, such as `transition: SLOW`. The report lists them for transitions and borders, and says what to look for. It also lists the rarer changes, such as `'& h1'` in `$` or two recipes that have states for the same style.
 
-**4. Move the states out of selector keys.** A key such as `'&:hover'` still works, but it is a type error, and Tasty warns. Write the state in the value. For a pseudo-element, the command makes a sub-element. Its name has the whole selector in it, such as `HoverBefore: { $: '&:hover::before', … }`. Do the same by hand: two selectors with one name replace each other when styles go over others.
+**4. Move the states out of selector keys.** A key such as `'&:hover'` still works, but it is a type error, and Tasty warns. Write the state in the value. For a pseudo-element, the command makes a sub-element. Its name has the whole selector in it, such as `HoverBefore: { $: '&:hover::before', … }`. Do the same by hand: two selectors with one name replace each other when styles go over others. Code that reads the old key, such as `...base['&::before']`, finds nothing then, so the report lists it.
 
 ```diff
 - fill: '#surface',

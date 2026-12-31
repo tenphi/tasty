@@ -334,6 +334,19 @@ describe('styles that Tasty 4 reads in another way', () => {
     });
   });
 
+  it('reports code that reads the styles of a pseudo-element by the old key', () => {
+    const code = inTasty(`const base = { '&::before': { color: 'red' } };
+tasty({ styles: { '&::before': { ...base['&::before'], top: 0 } } });
+const { '&:hover::marker': marker, ...rest } = base;
+base['&:hover'], base[key], base[\`&::\${key}\`], base.color;`);
+    const elements = new Set(['HoverMarker']);
+    expect(migrate(code, { elements }).notes).toEqual([
+      "3 selectorUse '&::before' → Before",
+      "4 selectorUse '&:hover::marker' → PseudoHoverMarker",
+    ]);
+    expect(migrate(code, { inTasty: false }).notes).toEqual([]);
+  });
+
   describe('adds the base to a side or a limit', () => {
     it.each([
       [

@@ -123,6 +123,7 @@ These changes are less common:
   - The types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.
   - With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once.
   - Ten or more components that extend each other, or a hundred names in `TastyNamedColors`, no longer make the check slow or stop it with an error. For each of these names, an editor suggests the opacities `.10` to `.90`. The others still work.
+  - `<Card.Title>` is an error when `Card` has no `elements`. Before, it only failed when it rendered. To add a component to another one, use `Object.assign(Card, { Title })`.
   - A list in `modProps` needs no `as const`.
   - A recipe in `configure()` takes `@keyframes` and the other at-rules.
   - A component whose props are a union, such as `Accordion.Root` of Radix or a calendar with modes, keeps them in `tasty({ as })`: `collapsible` was an error.

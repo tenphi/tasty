@@ -316,6 +316,13 @@ type SubElementComponents<E extends ElementsDefinition> = {
 };
 
 /**
+ * Without `elements`, `E` is `Record<string, never>`. As a map, it would take
+ * any name, and `<Card.Titel>` would only fail when it renders.
+ */
+type OwnSubElements<E extends ElementsDefinition> =
+  E extends Record<string, never> ? unknown : SubElementComponents<E>;
+
+/**
  * Base type containing common properties shared between TastyProps and TastyElementOptions.
  * Separated to avoid code duplication while allowing different type constraints.
  */
@@ -717,7 +724,7 @@ export function tasty<
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP> & { call?: never },
-): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
+): TastyPolymorphicComponent<AsType, K, V, M, TP> & OwnSubElements<E>;
 
 /**
  * Extends a component. The `styles` merge over the ones of `Component`.
@@ -742,7 +749,7 @@ export function tasty<
   options?: TastyProps<K, V, E, Props, M, TP>,
 ): ComponentType<TastyExtensionProps<Props, DefaultProps, K, V, M, TP>> &
   ComponentStatics<C> &
-  (string extends keyof E ? unknown : SubElementComponents<E>);
+  OwnSubElements<E>;
 
 // The same as the first one, because TypeScript 7 reports only the errors of the
 // last one that takes as many arguments as the call.
@@ -767,7 +774,7 @@ export function tasty<
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP>,
-): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
+): TastyPolymorphicComponent<AsType, K, V, M, TP> & OwnSubElements<E>;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Implementation

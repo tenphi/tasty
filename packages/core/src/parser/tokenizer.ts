@@ -13,7 +13,7 @@ const isWhitespace = (ch: string | undefined): boolean =>
  * An escape outside of quotes. The space after a number is a part of it, so in
  * `\32  b` one more has to stay.
  */
-const RE_ESCAPE = /\\(?:[\da-f]{1,6}[ \t\n\r\f]*|[^\n\r\f])/iy;
+const RE_ESCAPE = /^\\(?:[\da-f]{1,6}[ \t\n\r\f]*|[^\n\r\f])/i;
 
 /** What is before a `(` when an address can be after it. */
 const RE_URL = /(?:^|[^\w-])url$|\\(?:[\da-f]+[ \t\n\r\f]*|.)[url]*$/i;
@@ -21,12 +21,13 @@ const RE_URL = /(?:^|[^\w-])url$|\\(?:[\da-f]+[ \t\n\r\f]*|.)[url]*$/i;
 const RE_PLAIN_URL = /(?:^|(?<!\\[\da-f]*)[ \t\n\r\f,/:()"'])url$/i;
 
 /** An address, with the `)` that ends it, or the quote of one in quotes. */
-const RE_ADDRESS = /[ \t\n\r\f]*["']|[^\\"'()]*(?:\\[^\n\r\f][^\\"'()]*)*\)/y;
+const RE_ADDRESS =
+  /^(?:[ \t\n\r\f]*["']|[^\\"'()]*(?:\\[^\n\r\f][^\\"'()]*)*\))/;
 
-/** Where the match of a sticky pattern at `index` ends, or 0. */
+/** Where the match of `pattern` at `index` ends, or 0. */
 function matchEnd(pattern: RegExp, src: string, index: number): number {
-  pattern.lastIndex = index;
-  return pattern.test(src) ? pattern.lastIndex : 0;
+  const match = pattern.exec(src.slice(index));
+  return match ? index + match[0].length : 0;
 }
 
 /**

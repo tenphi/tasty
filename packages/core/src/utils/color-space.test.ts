@@ -81,6 +81,12 @@ describe('parseAlphaMix', () => {
     ).toEqual({ color: 'var(--purple-color)', percentage: '40%' });
   });
 
+  // Text from a user of the app. It took more than a minute.
+  it('reads a very long mix at once', () => {
+    const calls = 'a calc(1) '.repeat(80_000);
+    expect(parseAlphaMix(`color-mix(in oklab, ${calls})`)).toBeNull();
+  });
+
   it('returns null for anything else', () => {
     expect(parseAlphaMix('oklab(0.5 0.1 0.1)')).toBeNull();
     expect(parseAlphaMix('var(--a-color)')).toBeNull();

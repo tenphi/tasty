@@ -39,9 +39,11 @@ export function mixColorAlpha(color: string, percentage: string): string {
  * Matches what {@link mixColorAlpha} builds, also after the parser has dropped
  * the spaces following its commas, and the same mix written by hand, in any
  * case. The first group is greedy so a nested fade splits on its outermost layer.
+ * So the second one has no other ` calc(`: with that, the time grows with the
+ * length of the value and not with its square.
  */
 const RE_ALPHA_MIX =
-  /^color-mix\(in oklab,\s*(.+) (\S+%|calc\(.+ \* 100%\)),\s*transparent\)$/i;
+  /^color-mix\(in oklab,\s*(\S.*) (\S+%|calc\((?:(?! calc\().)+ \* 100%\)),\s*transparent\)$/i;
 
 /**
  * Split what {@link mixColorAlpha} builds back into the color it faded and the

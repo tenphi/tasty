@@ -28,7 +28,7 @@ This project serves as both the public-facing landing page for Tasty and a produ
 
 ## Getting Started
 
-**Prerequisites:** Node.js 22.18+ (see `.nvmrc`), pnpm 11
+**Prerequisites:** the latest Node.js 22 (see `.nvmrc`), pnpm 11
 
 ```bash
 git clone https://github.com/tenphi/tasty.git

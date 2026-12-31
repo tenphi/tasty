@@ -99,3 +99,21 @@ it('compares style queries by the value they read', () => {
   expect(rules).toHaveLength(1);
   expect(rules[0].declarations).toBe('order: 2;');
 });
+
+it('writes one rule for a query that several styles share', () => {
+  const query = '@(card, w < 40x)';
+  const rules = renderStyles(
+    {
+      padding: '2x',
+      paddingTop: { [query]: '1x' },
+      paddingBottom: { [query]: '1x' },
+      paddingLeft: { [query]: '1x' },
+    },
+    '.t',
+  );
+
+  expect(rules.map((rule) => rule.declarations)).toEqual([
+    'padding: 16px;',
+    'padding: 8px 16px 8px 8px;',
+  ]);
+});

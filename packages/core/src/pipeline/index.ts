@@ -160,11 +160,27 @@ interface ComputedRule {
  * priority 0, where the other has a state), so it stays first. Only this
  * handler's rules move: where they sit among other handlers' rules is as
  * before.
+ *
+ * Several maps with one container query give rules with more and fewer floors
+ * for the same state. Only the last of these has an effect.
  */
 function floorsFirst(rules: ComputedRule[]): ComputedRule[] {
   return rules.some((rule) => rule.floors > 0)
-    ? [...rules].sort((a, b) => b.floors - a.floors)
+    ? rules
+        .filter((rule) => !rules.some((other) => isCovered(rule, other)))
+        .sort((a, b) => b.floors - a.floors)
     : rules;
+}
+
+/** Whether `other` comes after a rule with floors and overrides all of it. */
+function isCovered(rule: ComputedRule, other: ComputedRule): boolean {
+  return (
+    other.floors < rule.floors &&
+    other.selectorSuffix === rule.selectorSuffix &&
+    getConditionUniqueId(other.condition) ===
+      getConditionUniqueId(rule.condition) &&
+    Object.keys(rule.declarations).every((name) => name in other.declarations)
+  );
 }
 
 // ============================================================================

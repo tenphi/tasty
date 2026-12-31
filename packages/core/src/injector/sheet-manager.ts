@@ -436,7 +436,7 @@ export class SheetManager {
         !this.config.forceTextInjection
       ) {
         console.error(
-          '[Tasty] SheetManager: style element is not attached to the DOM; rules will not apply.',
+          '[Tasty] The <style> element left the page. After a script that replaces the <head>, call destroy().',
           { className },
         );
       }

@@ -214,6 +214,17 @@ A sheet keeps its mode as long as it exists:
 
 A `<style>` element holds up to `maxRulesPerSheet` rules, 8192 by default. Then the injector adds another one.
 
+A script that replaces the `<head>` can remove these elements, such as the head plugin of Swup or the `head-support` extension of htmx. What renders after it has no styles then. Call `destroy()` after such a script, so that the next render writes them again:
+
+```ts
+import { destroy } from '@tastyle/react';
+
+swup.hooks.on('content:replace', () => destroy());
+document.addEventListener('htmx:afterHeadMerge', () => destroy());
+```
+
+Turbo keeps the elements, and `tastyIntegration()` calls `destroy()` for the `<ClientRouter />` of Astro.
+
 ---
 
 ## Tests

@@ -13,7 +13,12 @@ import type { StyleValue } from '../utils/styles';
 
 import type { ConditionNode } from './conditions';
 import { and, isCompoundCondition, not, or, trueCondition } from './conditions';
-import { branchesProduceDifferentContexts } from './materialize';
+import {
+  branchesProduceDifferentContexts,
+  excludeEarlierBranches,
+  hasContainerQuery,
+  sortOrBranches,
+} from './materialize';
 import { simplifyCondition } from './simplify';
 import { emitWarning } from './warnings';
 
@@ -85,7 +90,7 @@ export function buildExclusiveConditions(
   entries: ParsedStyleEntry[],
 ): ExclusiveStyleEntry[] {
   const result: ExclusiveStyleEntry[] = [];
-  const priorConditions: ConditionNode[] = [];
+  const priors: ParsedStyleEntry[] = [];
 
   // Pull the `__` fallback floor out of the negation cascade entirely. It
   // always applies (TRUE condition), never receives negation, and never
@@ -103,7 +108,10 @@ export function buildExclusiveConditions(
     // Build: condition & !prior[0] & !prior[1] & ...
     let exclusive: ConditionNode = entry.condition;
 
-    for (const prior of priorConditions) {
+    for (const { condition: prior, value } of priors) {
+      // Rules with one value can overlap: see `excludeEarlierBranches()`.
+      if (value === entry.value && hasContainerQuery(prior)) continue;
+
       // Cheap mutual-exclusivity pre-check: if this entry's own condition
       // already contradicts `prior` (e.g. `[theme=purple]` vs a prior
       // `[theme=green] & ...`), then `prior` can never match when this entry
@@ -144,7 +152,7 @@ export function buildExclusiveConditions(
     // it can apply, and negating it makes every lower entry FALSE. The
     // default state is TRUE too, but it is always the lowest priority, so
     // nothing comes after it.
-    priorConditions.push(entry.condition);
+    priors.push(entry);
   }
 
   // Re-append the fallback floor(s). Their exclusive condition is just their
@@ -245,11 +253,19 @@ export function parseStyleEntries(
  * already cover everything. It is marked `unset`: the style stays absent
  * from the snapshot, as when the map is not set at all.
  *
+ * Where the element has no container for a query of the map, that negation is
+ * unknown. So the entry is a floor then: it stays under the states. That needs
+ * a style that the handler handles: with it, the handler writes all properties
+ * that it writes without it. A style that it only reads can change the
+ * properties, as `display` does for `gap`.
+ *
  * @param entries Parsed entries ordered by priority (highest first)
+ * @param isHandled Whether the handler handles the style, not only reads it
  */
 export function addUnsetRemainder(
   entries: ParsedStyleEntry[],
   styleKey: string,
+  isHandled?: boolean,
 ): ParsedStyleEntry[] {
   // The default state, a floor or a key that always holds covers every state.
   for (const entry of entries) {
@@ -265,6 +281,9 @@ export function addUnsetRemainder(
       condition: trueCondition(),
       priority: 0,
       unset: true,
+      floor:
+        isHandled &&
+        entries.some((entry) => hasContainerQuery(entry.condition)),
     },
   ];
 }
@@ -712,39 +731,12 @@ function expandSingleEntry(entry: ParsedStyleEntry): ParsedStyleEntry[] {
     return [entry];
   }
 
-  // Make each OR branch exclusive from prior branches
-  const result: ParsedStyleEntry[] = [];
-  const priorBranches: ConditionNode[] = [];
-
-  for (let i = 0; i < orBranches.length; i++) {
-    const branch = orBranches[i];
-
-    // Build: branch & !prior[0] & !prior[1] & ...
-    let exclusiveBranch: ConditionNode = branch;
-    for (const prior of priorBranches) {
-      exclusiveBranch = and(exclusiveBranch, not(prior));
-    }
-
-    // Simplify to detect impossible combinations
-    const simplified = simplifyCondition(exclusiveBranch);
-
-    // Skip impossible branches
-    if (simplified.kind === 'false') {
-      priorBranches.push(branch);
-      continue;
-    }
-
-    result.push({
-      ...entry,
-      stateKey: `${entry.stateKey}[${i}]`, // Mark as expanded branch
-      condition: simplified,
-      // Keep same priority - all branches from same entry have same priority
-    });
-
-    priorBranches.push(branch);
-  }
-
-  return result;
+  return excludeEarlierBranches(orBranches).map((condition, i) => ({
+    ...entry,
+    stateKey: `${entry.stateKey}[${i}]`, // Mark as expanded branch
+    condition,
+    // Keep same priority - all branches from same entry have same priority
+  }));
 }
 
 /**
@@ -814,70 +806,12 @@ export function expandExclusiveOrs(
 }
 
 /**
- * Rank an OR branch for exclusive expansion ordering. Lower rank is
- * processed first (becomes the more "outer" / less-constrained branch):
- *   0 — branch involves `@supports` (feature-detection guard)
- *   1 — branch involves another at-rule (media / container / starting)
- *   2 — branch is pure selector context (modifiers / pseudos)
- */
-function orBranchRank(node: ConditionNode): 0 | 1 | 2 {
-  if (node.kind === 'state') {
-    if (node.type === 'supports') return 0;
-    if (
-      node.type === 'media' ||
-      node.type === 'container' ||
-      node.type === 'starting'
-    ) {
-      return 1;
-    }
-  } else if (node.kind === 'compound') {
-    let rank: 0 | 1 | 2 = 2;
-    for (const child of node.children) {
-      const childRank = orBranchRank(child);
-      if (childRank === 0) return 0;
-      if (childRank === 1) rank = 1;
-    }
-    return rank;
-  }
-
-  return 2;
-}
-
-/**
- * Sort OR branches to prioritize at-rule conditions first, with
- * `@supports` branches ahead of all other at-rules.
- *
- * This is critical for correct CSS generation. For `!A | !B` where A is at-rule
- * and B is modifier, we want:
- *   - Branch 0: !A (at-rule negation - covers "no @supports/media" case)
- *   - Branch 1: A & !B (modifier negation with at-rule context)
- *
- * If we process in wrong order (!B first), we'd get:
- *   - Branch 0: !B (modifier negation WITHOUT at-rule context - WRONG!)
- *   - Branch 1: B & !A (at-rule negation with modifier - incomplete coverage)
- *
- * The extra `@supports`-first tier matters when a feature query guards a
- * dependent query. For `!(S & C) = !S | !C` (S = `@supports(...)`, C =
- * `@container scroll-state(...)`), `simplify` sorts the branches
- * alphabetically into `[!C, !S]`. Expanding in that order would emit `!C`
- * as a bare `@container (not scroll-state(...))` — meaningless where the
- * feature is unsupported, so the default would never apply there. Putting
- * `!S` first yields `!S | (S & !C)`: a bare supports fallback plus the
- * dependent negation nested in the supported scope.
- */
-function sortOrBranchesForExpansion(
-  branches: ConditionNode[],
-): ConditionNode[] {
-  return branches.sort((a, b) => orBranchRank(a) - orBranchRank(b));
-}
-
-/**
  * Expand ORs in a single entry's exclusive condition
  */
 function expandExclusiveConditionOrs(
   entry: ExclusiveStyleEntry,
 ): ExclusiveStyleEntry[] {
-  let orBranches = collectOrBranches(entry.exclusiveCondition);
+  const orBranches = collectOrBranches(entry.exclusiveCondition);
 
   // If no OR (single branch), return as-is
   if (orBranches.length <= 1) {
@@ -896,41 +830,12 @@ function expandExclusiveConditionOrs(
     return [entry];
   }
 
-  // Sort branches so at-rule conditions come first
-  // This ensures proper context inheritance during expansion
-  orBranches = sortOrBranchesForExpansion(orBranches);
-
-  // Make each OR branch exclusive from prior branches
-  const result: ExclusiveStyleEntry[] = [];
-  const priorBranches: ConditionNode[] = [];
-
-  for (let i = 0; i < orBranches.length; i++) {
-    const branch = orBranches[i];
-
-    // Build: branch & !prior[0] & !prior[1] & ...
-    // This transforms: !A | !B  →  !A, !B & !!A  =  !A, (A & !B)
-    let exclusiveBranch: ConditionNode = branch;
-    for (const prior of priorBranches) {
-      exclusiveBranch = and(exclusiveBranch, not(prior));
-    }
-
-    // Simplify to detect impossible combinations and clean up double negations
-    const simplified = simplifyCondition(exclusiveBranch);
-
-    // Skip impossible branches
-    if (simplified.kind === 'false') {
-      priorBranches.push(branch);
-      continue;
-    }
-
-    result.push({
+  // `!A | !B` gives `!A` and `!B & A`.
+  return excludeEarlierBranches(sortOrBranches(orBranches, true)).map(
+    (exclusiveCondition, i) => ({
       ...entry,
       stateKey: `${entry.stateKey}[or:${i}]`, // Mark as expanded OR branch
-      exclusiveCondition: simplified,
-    });
-
-    priorBranches.push(branch);
-  }
-
-  return result;
+      exclusiveCondition,
+    }),
+  );
 }

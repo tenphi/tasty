@@ -463,7 +463,13 @@ function processHandlerQueue(
     // exclusive-condition and Cartesian-product pipeline in this common case.
     const stateSnapshots = stateMaps
       ? computeStateCombinations(
-          buildExclusivesForHandler(inputs, styleMap, parserContext, target),
+          buildExclusivesForHandler(
+            inputs,
+            handler.handles,
+            styleMap,
+            parserContext,
+            target,
+          ),
           inputs,
         )
       : [
@@ -545,6 +551,7 @@ function raiseLonghand(rules: OrderedRule[], outerRules: OrderedRule[]): void {
  */
 function buildExclusivesForHandler(
   inputs: readonly string[],
+  handles: readonly string[],
   styleMap: StyleMap,
   parserContext: StateParserContext,
   target: PseudoElementTarget,
@@ -602,7 +609,7 @@ function buildExclusivesForHandler(
       // A map without a default leaves states unset. Give them an entry, so
       // the handler's other styles render there too.
       const covering = coverUnsetStates
-        ? addUnsetRemainder(merged, styleName)
+        ? addUnsetRemainder(merged, styleName, handles.includes(styleName))
         : merged;
 
       // Stage 2a: Expand user OR conditions into exclusive branches
@@ -788,7 +795,9 @@ function computeStateCombinations(
   const floored = new Set<string>();
   for (const entries of entriesPerStyle) {
     for (const entry of entries) {
-      if (entry.floor && entry.value !== false) floored.add(entry.styleKey);
+      if (entry.floor && !entry.unset && entry.value !== false) {
+        floored.add(entry.styleKey);
+      }
     }
   }
 
@@ -831,9 +840,9 @@ function computeStateCombinations(
     let order = 0;
     let floors = 0;
     for (const entry of combo) {
+      if (entry.floor) floors++;
       if (entry.unset) continue;
       values[entry.styleKey] = entry.value;
-      if (entry.floor) floors++;
       if (entry.priority > order) order = entry.priority;
     }
 

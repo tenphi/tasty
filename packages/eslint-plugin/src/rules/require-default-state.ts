@@ -11,6 +11,7 @@ import {
   outermostExpression,
 } from '../utils.js';
 import { isUnconditionalState } from '../parsers/state-key-parser.js';
+import { getWeakerNames } from '../tasty-source.js';
 
 type MessageIds = 'missingDefaultState' | 'emptyDefaultState';
 
@@ -38,14 +39,27 @@ function entriesOfVariants(
 }
 
 /**
+ * A style and one that only begins with its name: `stroke` sets no
+ * `strokeWidth`, and `border` no `borderRadius`.
+ */
+const SHARES_ONLY_A_NAME =
+  /^(?:(?:clip|color|contain|content|page|perspective|position|stroke|transform) |border \w+(?:Collapse|Radius|Spacing)$|(?:fill \w+|background \w+BlendMode|margin \w+Trim|mask \w+Type|overflow \w+(?:Anchor|ClipMargin|Wrap))$)/;
+
+/**
  * Whether one of the styles sets what `key` sets, as `fill` does for
- * `backgroundColor`. It is the default of `key` then.
+ * `backgroundColor`, and `padding` for `inlinePadding`. It is the default of
+ * `key` then.
  */
 function hasShorthand(key: string, styles: string[]): boolean {
   const shorthand = SHORTHAND_MAPPING[key]?.property;
   return (
     (shorthand !== undefined && styles.includes(shorthand)) ||
-    (/^font(?:Family)?$/.test(key) && styles.includes('preset'))
+    getWeakerNames(key).some(
+      (name) =>
+        styles.includes(name) && !SHARES_ONLY_A_NAME.test(`${name} ${key}`),
+    ) ||
+    (/^font(?:Family)?$/.test(key) && styles.includes('preset')) ||
+    (/^(?:align|justify)(?!Self)/.test(key) && styles.includes('place'))
   );
 }
 

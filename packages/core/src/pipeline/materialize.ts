@@ -1346,17 +1346,56 @@ function multiplyVariants(
   return dedupeVariants(product);
 }
 
+/** The place of a branch of an OR in `sortOrBranches()`. */
+function orBranchRank(branch: ConditionNode, atRulesFirst?: boolean): number {
+  const id = getConditionUniqueId(branch);
+  if (id.includes('supports:')) return 0;
+  return atRulesFirst && /media:|container:|starting/.test(id) ? 1 : 2;
+}
+
 /**
- * Check if a condition involves an `@supports` query (recursively).
+ * Sort the branches of an OR for `excludeEarlierBranches()`.
+ *
+ * A query that depends on a feature is unknown where the browser doesn't
+ * support it, so `@supports` comes first: `!S | (S & !C)`. `atRulesFirst` puts
+ * the other at-rules before the selectors. Both orders mean the same, but they
+ * give different CSS.
  */
-function branchHasSupports(node: ConditionNode): boolean {
-  if (node.kind === 'state') {
-    return node.type === 'supports';
+export function sortOrBranches(
+  branches: ConditionNode[],
+  atRulesFirst?: boolean,
+): ConditionNode[] {
+  return [...branches].sort(
+    (a, b) => orBranchRank(a, atRulesFirst) - orBranchRank(b, atRulesFirst),
+  );
+}
+
+/** Whether a container query is a part of the condition. */
+export function hasContainerQuery(node: ConditionNode): boolean {
+  return getConditionUniqueId(node).includes('container:');
+}
+
+/**
+ * Let each branch of an OR exclude those before it: `A | B` gives `A` and
+ * `B & !A`. A branch that is impossible then is left out.
+ *
+ * None excludes a branch with a container query. Where the element has no such
+ * container, the query and its negation are unknown, so `B & !A` would never
+ * apply. The rules of `A` and `B` have one value, so they can overlap.
+ */
+export function excludeEarlierBranches(
+  branches: ConditionNode[],
+): ConditionNode[] {
+  const result: ConditionNode[] = [];
+  const excluded: ConditionNode[] = [];
+
+  for (const branch of branches) {
+    const exclusive = simplifyCondition(and(branch, ...excluded));
+    if (exclusive.kind !== 'false') result.push(exclusive);
+    if (!hasContainerQuery(branch)) excluded.push(not(branch));
   }
-  if (isCompoundCondition(node)) {
-    return node.children.some(branchHasSupports);
-  }
-  return false;
+
+  return result;
 }
 
 /**
@@ -1381,34 +1420,9 @@ function makeOrBranchesExclusive(children: ConditionNode[]): ConditionNode[] {
     // produce the same context key, the :is() merging handles it.
     if (!branchesProduceDifferentContexts(child.children)) return child;
 
-    // Process `@supports` branches first so a negated feature guard becomes
-    // the bare "feature unsupported" fallback and every dependent negation
-    // (e.g. a `@container scroll-state(...)` query) nests inside the
-    // supported scope. Without this, `simplify`'s alphabetical ordering can
-    // emit a dependent query negation bare, where it is meaningless when the
-    // feature is unsupported. Stable for ties.
-    const sortedBranches = [...child.children].sort(
-      (a, b) => (branchHasSupports(a) ? 0 : 1) - (branchHasSupports(b) ? 0 : 1),
+    const exclusiveBranches = excludeEarlierBranches(
+      sortOrBranches(child.children),
     );
-
-    const exclusiveBranches: ConditionNode[] = [];
-    const priorBranches: ConditionNode[] = [];
-
-    for (const branch of sortedBranches) {
-      if (priorBranches.length === 0) {
-        exclusiveBranches.push(branch);
-      } else {
-        let exclusive: ConditionNode = branch;
-        for (const prior of priorBranches) {
-          exclusive = and(exclusive, not(prior));
-        }
-        const simplified = simplifyCondition(exclusive);
-        if (simplified.kind !== 'false') {
-          exclusiveBranches.push(simplified);
-        }
-      }
-      priorBranches.push(branch);
-    }
 
     if (exclusiveBranches.length === 0) {
       return child;

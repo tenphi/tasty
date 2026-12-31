@@ -62,6 +62,7 @@ export {
   transitionName,
   transitionProperties,
 } from '../../core/src/styles/transition.js';
+export { getWeakerNames } from '../../core/src/styles/weaker-names.js';
 export {
   isNamedColor,
   isColorKeyword,

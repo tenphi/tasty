@@ -76,7 +76,7 @@ npx tastyle migrate
    rg "\b(useState|set[A-Z]\w*)(<.*>)?\([^)'\"]*\b[A-Z]\w*[a-z]" .
    rg "typeof [\w.]+ [!=]=+ .function|isFunction\(" .
    # Styles that mean something else: a time after an easing, a side or a limit
-   rg "transition.*(ease|ease-in|ease-out|linear|\)) \(?[\d.$]" .
+   rg "transition.*(ease[\w-]*|linear|\)) \(?[\d.$]" .
    rg "([pP]adding|[mM]argin)(Top|Right|Bottom|Left)\b|\b(min|max)(Width|Height|BlockSize|InlineSize)\b" .
    # Styles that mean something else: borders and corners, then selectors, empty values and scroll sides
    rg "\bborder(Top|Right|Bottom|Left)['\"]?: |[bB]order['\"]?: .*['\"\`][^'\"\`]+,|radius['\"]?: .*/|outline.*\b(thin|medium|thick)\b" .

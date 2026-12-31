@@ -61,7 +61,7 @@ src/
   test/               Helpers for tests, the cases that every tasty() shares, and a tasty() for Vue
 ```
 
-The ESLint plugin is built with files of `parser/` and `utils/`: [`tasty-source.ts`](../eslint-plugin/src/tasty-source.ts) lists them. A change to how one of them reads a style changes what lint reports, so run `pnpm plugin test` too.
+The ESLint plugin is built with files of this package: [`tasty-source.ts`](../eslint-plugin/src/tasty-source.ts) lists them. A change to how one of them reads a style changes what lint reports, so run `pnpm plugin test` too.
 
 ## What a framework package does
 

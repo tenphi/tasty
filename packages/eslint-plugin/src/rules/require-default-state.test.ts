@@ -100,6 +100,11 @@ tester.run('require-default-state', rule, {
       `preset: 'h1', fontWeight: { hovered: 700 }`,
       `preset: 'h1', fontFamily: { _: null, hovered: 'serif' }`,
       `padding: '1x', paddingTop: { hovered: '2x' }`,
+      `padding: '1x', inlinePadding: { hovered: '2x' }`,
+      `overflow: 'hidden', overflowX: { hovered: 'auto' }`,
+      `place: 'center', align: { hovered: 'start' }`,
+      `placeSelf: 'center', alignSelf: { hovered: 'start' }`,
+      `radius: true, borderTopLeftRadius: { hovered: 0 }`,
     ].map(
       (styles) => `import { tasty } from '@tastyle/react';
       tasty({ styles: { ${styles} } });`,
@@ -164,6 +169,23 @@ tester.run('require-default-state', rule, {
           data: { property: 'fill', state: '_', value },
         },
       ],
+    })),
+    // The logical size does nothing next to `width`, so it gives no default.
+    // Two styles for different sides give none to each other.
+    ...[
+      `width: '10x', inlineSize: { hovered: '20x' }`,
+      `paddingLeft: '1x', paddingTop: { hovered: '2x' }`,
+      `place: 'center', alignSelf: { hovered: 'start' }`,
+      // These begin with the name of a style that doesn't set them.
+      `stroke: '#a', strokeWidth: { hovered: '2bw' }`,
+      `transform: 'none', transformOrigin: { open: 'top' }`,
+      `border: true, borderRadius: { round: '1r' }`,
+      `overflow: 'hidden', overflowWrap: { compact: 'anywhere' }`,
+      `color: '#a', colorScheme: { dark: 'dark' }`,
+    ].map((styles) => ({
+      code: `import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${styles} } });`,
+      errors: [{ messageId: 'missingDefaultState' as const }],
     })),
     // No shorthand of it is here.
     {

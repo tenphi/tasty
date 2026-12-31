@@ -124,6 +124,21 @@ it('lets a library publish types that it takes from styles', () => {
   );
 }, 60_000);
 
+// Each step had twice the text of the one before. After six or seven of them,
+// TypeScript stops: "The inferred type of this node exceeds the maximum length".
+it('publishes an extension of an extension in a few lines', () => {
+  const { errors, declarations } = compile(`
+    import { tasty } from '@tastyle/react';
+    export const A = tasty({ as: 'button', modProps: ['isBusy'] });
+    export const B = tasty(A, { styles: { padding: '1x' } });
+    export const C = tasty(B, { styleProps: ['gap'] as const });
+    export const D = tasty(C, { variants: { primary: { fill: '#a' } } });
+  `);
+
+  expect(errors).toEqual([]);
+  expect(declarations.length).toBeLessThan(5_000);
+}, 60_000);
+
 it('suggests the names in the options of tasty()', () => {
   const [styleProps, element, component, extension] = suggest([
     `{ styleProps: ['fill', '|'] }`,

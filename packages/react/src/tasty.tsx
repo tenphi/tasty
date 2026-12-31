@@ -557,6 +557,9 @@ type TastyKeys<
  *
  * One `Omit` for the baseline and one for the `as` props: around both at once,
  * TypeScript 5 and 6 compare the props of every tag, for about 10 seconds.
+ *
+ * The `ref` is in here, because an intersection with this type has no name: the
+ * types that a library publishes would list each prop of each component.
  */
 export type TastyElementProps<
   K extends StyleList,
@@ -579,7 +582,8 @@ export type TastyElementProps<
     AllHTMLAttributes<HTMLElement>,
     AsPropName<AsType> | TastyKeys<K, M, TP>
   > &
-  OmitAsProps<AsType, TastyKeys<K, M, TP>>;
+  OmitAsProps<AsType, TastyKeys<K, M, TP>> &
+  RefAttributes<unknown>;
 
 /** Statics React itself reads, as a type (see `REACT_STATICS`). */
 type ReactStaticKey =
@@ -697,9 +701,7 @@ export type TastyPolymorphicComponent<
   V extends VariantMap,
   M extends ModPropsInput,
   TP extends TokenPropsInput,
-> = TastyFunctionComponent<
-  TastyElementProps<K, V, DefaultAs, M, TP> & RefAttributes<unknown>
->;
+> = TastyFunctionComponent<TastyElementProps<K, V, DefaultAs, M, TP>>;
 
 // What an editor suggests in options that don't match yet, such as an empty
 // name in `styleProps`: TypeScript takes the first overload for it. A component
@@ -747,7 +749,9 @@ export function tasty<
 >(
   Component: C & ComponentType<Props>,
   options?: TastyProps<K, V, E, Props, M, TP>,
-): ComponentType<TastyExtensionProps<Props, DefaultProps, K, V, M, TP>> &
+): TastyFunctionComponent<
+  TastyExtensionProps<Props, DefaultProps, K, V, M, TP>
+> &
   ComponentStatics<C> &
   OwnSubElements<E>;
 

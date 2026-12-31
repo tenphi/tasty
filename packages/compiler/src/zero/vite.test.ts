@@ -464,6 +464,24 @@ describe('tastyVite in a dev server', () => {
     },
   );
 
+  // Vite reuses what it compiled when only an import of a file has changed.
+  it('compiles a file again that imports a part of the config', async () => {
+    writeFiles({
+      'theme.ts': "export const gap = '2px';",
+      'tasty.config.ts': `import { gap } from './theme';
+export default { units: { gap } };`,
+      'second.ts': `${IMPORT}import { gap } from './theme';
+tastyStatic('.order', { margin: '1gap' });
+console.log(gap);`,
+    });
+    await start({ configDeps: ['theme.ts'] });
+    expect(await markPage()).toMatchObject({ 'second.ts': 'margin: 2px' });
+
+    expect(await edit('theme.ts', '2px', '20px')).toMatchObject({
+      'second.ts': 'margin: 20px',
+    });
+  });
+
   // A server that renders `tasty()` has one engine for that and for the plugin.
   it('keeps apart what the app and the plugin configure', async () => {
     const padding = () =>

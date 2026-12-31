@@ -90,20 +90,23 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
 
   /**
    * What an edit of a file changes besides its own modules: the files that have
-   * a base from it, and the CSS of all of them.
+   * a base from it, or all files if it is a part of the configuration, and the
+   * CSS of these files.
    */
   function getAffected(file: string, graph: DevEnvironment['moduleGraph']) {
     const changed = path.resolve(file);
-    const extensions = [...baseFiles].flatMap(
-      ([id, files]) => (files.has(changed) && graph.getModuleById(id)) || [],
+    const isConfig = getConfigDeps(buildOptions).includes(changed);
+    const dependents = [...baseFiles].flatMap(
+      ([id, files]) =>
+        ((isConfig || files.has(changed)) && graph.getModuleById(id)) || [],
     );
-    const compiled = [...(graph.getModulesByFile(file) ?? []), ...extensions];
-    const cssIds = getConfigDeps(buildOptions).includes(changed)
+    const compiled = [...(graph.getModulesByFile(file) ?? []), ...dependents];
+    const cssIds = isConfig
       ? [...styles.keys()]
       : compiled.map(({ id }) => cssIdOf(id ?? ''));
     const css = cssIds.flatMap((id) => [...(graph.getModulesByFile(id) ?? [])]);
 
-    return { extensions, css };
+    return { dependents, css };
   }
 
   const plugin: Plugin & { configureVitest(context: VitestContext): void } = {
@@ -222,13 +225,14 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
     },
 
     // Vite doesn't compile a file again when one that it imports has changed.
-    // But a file that extends a base has the styles of that base in its CSS.
+    // But its CSS has the styles of the bases that it extends, and the recipes,
+    // states and units of the configuration.
     // Vitest has no hot updates, and takes what is still valid before it
     // compiles the edited file.
     watchChange(file) {
       for (const { moduleGraph } of environments) {
-        const { extensions, css } = getAffected(file, moduleGraph);
-        for (const module of [...extensions, ...css]) {
+        const { dependents, css } = getAffected(file, moduleGraph);
+        for (const module of [...dependents, ...css]) {
           moduleGraph.invalidateModule(module);
         }
       }
@@ -236,11 +240,11 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
 
     hotUpdate({ file, modules }) {
       const { config, moduleGraph } = this.environment;
-      const { extensions, css } = getAffected(file, moduleGraph);
+      const { dependents, css } = getAffected(file, moduleGraph);
       // On the server, Astro keeps the CSS of a page until a CSS module changes.
       return config.consumer === 'client'
-        ? [...modules, ...extensions]
-        : [...modules, ...extensions, ...css];
+        ? [...modules, ...dependents]
+        : [...modules, ...dependents, ...css];
     },
   };
 

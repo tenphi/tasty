@@ -775,7 +775,8 @@ function createCSSImport(
       .relative(path.dirname(state.filename), cssPath)
       .replaceAll(path.sep, '/');
 
-    if (!importPath.startsWith('.')) {
+    // The path can start with a folder such as `.cache`.
+    if (!/^\.\.?\//.test(importPath)) {
       importPath = './' + importPath;
     }
   }

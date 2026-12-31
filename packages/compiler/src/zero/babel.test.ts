@@ -200,6 +200,26 @@ export const a = [tastyStatic(${STYLES}), ui.tastyStatic(${STYLES}), gap];`;
       expect(compile(code, { injectImport: false })).not.toContain('out.css');
     });
 
+    // `.styles/out.css` would be the name of a package.
+    it.each([
+      ['src/.styles/out.css', './.styles/out.css'],
+      ['src/out.css', './out.css'],
+      ['.styles/out.css', '../.styles/out.css'],
+      ['../out.css', '../../out.css'],
+    ])('imports %s from a module in src', (file, expected) => {
+      const root = path.join(path.dirname(output), 'app');
+      const result = transformCode(
+        `import { tastyStatic } from '${ENTRY}';
+export const a = tastyStatic(${STYLES});`,
+        {
+          output: path.join(root, file),
+        },
+        path.join(root, 'src/App.tsx'),
+      );
+
+      expect(result).toContain(`import "${expected}"`);
+    });
+
     it('leaves a module alone that passes on what another one re-exports', () => {
       const code = `import { tastyStatic } from './tasty';
 export { tastyStatic };`;

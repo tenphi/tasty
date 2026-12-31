@@ -420,6 +420,8 @@ These names need no escaping. If you use a [CSP nonce](configuration.md#options)
 
 In a module that the browser loads too, import from `@tastyle/react/ssr/client`, which has no server code. `@tastyle/react/ssr` also works in a browser bundle, but `runWithCollector()` throws there.
 
+The render must run inside `runWithCollector()`, or the collector stays empty. `render()` of Svelte does nothing until you read its `body` or `await` it, so do that inside too: `runWithCollector(collector, () => render(App).body)`.
+
 ### Streaming SSR
 
 `flushCSS()` and `getRenderedClassNames()` return only what is new since their last call. Write both before each part of the page, or a `<Suspense>` boundary that resolves early shows without its styles:

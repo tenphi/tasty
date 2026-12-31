@@ -77,6 +77,23 @@ describe('a state without a value', () => {
   });
 });
 
+describe('two sub-elements for the same element', () => {
+  const winner = (map: object) =>
+    css({
+      Active: { $: '> div', order: map },
+      Row: { $: '> div', order: 0 },
+    } as Styles).at(-1);
+
+  it('lets a state win over a plain value, also when the default is `null`', () => {
+    const active = '.t > div:where([data-active]) { order: 1; }';
+    for (const base of [2, false, null]) {
+      expect(winner({ _: base, '@own(active)': 1 })).toBe(active);
+      // A package can still have the keys of Tasty 3.
+      expect(winner({ '': base, '@own(active)': 1 })).toBe(active);
+    }
+  });
+});
+
 describe('an extension', () => {
   const base: Styles = { order: { _: 1, hovered: 2 } };
   const extended = (order: object) =>

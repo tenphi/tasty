@@ -38,7 +38,11 @@ import {
   skipSelectorLiteral,
   splitSelectorsSafely,
 } from '../utils/selector-transform';
-import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
+import {
+  DEFAULT_STATE,
+  FLOOR_STATE,
+  OLD_DEFAULT_STATE,
+} from '../utils/state-map';
 import { toSnakeCase } from '../utils/string';
 import type {
   AnyStyleHandler,
@@ -582,6 +586,11 @@ function buildExclusivesForHandler(
       const parsed = parseStyleEntries(styleName, reduced, (stateKey) =>
         parseStateKey(stateKey, { context: parserContext }),
       );
+      // A default that is `null` is no state, but it keeps its place: the states
+      // win over the plain value of another sub-element for the same element.
+      if (value[DEFAULT_STATE] === null || value[OLD_DEFAULT_STATE] === null) {
+        for (const entry of parsed) if (!entry.floor) entry.priority++;
+      }
 
       // Stage 1b: Merge same-value entries before exclusive expansion to
       // prevent combinatorial blowup (e.g. @dark and @dark & @high-contrast

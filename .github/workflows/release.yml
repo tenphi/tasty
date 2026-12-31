@@ -131,7 +131,7 @@ jobs:
 
       - name: Create Release Pull Request or Publish
         id: changesets
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@v2.2.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           publish-script: pnpm release

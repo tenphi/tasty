@@ -214,6 +214,14 @@ const pages: Record<string, Page> = {
       use,
     ],
   },
+  'one name with one value, with two and as a word': {
+    elements: [
+      { ...use, $pad: '10px' },
+      { ...use, $pad: '10px 20px' },
+      { ...use, $width: '30px' },
+      { ...use, $width: 'auto' },
+    ],
+  },
   'a configured name in px, and in em later': {
     config: { tokens: { $pad: '10px' } },
     elements: [use, { ...use, $pad: '1em' }],

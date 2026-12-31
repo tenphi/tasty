@@ -1159,7 +1159,7 @@ Two definitions don't always know each other, and neither do two inferred types.
 
 So define a property in `configure()` when its type or initial value matters to more than one component.
 
-A reference such as `'#label': '#text'` can miss its token in the same cases, except between `tastyStatic()` calls that share one CSS file. It also misses it when the server rendered one of the two components, and only the browser renders the other. Then `#label` is computed where you set it, and does not follow the elements inside. In the same cases, a property can keep the type of one component when another one sets it to `auto`. Every side knows the tokens of `configure()`, so set such a `#text` there.
+A reference such as `'#label': '#text'` can miss its token in the same cases, except between `tastyStatic()` calls that share one CSS file. It also misses it when the server rendered one of the two components, and only the browser renders the other. Then `#label` is computed where you set it, and does not follow the elements inside. In the same cases, a property can keep the type of one component when another one sets a value of another type, such as `2` and `'10px'`. Next to `tastyStatic()`, that can also be a word such as `auto`. Every side knows the tokens of `configure()`, so set such a `#text` there.
 
 ### Default properties
 

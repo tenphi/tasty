@@ -249,9 +249,8 @@ describe.each(cases)(
 
 describe.each(atRuleCases)(
   'the at-rules of the page: $title',
-  ({ config, renders, rules }) => {
+  ({ config, renders, rules, browserOnly = rules }) => {
     const defaults = new Set<string>();
-    const expected = atRulesIn(rules.join('\n'));
 
     beforeEach(() => {
       const collector = new ServerStyleCollector();
@@ -264,20 +263,24 @@ describe.each(atRuleCases)(
     it('in the browser', () => {
       for (const render of renders) render();
 
-      expect(atRulesIn(getCSSText(), defaults)).toEqual(expected);
+      expect(atRulesIn(getCSSText(), defaults)).toEqual(
+        atRulesIn(browserOnly.join('\n')),
+      );
     });
 
     it('in the browser, with batched writes', () => {
       configure({ ...config, batchInjection: 'always' });
       for (const render of renders) render();
 
-      expect(atRulesIn(getCSSText(), defaults)).toEqual(expected);
+      expect(atRulesIn(getCSSText(), defaults)).toEqual(
+        atRulesIn(browserOnly.join('\n')),
+      );
     });
 
     it('on the server, and after hydration', () => {
       const collector = new ServerStyleCollector();
       const css = serverRender(renders, collector);
-      expect(atRulesIn(css, defaults)).toEqual(expected);
+      expect(atRulesIn(css, defaults)).toEqual(atRulesIn(rules.join('\n')));
 
       receive(css, collector);
       for (const render of renders) render();

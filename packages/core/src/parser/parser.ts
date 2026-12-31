@@ -60,19 +60,17 @@ function lowercaseNames<T>(named: Record<string, T>): Record<string, T> {
 }
 
 export class StyleParser {
-  private cache: Lru<string, ProcessedStyle>;
+  private cache!: Lru<string, ProcessedStyle>;
+  /** For what is in parentheses, which is read in another way. */
+  private innerCache!: Lru<string, ProcessedStyle>;
   constructor(private opts: ParserOptions = {}) {
-    this.cache = new Lru<string, ProcessedStyle>(this.opts.cacheSize ?? 1000);
+    this.clearCache();
   }
 
   /* ---------------- Public API ---------------- */
   process(src: string): ProcessedStyle {
     const text = String(src);
-    // In the cache, a `\0` starts the key of what is in parentheses.
-    const isOwn = text[0] === '\0';
-    return (
-      (!isOwn && this.cache.get(text)) || this.parse(text, false, [], isOwn)
-    );
+    return this.cache.get(text) ?? this.parse(text, false, []);
   }
 
   /* ---------------- Internals ---------------- */
@@ -90,8 +88,8 @@ export class StyleParser {
     isOwn = false,
     opts = this.opts,
   ): ProcessedStyle {
-    const key = isInner ? `\0${src}` : src;
-    const hit = isOwn ? undefined : this.cache.get(key);
+    const cache = isInner ? this.innerCache : this.cache;
+    const hit = isOwn ? undefined : cache.get(src);
     if (hit) return hit;
 
     // strip comments, then lowercase what has no case of its own
@@ -283,13 +281,13 @@ export class StyleParser {
     }
     const result: ProcessedStyle = { output, groups };
     Object.freeze(result);
-    if (!isOwn) this.cache.set(key, result);
+    if (!isOwn) cache.set(src, result);
     return result;
   }
 
   setFunctions(functions: Required<ParserOptions>['functions']): void {
     this.opts.functions = lowercaseNames(functions);
-    this.cache.clear();
+    this.clearCache();
   }
 
   setUnits(units: Required<ParserOptions>['units']): void {
@@ -299,14 +297,12 @@ export class StyleParser {
       if (typeof unit === 'string') lowered[name] = foldDslCase(unit);
     }
     this.opts.units = lowered;
-    this.cache.clear();
+    this.clearCache();
   }
 
   updateOptions(patch: Partial<ParserOptions>): void {
     Object.assign(this.opts, patch);
-    if (patch.cacheSize)
-      this.cache = new Lru<string, ProcessedStyle>(patch.cacheSize);
-    else this.cache.clear();
+    this.clearCache();
   }
 
   /**
@@ -315,7 +311,8 @@ export class StyleParser {
    * (e.g., predefined tokens).
    */
   clearCache(): void {
-    this.cache.clear();
+    this.cache = new Lru(this.opts.cacheSize);
+    this.innerCache = new Lru(this.opts.cacheSize);
   }
 
   /**

@@ -88,7 +88,7 @@ class StyleParser {
 }
 ```
 
-Each `StyleParser` instance maintains its own LRU cache.
+Each `StyleParser` instance maintains its own caches, see §8.
 
 ---
 
@@ -199,8 +199,8 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 
 ## 8. Cache Behavior
 
-- Bounded LRU, keyed by the exact source string.
-- Capacity = `options.cacheSize ?? 1000`.
+- Bounded LRU, keyed by the exact source string. What is in parentheses is read in another way, so it has an LRU of its own.
+- Capacity of each = `options.cacheSize ?? 1000`.
 - On hit, return the same `ProcessedStyle` object (no deep copy).
 - The arguments of a user function don't come from the cache, and don't go into it.
 

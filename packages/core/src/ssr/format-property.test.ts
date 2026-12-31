@@ -72,6 +72,19 @@ describe('formatPropertyRule()', () => {
     expect(warn.mock.calls[0][0]).toContain(text);
   });
 
+  it('keeps a CSS unit that the app changed', () => {
+    configure({
+      units: {
+        px: (n) => `${n / 16}rem`,
+        ms: (n) => `calc(${n}ms * var(--speed, 1))`,
+      },
+    });
+
+    expect(register(length('8px'))).toBe('8px');
+    expect(register({ syntax: '<time>', initialValue: '80ms' })).toBe('0.08s');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('warns about a unit that is a relative length', () => {
     configure({ units: { x: '.5rem' } });
 

@@ -3,7 +3,7 @@
  */
 
 import type { PropertyDefinition } from '../injector/types';
-import type { StyleValue } from '../utils/styles';
+import { inferSyntaxFromValue } from '../properties';
 import { parseStyle } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
@@ -73,15 +73,13 @@ export function formatPropertyDeclarations(
   parts.push(`inherits: ${(definition.inherits ?? true) ? 'true' : 'false'};`);
 
   if (definition.initialValue != null) {
-    const initialValue =
-      typeof definition.initialValue === 'number'
-        ? definition.initialValue
-        : // The parser resolves custom units and functions. CSS takes no
-          // `var()` here, so a hex color is only the color.
-          parseStyle(definition.initialValue as StyleValue).output.replace(
-            RE_HEX_COLOR,
-            '$1',
-          );
+    const text = String(definition.initialValue);
+    // `8px` stays as it is, also in an app that turns `px` into `rem`: CSS takes
+    // no relative length here. The parser resolves custom units and functions.
+    // CSS takes no `var()` either, so a hex color is only the color.
+    const initialValue = inferSyntaxFromValue(text)
+      ? text
+      : parseStyle(text).output.replace(RE_HEX_COLOR, '$1');
     parts.push(`initial-value: ${initialValue};`);
   }
 

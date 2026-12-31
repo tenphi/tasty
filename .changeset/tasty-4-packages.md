@@ -97,6 +97,7 @@ These changes are less common:
 
 - **Values that did nothing work now:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. In `transition`, `maxHeight` and every other name of a style, such as `svgFill`.
 - **Replace tokens** can have several parts, as in `$ring: '0 0 0 1bw #focus'`, and a custom unit can use tokens and other units.
+- **`units` can change a unit of CSS**, such as `px` to `rem`, and tokens such as `$gap` keep their built-in values.
 - **A hex color as an `initialValue`** in `'@property'`, `useProperty()` and `configure({ properties })` works. Browsers ignored the rule, so the property could not animate.
 - **A type with several options** in a `@function`, such as `'<number> | <percentage>'`, works. Browsers ignored the function.
 - **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.
@@ -109,7 +110,7 @@ These changes are less common:
 - **Container queries without a name:** `@($compact)` and `@(w < 600px)` in one map each take their nearest container, not the nearest one that has both.
 - **Types of custom properties:**
   - `'@property'` and `useProperty()` win over a type that Tasty guessed from a value.
-  - A property with values of different types, or with `auto` or `none` next to a length, has no type, so `$h: { _: '0px', open: 'none' }` works.
+  - A property with values of different types, or with `auto` or `none` next to a length, has no type, so `$h: { _: '0px', open: 'none' }` works. That is also true when the server renders one of two components, and only the browser the other.
   - A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it. So does a token that refers to it, in any component.
   - A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components.
 - **Global styles:** a map with `@root()` works in `useGlobalStyles('html .card', …)`, and in `'.compact .card'` with the class on `<html>`. It gave no value there, not even the default.

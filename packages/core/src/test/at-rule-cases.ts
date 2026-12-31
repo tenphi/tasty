@@ -27,6 +27,11 @@ export interface AtRuleCase {
    * rule that is on the page stays, and a later one wins over it.
    */
   serverComponents?: string[];
+  /**
+   * What a page gets that only the browser renders, where that differs. It
+   * knows all values, so one without a type needs no rule.
+   */
+  browserOnly?: string[];
 }
 
 export const angle = (initialValue: string): PropertyDefinition => ({
@@ -378,6 +383,11 @@ export const atRuleCases: AtRuleCase[] = [
       element({ $c: '1px', $e: '$c' }),
     ],
     rules: [
+      ...['--a', '--b', '--c', '--d', '--e', '--t1-font-weight'].map(untyped),
+      typed('<length-percentage>', '0px', '--t1-font-size'),
+      typed('<number> | <length-percentage>', '0', '--t1-line-height'),
+    ],
+    browserOnly: [
       ...['--a', '--b', '--c', '--e', '--t1-font-weight'].map(untyped),
       typed('<length-percentage>', '0px', '--t1-font-size'),
       typed('<number> | <length-percentage>', '0', '--t1-line-height'),

@@ -110,6 +110,8 @@ type Types = Map<string, Type>;
 
 /** What a word shows, or several values. */
 const NO_TYPE: Type = { syntax: '' };
+/** What must not have a type */
+const UNTYPED: Type = { syntax: '*' };
 
 /**
  * The types that the values in `rules` show, by CSS name. A property has the
@@ -171,7 +173,11 @@ export function inferPropertyTypes(
     let own = typesByElement.get(element);
     if (!own) typesByElement.set(element, (own = new Map()));
     if (!own.has(name)) own.set(name, type);
-    if (type.syntax && !types.has(name)) types.set(name, type);
+    // Another side of the page, such as the server, can know only a value that
+    // shows a type. A page without another side has no `getConfigured`.
+    if (!types.has(name) && (type.syntax || getConfigured)) {
+      types.set(name, type.syntax ? type : UNTYPED);
+    }
 
     const known = getSyntax(name);
     if (known == null) setSyntax(element, name, type.syntax);
@@ -252,7 +258,7 @@ export function inferPropertyTypes(
 
   // The loop also visits what it adds.
   for (const name of untyped) {
-    types.set(name, { syntax: '*' });
+    types.set(name, UNTYPED);
     // The page has the rules for what refers to a configured one.
     if (isTyped(name) || getConfigured?.().syntaxes.get(name) === '*') continue;
 

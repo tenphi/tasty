@@ -849,7 +849,7 @@ Tasty's adopted-sheet mode for Shadow DOM.
 
 Tasty makes states **mutually exclusive**: a state turns off the ones below it by negation, so exactly one branch applies. This needs every condition to be true or false. In a browser, a condition can also be **unknown**, and then its negation is unknown too. Neither the state nor the default state applies, and the property has no value:
 
-- **A query.** A container query is unknown where there is no such container. A browser can also support `container-type: scroll-state` and not know a specific `scroll-state(...)` query.
+- **A query.** A container query is unknown where there is no such container. A style query, such as `@($compact)`, is also unknown in Safari before 18 and in Firefox before 151. A browser can also support `container-type: scroll-state` and not know a specific `scroll-state(...)` query.
 - **A selector.** A browser ignores a selector it doesn't know, also inside a negation. In Chrome the state `:-moz-focusring` never applies, and neither does the default state next to it, `:not(:-moz-focusring)`.
 
 The fallback floor `__` is for these cases. Its value **always applies**: no state turns it off, and the states layer over it.

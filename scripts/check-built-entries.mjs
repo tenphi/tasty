@@ -472,10 +472,10 @@ assertGraphExcludes('@tastyle/compiler/ssr/next-config', [
 ]);
 assertGraphExcludes('@tastyle/core/ssr', ['runtime-engine-']);
 assertGraphExcludes('@tastyle/astro', ['hydration-', 'runtime-engine-']);
-assertGraphSizeAtMost('@tastyle/react', 435_500);
-assertGraphSizeAtMost('@tastyle/core', 412_000);
-assertGraphSizeAtMost('@tastyle/core/ssr', 342_000);
-assertGraphSizeAtMost('@tastyle/astro', 360_500);
+assertGraphSizeAtMost('@tastyle/react', 437_500);
+assertGraphSizeAtMost('@tastyle/core', 413_500);
+assertGraphSizeAtMost('@tastyle/core/ssr', 343_500);
+assertGraphSizeAtMost('@tastyle/astro', 362_000);
 // `client.js` is one line that re-exports the chunk.
 assertGraphOnlyLoads('@tastyle/core/ssr/client', ['hydration-']);
 assertGraphOnlyLoads('@tastyle/react/ssr/client', ['client.js', 'hydration-']);

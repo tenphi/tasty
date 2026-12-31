@@ -63,6 +63,24 @@ describe('extension options', () => {
     expect(container.innerHTML).toBe('<i>bars</i>');
   });
 
+  it('turns a default for its own mod or token prop into one over another component', () => {
+    const Link = (props: { mods?: object; tokens?: object }) => (
+      <i>{JSON.stringify(props)}</i>
+    );
+    const NavLink = tasty(Link, {
+      modProps: ['isActive'] as const,
+      tokenProps: ['gap'] as const,
+      isActive: true,
+      gap: '2x',
+    });
+    const { container } = render(<NavLink />);
+
+    expect(JSON.parse(container.textContent!)).toEqual({
+      mods: { isActive: true },
+      tokens: { $gap: '2x' },
+    });
+  });
+
   it('reads the style props of a configuration that comes after it', () => {
     const Card = tasty(tasty({}), { width: '10px' });
     configure({ baseStyleProps: ['width'] });

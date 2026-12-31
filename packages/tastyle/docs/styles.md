@@ -49,7 +49,7 @@ A plain CSS property wins in the same way over a style of Tasty that writes it t
 
 Some properties take one kind of value:
 
-- **Value only, no color and no modifier:** `gap`, `columnGap`, `rowGap`, `opacity`, `zIndex`, `order`, `flexGrow`, `flexShrink`, `flexBasis`, `aspectRatio`, `lineClamp` and `tabSize`.
+- **Value only, no color and no modifier:** `gap`, `columnGap`, `rowGap`, `opacity`, `zIndex`, `order`, `flexGrow`, `flexShrink`, `flexBasis`, `aspectRatio` and `tabSize`.
 - **One color only:** `fill`, `svgFill`, `color`, and CSS properties such as `caretColor`, `accentColor` and `outlineColor`.
 
 ---
@@ -83,6 +83,8 @@ Text truncation with optional multi-line clamping.
 | `"initial"`      | Reset text-overflow. The other CSS-wide keywords, such as `"inherit"`, work too              |
 
 Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` wins over [`overflow` and `scrollbar: 'always'`](#scrollbar).
+
+To clamp lines, write `'ellipsis / 3'`, not `lineClamp`: that is the plain CSS property `line-clamp`, which Chrome, for one, doesn't support.
 
 ### `flow`
 
@@ -268,7 +270,7 @@ The physical `scrollMargin` and `scrollPadding` shorthands support the same valu
 
 `writingMode`, `direction`, and `textOrientation` are standard CSS control properties. They use Tasty's normal value parser and need no special handler.
 
-A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Which edges these are depends on writing mode and direction. Sizes are the exception: `width` and `height` win over `inlineSize` and `blockSize`. So a component with an `inlineSize` of its own takes the `width` that you give it. Each of them sets the limits too, so use `minInlineSize` with `inlineSize`, not `minWidth`. Two plain CSS properties for one edge, such as `borderTopColor` and `borderBlockColor`, have no fixed winner, so write one of them.
+A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Which edges these are depends on writing mode and direction. Sizes are the exception: `width` and `height` win over `inlineSize` and `blockSize`. So a component with an `inlineSize` of its own takes the `width` that you give it. Each of them sets the limits too, so give the limit the same kind of name: `maxWidth` with `width`, and `maxInlineSize` with `inlineSize`. `{ width: '100%', maxInlineSize: '60ch' }` has no maximum. Two plain CSS properties for one edge, such as `borderTopColor` and `borderBlockColor`, have no fixed winner, so write one of them.
 
 ---
 
@@ -521,7 +523,7 @@ Font family with design-system fallback. Preferred over `fontFamily`.
 
 ## Alignment
 
-`true` is `center` in all of these styles. Use the individual CSS properties (`alignItems`, `alignContent`, `justifyItems`, `justifyContent`, `placeItems`, `placeContent`) for precise control. The shorthands below set both the `-items` and `-content` variants to the same value, which is convenient but less flexible.
+`true` is `center` in all of these styles. Use the individual CSS properties (`alignItems`, `alignContent`, `justifyItems`, `justifyContent`, `placeItems`, `placeContent`) for precise control. The shorthands below set both the `-items` and `-content` variants to the same value, which is convenient but less flexible. When several of them set one property, the later in this list wins: `place`, then `placeItems` and `placeContent`, then `align` and `justify`, then `alignItems` and the other three for one axis.
 
 ### `align`
 

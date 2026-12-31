@@ -374,7 +374,7 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 These win in the same way, in every state:
 
 - **A plain CSS property over a style of Tasty that writes it too**: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
-- **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
+- **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`. They reset the logical limits too: next to `width`, write `maxWidth`, not `maxInlineSize`.
 - **The variables that `preset` and `color` set**: `$bold-font-weight` and `$icon-size` over `preset`, `$current-color` over `color`.
 - **Every style over `all`**: `{ all: 'unset', padding: '1x' }` has a padding.
 

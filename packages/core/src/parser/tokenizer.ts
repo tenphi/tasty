@@ -10,13 +10,36 @@ const isWhitespace = (ch: string | undefined): boolean =>
   ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r' || ch === '\f';
 
 /**
+ * An escape outside of quotes. The space after a number is a part of it, so in
+ * `\32  b` one more has to stay.
+ */
+const RE_ESCAPE = /\\(?:[\da-f]{1,6}[ \t\n\r\f]*|[^\n\r\f])/iy;
+
+/** What is before a `(` when an address can be after it. */
+const RE_URL = /(?:^|[^\w-])url$|\\(?:[\da-f]+[ \t\n\r\f]*|.)[url]*$/i;
+/** The same for each browser. Not `u\72l(`, and nobody writes `→url(`. */
+const RE_PLAIN_URL = /(?:^|(?<!\\[\da-f]*)[ \t\n\r\f,/:()"'])url$/i;
+
+/** An address, with the `)` that ends it, or the quote of one in quotes. */
+const RE_ADDRESS = /[ \t\n\r\f]*["']|[^\\"'()]*(?:\\[^\n\r\f][^\\"'()]*)*\)/y;
+
+/** Where the match of a sticky pattern at `index` ends, or 0. */
+function matchEnd(pattern: RegExp, src: string, index: number): number {
+  pattern.lastIndex = index;
+  return pattern.test(src) ? pattern.lastIndex : 0;
+}
+
+/**
  * Read the signs of `src` that are not in quotes, in parentheses or in brackets:
- * commas, slashes, whitespace, and a `)` that closes nothing. One after a `\` is
- * a letter.
+ * commas, slashes, semicolons, braces, whitespace, and a `)` that closes
+ * nothing. One after a `\` is a letter.
  *
- * Returns what closes the text that is still open at the end: a quote, `)`, `]`
- * or a comment. It is empty when nothing is open. A quote stays open at the end
- * of its line, as in CSS.
+ * Returns what makes the browser read `src` together with the CSS after it, or
+ * nothing. A value can come from a user of the app, so this has to see what CSS
+ * sees. It is what closes the text that is still open at the end: a quote, `)`,
+ * `]` or a comment. Or it is the sign itself: a `{`, a `\` that escapes nothing,
+ * the `(` of a `url()` whose address needs quotes, and without `onSign` also a
+ * `;` or a `}`. A quote stays open at the end of its line, as in CSS.
  */
 export function readSigns(
   src: string,
@@ -27,28 +50,50 @@ export function readSigns(
 
   for (let i = 0; i < src.length; i++) {
     const code = src.charCodeAt(i);
-    // Most are letters and digits. Only up to "/" and from "[" to "]" are signs.
-    if (code > 93 || (code > 47 && code < 91)) continue;
+    // Most are letters and digits. The signs are up to "/", ";", from "[" to "]",
+    // "{" and "}".
+    if (
+      (code > 47 && code < 91 && code !== 59) ||
+      (code > 93 && code !== 123 && code !== 125)
+    ) {
+      continue;
+    }
 
     const ch = src[i];
     const end = ends[0];
 
-    if (ch === '\\') {
-      i++;
+    if (end === '"' || end === "'") {
+      if (ch === '\\') i++;
+      else if (ch === end) ends = ends.slice(1);
+      else if (ch === '\n' || ch === '\r' || ch === '\f') return end;
+    } else if (ch === '\\') {
+      i = matchEnd(RE_ESCAPE, src, i) - 1;
+      if (i < 0) return ch;
     } else if (ch === end) {
       ends = ends.slice(1);
-    } else if (end === '"' || end === "'") {
-      if (ch === '\n') return end;
     } else if (ch === '"' || ch === "'") {
       ends = ch + ends;
     } else if (ch === '(') {
-      ends = ')' + ends;
+      // `\000075` with a line break after it, and `rl`, has 11 signs.
+      const name = src.slice(Math.max(0, i - 12), i);
+      let next = -1;
+      if (RE_URL.test(name)) {
+        next = RE_PLAIN_URL.test(name) ? matchEnd(RE_ADDRESS, src, i + 1) : 0;
+      }
+      // Each level is read by itself, and too many of them overflow the stack.
+      if (!next || ends[99]) return ch;
+      if (src[next - 1] === ')') i = next - 1;
+      else ends = ')' + ends;
     } else if (ch === '[') {
       ends = ']' + ends;
+    } else if (ch === '{') {
+      return ch;
+    } else if (ch === '/' && src[i + 1] === '*') {
+      i = src.indexOf('*/', i + 2) + 1;
+      if (!i) return '*/';
     } else if (!end) {
-      // In parentheses, it can be the address of a `url()`.
-      if (src.startsWith('/*', i) && !src.includes('*/', i + 2)) return '*/';
-      onSign?.(ch, i);
+      if (onSign) onSign(ch, i);
+      else if (ch === ';' || ch === '}') return ch;
     }
   }
 

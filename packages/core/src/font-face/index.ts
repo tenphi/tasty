@@ -35,7 +35,12 @@ export function formatFontFaceDeclarations(
   family: string,
   descriptors: FontFaceDescriptors,
 ): string {
-  return `font-family: "${family}"; ${formatDescriptors(DESCRIPTORS, descriptors)}`;
+  // Such as a quote in the name of a font that a user of the app uploaded.
+  const name = family.replace(
+    /["\\\n\r\f]/g,
+    (sign) => `\\${sign.charCodeAt(0).toString(16)} `,
+  );
+  return `font-family: "${name}"; ${formatDescriptors(DESCRIPTORS, descriptors)}`;
 }
 
 /**

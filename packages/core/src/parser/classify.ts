@@ -376,10 +376,10 @@ function parseInner(
 }
 
 /**
- * Whether something in a value stays open, as in `drop-shadow(` and `"it`. Then
- * the CSS after it, up to its end, would be a part of the value.
+ * What makes the browser read a value together with the CSS after it, as in
+ * `drop-shadow(`, `"it` and `red;`. Empty when the value ends where it has to.
  */
-export function breaksCSS(value: string): boolean {
+export function breaksCSS(value: string): string {
   const end = readSigns(value);
   if (end) {
     checkInDevBuild(() =>
@@ -388,11 +388,17 @@ export function breaksCSS(value: string): boolean {
         `"${value}" is ignored: ` +
           (/["']/.test(end)
             ? 'a quote is not closed on its line.'
-            : `a "${end}" is missing.`),
+            : /[;{}]/.test(end)
+              ? 'a ";", "{" or "}" stands only in quotes or in parentheses.'
+              : end === '\\'
+                ? 'a "\\" needs a sign after it.'
+                : end === '(' && value.includes(')')
+                  ? 'write the address in quotes, as in url("a.png").'
+                  : `a "${end === '(' ? ')' : end}" is missing.`),
       ),
     );
   }
-  return !!end;
+  return end;
 }
 
 export function classify(
@@ -401,7 +407,9 @@ export function classify(
   recurse: Recurse,
 ): ClassifiedToken {
   const token = raw.trim();
-  if (!token || breaksCSS(token)) return DROPPED;
+  if (!token) return DROPPED;
+  const sign = breaksCSS(token);
+  if (sign) return /[;{}]/.test(sign) ? BROKEN : DROPPED;
 
   // Quoted string literals should be treated as value tokens (e.g., "" for content)
   if (
@@ -596,17 +604,15 @@ export function classify(
     return { bucket: Bucket.Color, processed: `var(--${name}-color)` };
   }
 
-  // CSS gives these signs no meaning, so a value with one is a mistake: `-$gap`,
-  // `$gap/2`, `$x.5`, `2x;`.
+  // CSS gives a `$` no meaning, so a value with one is a mistake: `-$gap`,
+  // `$gap/2`, `$x.5`.
   if (RE_STRAY_SIGN.test(token)) {
     checkInDevBuild(() =>
       warnOnceInDevBuild(
         `dropped-token:${token}`,
         `"${token}" is ignored: ` +
-          (token.includes('$')
-            ? 'nothing can join a "$name". Write math in parentheses, with ' +
-              'spaces, such as "($gap / 2)" or "(-1 * $gap)".'
-            : 'a ";", "{" or "}" stands only in quotes or in parentheses.'),
+          'nothing can join a "$name". Write math in parentheses, with ' +
+          'spaces, such as "($gap / 2)" or "(-1 * $gap)".',
       ),
     );
     return BROKEN;

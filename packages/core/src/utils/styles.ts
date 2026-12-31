@@ -1,4 +1,4 @@
-import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC } from '../parser/const';
+import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC, RE_HEX } from '../parser/const';
 import { StyleParser } from '../parser/parser';
 import { registerDefaultFunctions } from '../plugins/defaults';
 
@@ -161,7 +161,6 @@ const COLOR_VAR_PATTERN = /^var\(--([a-z0-9-]+)-color[,)]/;
 /** The alpha of a color function, after a slash or as the fourth value. */
 const ALPHA_PATTERN =
   /^(?:rgb|hsl|hwb|(?:ok)?l(?:ab|ch)|color\().*(?:\/|(?:,[^,]+){2},)\s*([\d.]+)(%?)\)$/;
-const RE_HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 /** A color function and nothing after it. A function in it can have no other. */
 const RE_COLOR_CALL =
   /^(?:rgba?\(|hsla?\(|(?:ok)?lch\(|var\(--[a-z0-9-]+-color(?=[,)]))(?:[^()]|\([^()]*\))*\)(?:\s*!important)?$/;
@@ -183,7 +182,8 @@ function isSimpleColorFast(val: string): boolean {
   // `violet`, `coral`, `teal`, `Highlight` — and each one is a color too.
   switch (c0) {
     case 35: // '#'
-      return RE_HEX_COLOR.test(val);
+      // `#added` is a token: no hex color has five digits.
+      return RE_HEX.test(val.slice(1).toLowerCase());
     case 104: // 'h'
     case 108: // 'l'
     case 111: // 'o'

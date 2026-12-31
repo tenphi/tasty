@@ -289,7 +289,7 @@ The suffix digits are a decimal fraction: `.5` and `.50` are 50%, `.05` is 5%, a
 
 `#white`, `#black`, `#border`, and `#outline` are registered by default (see [Default properties](#default-properties)), and `#clear` is a built-in alias for `transparent` (see [below](#clear-is-transparent)), so they work before you define any tokens.
 
-A name that is also a hex color is read as a token with the literal as its fallback, in every color style: `color: '#ddd'` emits `var(--ddd-color, #ddd)`, and `#ddd.5` emits `color-mix(in oklab, var(--ddd-color, #ddd) 50%, transparent)`. A `#ddd` token, if you define one, wins over the literal.
+A name that is also a hex color is read as a token with the literal as its fallback, in every color style: `color: '#ddd'` emits `var(--ddd-color, #ddd)`, and `#ddd.5` emits `color-mix(in oklab, var(--ddd-color, #ddd) 50%, transparent)`. A `#ddd` token, if you define one, wins over the literal. The whole value of another token, in `styles` and in `configure()`, is always the literal: to refer to the token there, write `'#line': 'var(--ddd-color)'`.
 
 The suffix mixes the token's color with `transparent`, so it works on every color:
 

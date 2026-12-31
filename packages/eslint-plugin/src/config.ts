@@ -1,4 +1,5 @@
 import { readFileSync, statSync } from 'fs';
+import { createRequire } from 'module';
 import { dirname, resolve } from 'path';
 
 import { createJiti } from 'jiti';
@@ -25,6 +26,7 @@ interface CachedConfig {
 }
 
 const configCache = new Map<string, CachedConfig>();
+const require = createRequire(import.meta.url);
 
 function fileTime(path: string): number {
   try {
@@ -41,6 +43,8 @@ function fileTime(path: string): number {
 function touch(path: string, touched: FileTimes): boolean {
   if (touched.has(path)) return false;
   touched.set(path, fileTime(path));
+  // jiti leaves CommonJS and JSON files to Node, which keeps them.
+  delete require.cache[path];
   return true;
 }
 

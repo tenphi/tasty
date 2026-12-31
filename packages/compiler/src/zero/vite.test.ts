@@ -5,6 +5,7 @@ import * as path from 'path';
 
 import { build, createServer } from 'vite';
 import type { InlineConfig, Rolldown, Rollup, ViteDevServer } from 'vite';
+import { startVitest } from 'vitest/node';
 
 import { renderStyles } from '@tastyle/core';
 import { configure, resetConfig } from '@tastyle/core/src/config';
@@ -192,6 +193,69 @@ describe('tastyVite in a build', () => {
   });
 });
 
+// It keeps the compiled files between runs, and the plugin is new in each.
+it('compiles a file again in each run of Vitest', async () => {
+  writeFiles({
+    'wide.test.ts': `import { wide } from './wide';
+it('is compiled', ({ task }) => { task.meta.className = wide.className; });`,
+  });
+  const run = async () => {
+    const vitest = await startVitest(
+      'test',
+      [],
+      { root: appDir, watch: false, globals: true, reporters: [{}] },
+      viteConfig(),
+    );
+    await vitest.close();
+    const [file] = vitest.state.getTestModules();
+    expect(file.errors()).toEqual([]);
+    const [test] = file.children.allTests();
+    return (test.meta() as { className?: string }).className;
+  };
+
+  const before = await run();
+  expect(before).toBeTruthy();
+  expect(await run()).toBe(before);
+
+  writeFiles({ 'base.ts': APP['base.ts'].replace("'1px'", "'10px'") });
+  expect(await run()).not.toBe(before);
+});
+
+// It keeps them for its watch mode too.
+it('gives new CSS to the watch mode of Vitest', async () => {
+  writeFiles({
+    'wide.test.ts': `import './wide';
+it('has CSS', async ({ task }) => {
+  const css = await import('/wide.ts.tastyle-static.css?inline');
+  task.meta.css = css.default;
+});`,
+  });
+  const vitest = await startVitest(
+    'test',
+    [],
+    { root: appDir, watch: true, css: true, globals: true, reporters: [{}] },
+    viteConfig(),
+  );
+  const getCSS = () => {
+    const [file] = vitest.state.getTestModules();
+    const [test] = file.children.allTests();
+    return marks((test.meta() as { css: string }).css);
+  };
+
+  try {
+    expect(getCSS()).toEqual(['padding: 1px', 'width: 100%']);
+
+    writeFiles({ 'base.ts': APP['base.ts'].replace("'1px'", "'10px'") });
+    vitest.vite.watcher.emit('change', path.join(appDir, 'base.ts'));
+    await vi.waitFor(
+      () => expect(getCSS()).toEqual(['padding: 10px', 'width: 100%']),
+      { timeout: 3000 },
+    );
+  } finally {
+    await vitest.close();
+  }
+});
+
 it('shows the source in an error', async () => {
   writeFiles({ 'card.tsx': APP['card.tsx'].replace("'#brand'", 'h as never') });
 
@@ -248,18 +312,22 @@ describe('tastyVite in a dev server', () => {
       ...viteConfig(options),
       ...config,
       // The tests tell which file has changed.
-      server: { host: 'localhost', port: 0, watch: null },
+      server: { host: 'localhost', port: 0, watch: null, ...config?.server },
       optimizeDeps: { noDiscovery: true },
     });
     await server.listen();
   }
 
-  /** Edits a file, and loads what the browser loads again. */
-  async function edit(name: string, from: string, to: string) {
+  function editFile(name: string, from: string, to: string): void {
     const file = path.join(appDir, name);
-    const send = vi.spyOn(server!.environments.client.hot, 'send');
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(from, to));
     server!.watcher.emit('change', file);
+  }
+
+  /** Edits a file, and loads what the browser loads again. */
+  async function edit(name: string, from: string, to: string) {
+    const send = vi.spyOn(server!.environments.client.hot, 'send');
+    editFile(name, from, to);
 
     const [{ updates }] = await vi.waitFor(() => {
       const call = send.mock.calls.find(([{ type }]: any[]) => type);
@@ -333,6 +401,17 @@ describe('tastyVite in a dev server', () => {
     });
   });
 
+  // Vitest turns hot updates off, and runs the tests again in its watch mode.
+  it('compiles an extension again without hot updates', async () => {
+    await start({}, { server: { hmr: false } });
+    const className = async () =>
+      (await server!.ssrLoadModule('/wide.ts')).wide.className;
+    const before = await className();
+
+    editFile('base.ts', "'1px'", "'10px'");
+    await vi.waitFor(async () => expect(await className()).not.toBe(before));
+  });
+
   // It drops the modules of the server that the browser has too, and keeps the
   // CSS of a page until it finds a CSS module among them.
   it('gives Astro the CSS and compiles for its server again', async () => {
@@ -384,6 +463,24 @@ describe('tastyVite in a dev server', () => {
       });
     },
   );
+
+  // Vite reuses what it compiled when only an import of a file has changed.
+  it('compiles a file again that imports a part of the config', async () => {
+    writeFiles({
+      'theme.ts': "export const gap = '2px';",
+      'tasty.config.ts': `import { gap } from './theme';
+export default { units: { gap } };`,
+      'second.ts': `${IMPORT}import { gap } from './theme';
+tastyStatic('.order', { margin: '1gap' });
+console.log(gap);`,
+    });
+    await start({ configDeps: ['theme.ts'] });
+    expect(await markPage()).toMatchObject({ 'second.ts': 'margin: 2px' });
+
+    expect(await edit('theme.ts', '2px', '20px')).toMatchObject({
+      'second.ts': 'margin: 20px',
+    });
+  });
 
   // A server that renders `tasty()` has one engine for that and for the plugin.
   it('keeps apart what the app and the plugin configure', async () => {

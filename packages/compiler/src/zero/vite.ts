@@ -39,8 +39,18 @@ export type TastyViteOptions = Omit<
 
 const CSS_FILE = 'tastyle-static.css';
 
+/** Code to compile. */
+const STATIC_CODE = /tastyStatic|@tastyle\/compiler\/static/;
+
 /** An import from compiled code. The query is the CSS of the file. */
 const CSS_IMPORT = /(?:^|\/)tastyle-static\.css(?:\?(.*))?$/;
+
+/** What Vitest 5 gives to a plugin, as far as this one needs it. */
+interface VitestContext {
+  defineCacheKeyGenerator?: (
+    getKey: (file: { id: string; sourceCode: string }) => false | undefined,
+  ) => void;
+}
 
 const withoutQuery = (id: string) => id.replace(/\?.*/, '');
 
@@ -78,7 +88,28 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
     }
   }
 
-  const plugin: Plugin = {
+  /**
+   * What an edit of a file changes besides its own modules: the files that have
+   * a base from it, or all files if it is a part of the configuration, and the
+   * CSS of these files.
+   */
+  function getAffected(file: string, graph: DevEnvironment['moduleGraph']) {
+    const changed = path.resolve(file);
+    const isConfig = getConfigDeps(buildOptions).includes(changed);
+    const dependents = [...baseFiles].flatMap(
+      ([id, files]) =>
+        ((isConfig || files.has(changed)) && graph.getModuleById(id)) || [],
+    );
+    const compiled = [...(graph.getModulesByFile(file) ?? []), ...dependents];
+    const cssIds = isConfig
+      ? [...styles.keys()]
+      : compiled.map(({ id }) => cssIdOf(id ?? ''));
+    const css = cssIds.flatMap((id) => [...(graph.getModulesByFile(id) ?? [])]);
+
+    return { dependents, css };
+  }
+
+  const plugin: Plugin & { configureVitest(context: VitestContext): void } = {
     name: 'tasty-zero',
     enforce: 'pre',
 
@@ -100,6 +131,17 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
       }
     },
 
+    // Vitest keeps the compiled files between runs. But here they depend on the
+    // configuration and on other files, and their CSS is only in this process.
+    // In watch mode, it would also keep that CSS after an edit.
+    configureVitest({ defineCacheKeyGenerator }: VitestContext) {
+      defineCacheKeyGenerator?.(({ id, sourceCode }) =>
+        id.includes(CSS_FILE) || STATIC_CODE.test(sourceCode)
+          ? false
+          : undefined,
+      );
+    },
+
     // A dev server calls it for each of its environments when it closes.
     closeBundle() {
       environments.delete(this.environment as DevEnvironment);
@@ -111,7 +153,7 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
           include: /\.[cm]?[jt]sx?(?:\?|$)|\.astro$/,
           exclude: /\/node_modules\//,
         },
-        code: /tastyStatic|@tastyle\/compiler\/static/,
+        code: STATIC_CODE,
       },
       handler(code, id) {
         for (const file of getConfigDeps(buildOptions)) this.addWatchFile(file);
@@ -183,27 +225,26 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
     },
 
     // Vite doesn't compile a file again when one that it imports has changed.
-    // But a file that extends a base has the styles of that base in its CSS.
+    // But its CSS has the styles of the bases that it extends, and the recipes,
+    // states and units of the configuration.
+    // Vitest has no hot updates, and takes what is still valid before it
+    // compiles the edited file.
+    watchChange(file) {
+      for (const { moduleGraph } of environments) {
+        const { dependents, css } = getAffected(file, moduleGraph);
+        for (const module of [...dependents, ...css]) {
+          moduleGraph.invalidateModule(module);
+        }
+      }
+    },
+
     hotUpdate({ file, modules }) {
       const { config, moduleGraph } = this.environment;
-      const getModules = (ids: string[]) =>
-        ids.flatMap((id) => moduleGraph.getModuleById(id) ?? []);
-      const changed = path.resolve(file);
-      const extensions = getModules(
-        [...baseFiles].flatMap(([id, files]) => (files.has(changed) ? id : [])),
-      );
-      const updated = [...modules, ...extensions];
-      if (config.consumer === 'client') return updated;
-
-      // On the server, Astro drops the modules that the browser has too. So do
-      // here what Vite did for the file itself.
-      for (const module of extensions) moduleGraph.invalidateModule(module);
-
-      // Astro also keeps the CSS of a page until a CSS module changes.
-      const css = getConfigDeps(buildOptions).includes(changed)
-        ? [...styles.keys()]
-        : updated.map(({ id }) => cssIdOf(id ?? ''));
-      return [...updated, ...getModules(css)];
+      const { dependents, css } = getAffected(file, moduleGraph);
+      // On the server, Astro keeps the CSS of a page until a CSS module changes.
+      return config.consumer === 'client'
+        ? [...modules, ...dependents]
+        : [...modules, ...dependents, ...css];
     },
   };
 

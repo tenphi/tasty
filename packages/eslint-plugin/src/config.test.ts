@@ -433,6 +433,28 @@ describe('config reloading', () => {
     expect(states()).toEqual(['@b']);
   });
 
+  it.each([
+    ['tasty.config.js', 'module.exports = { states: %s };'],
+    ['states.json', '%s'],
+    ['states.cjs', 'module.exports = %s;'],
+  ])('notices an edit of %s, which Node keeps', (name, content) => {
+    const root = project();
+    const states = () => loadConfig(join(root, 'component.ts')).states;
+    const edit = (list: string) =>
+      write(root, name, content.replace('%s', list));
+    edit('["@a"]');
+    if (name !== 'tasty.config.js') {
+      write(
+        root,
+        'tasty.config.ts',
+        `import states from './${name}';\nexport default { states };`,
+      );
+    }
+    expect(states()).toEqual(['@a']);
+    edit('["@b"]');
+    expect(states()).toEqual(['@b']);
+  });
+
   // Types can lead to the whole app, and each file would be looked at again for
   // each file that is linted.
   it('does not follow an import of types', () => {

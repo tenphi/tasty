@@ -122,8 +122,12 @@ These changes are less common:
 - **React Aria:** a function as `className` works together with `styles`, and one as `style` with `tokens`.
 - **TypeScript:**
   - The types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.
+  - The types that a library publishes are much shorter for a component that extends another one. After six or seven steps, TypeScript stopped with an error.
   - With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once.
   - Ten or more components that extend each other, or a hundred names in `TastyNamedColors`, no longer make the check slow or stop it with an error. For each of these names, an editor suggests the opacities `.10` to `.90`. The others still work.
+  - `<Card.Title>` is an error when `Card` has no `elements`. Before, it only failed when it rendered. To add a component to another one, use `Object.assign(Card, { Title })`.
+  - A list of components, as in `[Small, Large].map((Text) => <Text />)`, type-checks. Before, it took up to a minute and gave an error.
+  - A component from `tasty(Base, …)` fits the type `FunctionComponent<Props>` of React.
   - A list in `modProps` needs no `as const`.
   - A recipe in `configure()` takes `@keyframes` and the other at-rules.
   - A component whose props are a union, such as `Accordion.Root` of Radix or a calendar with modes, keeps them in `tasty({ as })`: `collapsible` was an error.

@@ -223,6 +223,22 @@ type OmitEach<T, Keys extends PropertyKey> = T extends unknown
   ? Omit<T, Keys>
   : never;
 
+/**
+ * `Omit` that finds the names first. TypeScript takes the type of a component
+ * apart when it goes through a generic function, as in `[Small, Large].map()`.
+ * With a plain `Omit`, it compares each name with the props of every tag then,
+ * and stops with an error after 40 seconds.
+ *
+ * It ends in an `Omit`, which the types of a library can have in them. A `Pick`
+ * would list the props of the library there, without the ones that an app adds
+ * to `TastyCustomProps`.
+ */
+type OmitNames<T, Keys extends PropertyKey> = [Keys] extends [
+  infer Names extends PropertyKey,
+]
+  ? Omit<T, Names>
+  : never;
+
 /** The names in every member of a union. `keyof` has only the shared ones. */
 type KeyOfEach<T> = T extends unknown ? keyof T : never;
 
@@ -314,6 +330,13 @@ type SubElementComponents<E extends ElementsDefinition> = {
       >
   >;
 };
+
+/**
+ * Without `elements`, `E` is `Record<string, never>`. As a map, it would take
+ * any name, and `<Card.Titel>` would only fail when it renders.
+ */
+type OwnSubElements<E extends ElementsDefinition> =
+  E extends Record<string, never> ? unknown : SubElementComponents<E>;
 
 /**
  * Base type containing common properties shared between TastyProps and TastyElementOptions.
@@ -550,6 +573,9 @@ type TastyKeys<
  *
  * One `Omit` for the baseline and one for the `as` props: around both at once,
  * TypeScript 5 and 6 compare the props of every tag, for about 10 seconds.
+ *
+ * The `ref` is in here, because an intersection with this type has no name: the
+ * types that a library publishes would list each prop of each component.
  */
 export type TastyElementProps<
   K extends StyleList,
@@ -557,7 +583,7 @@ export type TastyElementProps<
   AsType extends ElementType = 'div',
   M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
-> = Omit<
+> = OmitNames<
   AllBasePropsWithMods<K>,
   Exclude<AsPropName<AsType>, TastyKeys<K, M, TP>> | 'style'
 > &
@@ -568,11 +594,12 @@ export type TastyElementProps<
   ResolveModProps<M> &
   ResolveTokenProps<TP> &
   WithVariant<V> &
-  Omit<
+  OmitNames<
     AllHTMLAttributes<HTMLElement>,
     AsPropName<AsType> | TastyKeys<K, M, TP>
   > &
-  OmitAsProps<AsType, TastyKeys<K, M, TP>>;
+  OmitAsProps<AsType, TastyKeys<K, M, TP>> &
+  RefAttributes<unknown>;
 
 /** Statics React itself reads, as a type (see `REACT_STATICS`). */
 type ReactStaticKey =
@@ -690,9 +717,7 @@ export type TastyPolymorphicComponent<
   V extends VariantMap,
   M extends ModPropsInput,
   TP extends TokenPropsInput,
-> = TastyFunctionComponent<
-  TastyElementProps<K, V, DefaultAs, M, TP> & RefAttributes<unknown>
->;
+> = TastyFunctionComponent<TastyElementProps<K, V, DefaultAs, M, TP>>;
 
 // What an editor suggests in options that don't match yet, such as an empty
 // name in `styleProps`: TypeScript takes the first overload for it. A component
@@ -717,7 +742,7 @@ export function tasty<
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP> & { call?: never },
-): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
+): TastyPolymorphicComponent<AsType, K, V, M, TP> & OwnSubElements<E>;
 
 /**
  * Extends a component. The `styles` merge over the ones of `Component`.
@@ -740,9 +765,11 @@ export function tasty<
 >(
   Component: C & ComponentType<Props>,
   options?: TastyProps<K, V, E, Props, M, TP>,
-): ComponentType<TastyExtensionProps<Props, DefaultProps, K, V, M, TP>> &
+): TastyFunctionComponent<
+  TastyExtensionProps<Props, DefaultProps, K, V, M, TP>
+> &
   ComponentStatics<C> &
-  (string extends keyof E ? unknown : SubElementComponents<E>);
+  OwnSubElements<E>;
 
 // The same as the first one, because TypeScript 7 reports only the errors of the
 // last one that takes as many arguments as the call.
@@ -767,7 +794,7 @@ export function tasty<
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP>,
-): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
+): TastyPolymorphicComponent<AsType, K, V, M, TP> & OwnSubElements<E>;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Implementation

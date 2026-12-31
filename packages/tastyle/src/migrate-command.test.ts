@@ -963,6 +963,23 @@ catalog:
     expect(output).toMatch(/still name Tasty 3\. .*\n {2}package\.json:15\n/);
   });
 
+  it('goes on after an error in one file', () => {
+    // No config has such a key, so the command isn't made for it.
+    const config = { '': 1, requires: '>=1.20.0' };
+    project({
+      'package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'tasty.config.json': config,
+      'src/Card.tsx': APP,
+    });
+    const { status, output } = migrate();
+    expect(status).toBe(0);
+    expect(output).toMatch(
+      /Not read\. .*\n {2}tasty\.config\.json {2}\(skipped by an error: .+\)\n/,
+    );
+    expect(JSON.parse(read('tasty.config.json'))).toEqual(config);
+    expect(read('src/Card.tsx')).toBe(APP_V4);
+  });
+
   it('lists what it leaves alone', () => {
     project({
       'package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),

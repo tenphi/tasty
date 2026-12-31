@@ -217,7 +217,7 @@ export function readGroups(texts, packages) {
     const files = new Map(
       paths.map((path) => [
         path,
-        migrateSource(texts.get(path), path, {
+        readFile(texts.get(path), path, {
           inTasty,
           libraries: names,
           lintConfigs,
@@ -239,6 +239,18 @@ export function readGroups(texts, packages) {
     ...group,
     reasons: reasonsForVersion4(group, texts, hasDefault),
   }));
+}
+
+/**
+ * What `migrateSource()` gives, or a file without changes and the `failure`: an
+ * odd line in one file must not keep all others from being changed.
+ */
+function readFile(text, path, project) {
+  try {
+    return migrateSource(text, path, project);
+  } catch (error) {
+    return { ...migrateSource('', path, project), text, failure: error };
+  }
 }
 
 /**

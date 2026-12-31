@@ -263,6 +263,13 @@ describe('styles that Tasty 4 reads in another way', () => {
     });
   });
 
+  it('leaves a value alone that has no words', () => {
+    const code = inTasty(
+      `tasty({ styles: { borderTop: '(', borderLeft: ',' } });`,
+    );
+    expect(migrate(code).notes).toEqual([]);
+  });
+
   it.each([
     [
       'of its own',

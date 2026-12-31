@@ -220,7 +220,8 @@ function fixBorderSide(value) {
       ? null
       : { value: `${value}px none`, kind: 'borderSide' };
   }
-  if (typeof value !== 'string' || value.match(GROUP).length > 1) return null;
+  if (typeof value !== 'string' || value.match(GROUP)?.length !== 1)
+    return null;
 
   const words = wordsOf(value);
   const { width, style, color } = readLine(words);

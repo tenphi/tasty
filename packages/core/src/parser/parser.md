@@ -127,19 +127,20 @@ Each `StyleParser` instance maintains its own LRU cache.
 
 | Order | Rule                                                                                       | Bucket   |
 |-------|--------------------------------------------------------------------------------------------|----------|
-| –     | Open end – a token with a quote, `(`, `[` or `/*` that nothing closes is dropped (dev warning): the CSS after it would be a part of the value. A quote also has to close on its line. | –        |
+| –     | Open end – a token is dropped (dev warning) when the browser would read the CSS after it as a part of the value: a quote, `(`, `[` or `/*` that nothing closes, a quote that is not closed on its line, a `\` with nothing or a line break after it, and an address that needs quotes (`url(it's.png)`). The same for `url(` written with an escape, and for more than 100 open parentheses. | –        |
+| –     | End of the rule – a token with a `{`, or with a `;` or `}` outside parentheses and quotes (`2x;`), is broken (dev warning). The `;` between the branches of `if()` stays: `if(media(print): 2x; else: 1x)`. | –        |
 | 0     | Double prefix (literal name) – `$$ident` → `--ident`; `##ident` → `--ident-color`. Function call form: `$$ident(args)` → `--ident(<processed args>)` (custom `@function` invocation; args parsed recursively). `##ident(args)` is broken (dev warning). **`@function` polyfill:** when a compiled closure is registered for `--ident` (via `configure({ polyfills: { functions: true } })`), the call is inlined into plain CSS instead of emitting `--ident(...)`; a recursion-cycle bail leaves the call untouched. | value    |
 | 0a    | Compound color – `#a+#b.N(+#c.N…)`: every `+`-separated operand is a hash token, with an optional opacity suffix. Matched before `#current` and replace-token lookup; each operand then goes through them (and the rules below) on its own. Operands are folded left to right into `color-mix(in srgb, <layer> N%, <below>)`. A layer that is visibly transparent (`transparent`, a `0%` fade, a zero alpha) or at `.0` is skipped, a layer over a transparent base is its fade, and a layer without a suffix replaces what is below it (dev warning). A token that joins anything else (`#a+1x`, `rgb(…)+#b.04`: a `#` token with a `+`, or a `+#` outside parentheses, strings and escapes) is dropped (dev warning). | color    |
 | 1     | URL – `url(` opens `inUrl`; everything to its `)` is a single token.                       | value    |
 | 2     | Custom property – `$ident` → `var(--ident)`; `($ident,fallback)` → `var(--ident, <processed fallback>)`. A name has letters, digits, `-`, `_` and characters outside ASCII, and doesn't start with `-`. An ident ending in `-color` is filed under both buckets (see note below). | value / color+value |
 | 3     | Hash token – `#xxxxxx` if valid hex → `var(--xxxxxx-color, #xxxxxx)`; otherwise `var(--name-color)`. A name has letters, digits, `-`, `_`, characters outside ASCII and CSS escapes. Any other `#` token (`#`, `#a/50`, `#a#b.25`, `#a.5%`) is dropped (dev warning). | color    |
-| 3a    | Stray sign – any other token with a `$`, `;`, `{` or `}` outside parentheses and quotes (`-$gap`, `$gap/2`, `$x.5`, `$fn(1x)`, `2x;`) is broken (dev warning). The `;` between the branches of `if()` is not one: `if(media(print): 2x; else: 1x)`. | –        |
+| 3a    | Stray sign – any other token with a `$` outside parentheses and quotes (`-$gap`, `$gap/2`, `$x.5`, `$fn(1x)`) is broken (dev warning). | –        |
 | 4     | Color function – name in list §12.2 followed by `(` (balanced). `light-dark()` is a color only when its arguments hold one, otherwise a value. | color / value |
 | 5     | User / other function – `ident(` not in color list; parse args recursively, hand off to `functions[name]` if provided; else rebuild with processed args. The `x` in `image-set()` is a resolution there, so `2x` stays. A `var()` whose fallback is a single color (`var(--accent, Highlight)`) is a color. | value / color |
 | 6     | Color fallback – `(#name, fallback)` → `var(--name-color, <processed fallback>)`. Supports unlimited nesting. Fallback can be another color token, nested color fallback, hex literal, or CSS color function. | color    |
 | 7     | Custom property fallback – `($ident, fallback)` → `var(--ident, <processed fallback>)`. If the ident ends with `-color` it is filed under **both** buckets (see §5 note), otherwise value. | color+value/value |
 | 8     | Auto-calc group – parentheses not preceded by identifier. See §6. One with a color in it (`(#a.5, #b)`, `(#a)`), or a fallback with something after it (`(#a, #b).5`), is dropped (dev warning): `calc()` takes no color. A reference with no `#name` in it, such as `$name-color`, is not a color here: it can hold a number. | value    |
-| 9     | Number, with or without a unit – `^[+-]?(\d*\.\d+\|\d+)([a-z][a-z0-9]*)?$`. A custom unit is replaced (see §6), any other is kept. | value    |
+| 9     | Number, with or without a unit – the number of §12.3, then `([a-z][a-z0-9]*)?`. A custom unit is replaced (see §6), any other is kept. | value    |
 | 10    | Value keyword – name in list §12.1, or a word with a vendor prefix (`-webkit-fill-available`). | value    |
 | 10b   | Color keyword – `transparent`, `currentcolor`, a CSS named color (`rebeccapurple`), or a non-deprecated system color (`canvas`, `highlight`, …), or `-webkit-focus-ring-color`. | color    |
 | 11    | Fallback                                                                                   | modifier |
@@ -207,8 +208,8 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 
 ## 9. Error Handling & Best-Effort Strategy
 
-- Parser never throws.
-- On unmatched `)` / premature EOF → treat remainder as raw modifier token.
+- Parser never throws, and ends soon: a value can be any text, because it can come from a user of the app.
+- On premature EOF → the token is dropped, see §5. A `)` that closes nothing stays in its token, a raw modifier.
 - Invalid unit number → leave token untouched, classify as modifier.
 - A token with a `$` that isn't a `$name`, such as `$a$b` → broken, see §5.
 
@@ -275,11 +276,13 @@ color-mix color-contrast contrast-color light-dark
 it is filed as a color only when its arguments hold one — `light-dark(#dark,
 #light)` is a color, `light-dark(1x, 2x)` is a value.
 
-### 12.3 CSS number (without exponent)
+### 12.3 CSS number
 
 ```
-^[+-]?(\d*\.\d+|\d+)$
+^[+-]?(\d*\.)?\d+(e[+-]?\d+)?$
 ```
+
+An `e` with no digits after it starts a unit: `1em`.
 
 ---
 
@@ -314,7 +317,7 @@ With `x: 'var(--gap)'` in `units`:
 | `$2xl`, `($2xl, 1x)`          | `var(--2xl)`, `var(--2xl, var(--gap))`: a name can start with a digit.          |
 | `-$gap`, `calc($gap/2)`       | Broken, with a dev warning: the value gives no CSS.                            |
 | Excess spaces/newlines         | Collapsed in output.                                                            |
-| `1e3x`                         | Invalid number → modifier.                                                      |
+| `1e3x`                         | `calc(1000 * var(--gap))`: JavaScript writes a small number as `5.5e-17`.       |
 | Unicode identifiers            | Names after `$` and `#`, modifiers as words.                                    |
 
 ---

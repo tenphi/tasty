@@ -27,6 +27,7 @@
  * ```
  */
 
+import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
@@ -151,6 +152,31 @@ function findBabelLoader(projectRequire: NodeRequire): string {
   }
 }
 
+/** The versions of what compiles the styles, and what is missing. */
+function getToolVersions(packageDir: string, projectDir: string): string {
+  const { resolve } = createRequire(import.meta.url);
+
+  return [
+    packageDir,
+    '@babel/core',
+    '@babel/helper-plugin-utils',
+    '@babel/types',
+    'babel-loader',
+    'jiti',
+  ]
+    .map((name) => {
+      try {
+        const file = resolve(`${name}/package.json`, {
+          paths: [packageDir, projectDir],
+        });
+        return JSON.parse(readFileSync(file, 'utf8')).version;
+      } catch {
+        return 'none';
+      }
+    })
+    .join();
+}
+
 /**
  * Next.js configuration wrapper for tasty-zero.
  * Configures both webpack and Turbopack bundlers automatically.
@@ -200,6 +226,10 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
           ? { config: tastyConfig }
           : {}),
       ...(allDeps.length > 0 ? { configDeps: allDeps } : {}),
+      // The plugin doesn't read it. Turbopack keeps a result, or an error, until
+      // a file or an option changes, also after a restart and between builds. It
+      // would not see that you updated this package, or installed a missing one.
+      toolVersions: getToolVersions(packageDir, projectDir),
     };
     const turbopackBabelOptions: Record<string, unknown> = {
       babelrc: false,

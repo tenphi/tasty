@@ -287,6 +287,35 @@ it('names the files of the configuration to Turbopack before Babel runs', () => 
   expect(context.callback).toHaveBeenCalledWith(null, 'code', 'map');
 });
 
+// Turbopack keeps a result, or an error, also after a restart and between builds.
+it('tells Turbopack when a package that compiles the styles is new', () => {
+  vi.spyOn(process, 'cwd').mockReturnValue(appDir);
+  const getOptions = () => {
+    const { rules } = (withTastyZero()() as any).turbopack;
+    const { loaders } = rules['*.{tsx,ts,jsx,js}'];
+    const [, plugin] = loaders[0].options.plugins[0];
+    const css = rules['tastyle-static.css'].loaders[0].options;
+    expect(css.toolVersions).toBe(plugin.toolVersions);
+    return plugin.toolVersions;
+  };
+  const { version } = JSON.parse(
+    fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8'),
+  );
+  const babelLoader = path.join(appDir, 'node_modules/babel-loader');
+
+  const before = getOptions();
+  fs.writeFileSync(
+    path.join(babelLoader, 'package.json'),
+    JSON.stringify({ version: '10.1.1' }),
+  );
+  const after = getOptions();
+  vi.restoreAllMocks();
+
+  expect(before).toContain(`${version},`);
+  expect(before).toContain(',none,');
+  expect(after).toBe(before.replace('none', '10.1.1'));
+});
+
 describe('withTastyZero with each version of Next.js', () => {
   const configFor = (version: string) => {
     const next = path.join(appDir, 'node_modules/next');

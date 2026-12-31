@@ -207,6 +207,8 @@ export default withTastyZero({
 
 **Turbopack**, the default bundler of Next.js 16, needs Next.js 15.3 or newer here. It passes options to `babel-loader` as JSON, so use `configFile` when the config has a function or a plugin.
 
+**What the config imports:** Next.js keeps the compiled files between builds. So list each file that the config imports in `configDeps`. For a package, list its `package.json`, such as `'./node_modules/@acme/tokens/package.json'`. Otherwise an update of the package doesn't change the CSS until you delete `.next`.
+
 **The CSS:** every file with `tastyStatic()` imports its own CSS, so you import none yourself. Next.js bundles it like any other CSS that a file imports:
 
 - A page loads the CSS of the files it uses. So put rules for every page, such as `tastyStatic('.heading', …)`, in a file that the root layout imports.

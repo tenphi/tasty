@@ -577,11 +577,19 @@ export class SheetManager {
     registry: RootRegistry,
     root: Document | ShadowRoot,
   ): SheetInfo {
-    const sheet = registry.sheets.at(-1);
+    const last = registry.sheets.at(-1);
     const max = this.config.maxRulesPerSheet || Infinity;
-    return sheet && sheet.ruleCount < max
-      ? sheet
-      : this.createSheet(registry, root);
+    if (last && last.ruleCount < max) return last;
+
+    // Otherwise a page that changes all day collects empty elements. The entry
+    // stays, because rules have the index of their sheet.
+    for (const info of registry.sheets) {
+      if (!info.ruleCount) {
+        info.sheet?.remove();
+        info.sheet = null;
+      }
+    }
+    return this.createSheet(registry, root);
   }
 
   /**

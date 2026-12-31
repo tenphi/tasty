@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import { createRequire } from 'module';
 import * as os from 'os';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
@@ -260,6 +261,30 @@ describe('withTastyZero in the dev server of webpack', () => {
     expect(isInFile(path.join(appDir, 'app.css'))).toBe(false);
     expect(isInFile(cssFile, 'javascript/auto')).toBe(false);
   });
+});
+
+// `babel-loader` names them only when it could compile a file. Turbopack would
+// keep an error of the configuration, also when it is right again.
+it('names the files of the configuration to Turbopack before Babel runs', () => {
+  const { turbopack } = withTastyZero({
+    configFile: './zero.config.ts',
+    configDeps: ['./theme.ts'],
+  })() as any;
+  const { loaders } = turbopack.rules['*.{tsx,ts,jsx,js}'];
+  // The last one runs first.
+  const { loader, options } = loaders.at(-1);
+  const context = {
+    getOptions: () => options,
+    addDependency: vi.fn(),
+    callback: vi.fn(),
+  };
+  createRequire(import.meta.url)(loader).call(context, 'code', 'map');
+
+  expect(context.addDependency.mock.calls).toEqual([
+    [path.resolve('zero.config.ts')],
+    [path.resolve('theme.ts')],
+  ]);
+  expect(context.callback).toHaveBeenCalledWith(null, 'code', 'map');
 });
 
 describe('withTastyZero with each version of Next.js', () => {

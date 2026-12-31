@@ -42,6 +42,7 @@
   },
   "files": [
     "dist",
+    "tastyle-config-loader.cjs",
     "tastyle-static-loader.cjs",
     "tastyle-static.css"
   ],

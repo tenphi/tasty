@@ -83,7 +83,7 @@ These changes are less common:
 - **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. It writes the rules of a class in the order that a component has, takes `as const` and `satisfies Styles`, and works in every file of the Pages Router. An error points at the value that is not static.
 - **A counter style or a function of a component** wins over the one with the same name in the configuration, whichever file comes later.
-- **`withTastyZero()`** no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`. With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail. It keeps a Turbopack rule that you have for the same files. With webpack, a rule of another wrapper that uses `babel-loader` no longer keeps your calls from being compiled.
+- **`withTastyZero()`** no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`. With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail. It keeps a Turbopack rule that you have for the same files. After a mistake in the `configFile`, Turbopack compiles the app again when you correct it. Before, the error stayed until you deleted `.next`. With webpack, a rule of another wrapper that uses `babel-loader` no longer keeps your calls from being compiled.
 
 **What gets better in styles**
 

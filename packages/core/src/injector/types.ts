@@ -152,10 +152,6 @@ export interface SheetInfo {
 
 export interface RootRegistry {
   root: WeakRef<Document | ShadowRoot>;
-  /**
-   * In the order of the page. One that was removed leaves a hole, which
-   * `forEach()` and `map()` skip, unlike `for…of`.
-   */
   sheets: SheetInfo[];
   /** className -> outstanding `inject()` references; 0 means nobody holds a handle */
   pinCounts: Map<string, number>;

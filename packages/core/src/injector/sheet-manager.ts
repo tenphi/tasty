@@ -577,19 +577,18 @@ export class SheetManager {
     registry: RootRegistry,
     root: Document | ShadowRoot,
   ): SheetInfo {
-    const { sheets } = registry;
-    const last = sheets.at(-1);
+    const last = registry.sheets.at(-1);
     const max = this.config.maxRulesPerSheet || Infinity;
     if (last && last.ruleCount < max) return last;
 
-    // Otherwise a page that changes all day collects empty ones. The index of
-    // the others can't change: their rules have it.
-    sheets.forEach(({ ruleCount, sheet }, index) => {
-      if (sheet && !ruleCount) {
-        sheet.remove();
-        delete sheets[index];
+    // Otherwise a page that changes all day collects empty elements. The entry
+    // stays, because rules have the index of their sheet.
+    for (const info of registry.sheets) {
+      if (!info.ruleCount) {
+        info.sheet?.remove();
+        info.sheet = null;
       }
-    });
+    }
     return this.createSheet(registry, root);
   }
 
@@ -634,7 +633,7 @@ export class SheetManager {
   getCSSText(registry: RootRegistry): string {
     const cssChunks: string[] = [];
 
-    registry.sheets.forEach((sheetInfo) => {
+    for (const sheetInfo of registry.sheets) {
       try {
         const text = sheetInfo.sheet?.textContent;
         const sheet = text ? null : this.getCSSSheet(sheetInfo);
@@ -643,7 +642,7 @@ export class SheetManager {
       } catch (error) {
         console.warn('[Tasty] Failed to read CSS from sheet:', error);
       }
-    });
+    }
 
     return cssChunks.join('\n');
   }
@@ -717,7 +716,7 @@ export class SheetManager {
       );
     } else {
       // Remove all <style> elements
-      registry.sheets.forEach(({ sheet }) => sheet?.remove());
+      for (const { sheet } of registry.sheets) sheet?.remove();
       (raw as HTMLStyleElement | undefined)?.remove();
     }
 

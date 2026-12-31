@@ -121,6 +121,19 @@ tester.run('require-default-state', rule, {
         });
       `,
     },
+    // The same in a sub-element.
+    `import { tasty } from '@tastyle/react';
+      tasty({
+        styles: { Row: { Icon: { color: { hovered: '#purple' } } } },
+        variants: { primary: { Row: { Icon: { color: '#white' } } } },
+      });`,
+    // The map extends the one of the recipe next to it.
+    `import { tasty } from '@tastyle/react';
+      tasty({ styles: {
+        recipe: 'input',
+        border: { invalid: '#danger' },
+        Icon: { recipe: 'icon', color: { invalid: '#danger' } },
+      } });`,
     // A spread may carry the default.
     {
       code: `
@@ -164,13 +177,39 @@ tester.run('require-default-state', rule, {
       `,
       errors: [{ messageId: 'emptyDefaultState' }],
     },
+    // With a recipe too, `undefined` does nothing, and a recipe of the root
+    // gives nothing to a sub-element.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: {
+          recipe: 'input',
+          border: { _: undefined, invalid: '#danger' },
+          Icon: { color: { invalid: '#danger' } },
+        } });
+      `,
+      errors: [
+        { messageId: 'emptyDefaultState' },
+        { messageId: 'missingDefaultState' },
+      ],
+    },
     // No variant sets this style.
     {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({
           styles: { border: { 'type=primary': '#clear' } },
-          variants: { primary: { fill: '#white' } },
+          variants: { primary: { fill: '#white', Icon: { border: true } } },
+        });
+      `,
+      errors: [{ messageId: 'missingDefaultState' }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: { Icon: { border: { 'type=primary': '#clear' } } },
+          variants: { primary: { border: true, Title: { border: true } } },
         });
       `,
       errors: [{ messageId: 'missingDefaultState' }],

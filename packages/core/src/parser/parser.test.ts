@@ -1401,6 +1401,28 @@ describe('#current color token', () => {
     vi.unstubAllEnvs();
   });
 
+  test('a stable fraction in minmax() has a warning', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* noop */
+    });
+
+    parser.process('repeat(auto-fill, minmax(32x, 1.5sf))');
+    expect(warnSpy.mock.calls).toEqual([
+      [
+        `[Tasty] "minmax(32x, 1.5sf)": the browser can't read a minmax() in ` +
+          'another, and "1.5sf" is one. Write "1.5fr".',
+      ],
+    ]);
+    warnSpy.mockClear();
+
+    parser.process('repeat(2, 1sf) minmax(32x, 1fr) 2sf');
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    warnSpy.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   test('#current with opacity is allowed in predefined tokens', () => {
     vi.stubEnv('NODE_ENV', 'development');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {

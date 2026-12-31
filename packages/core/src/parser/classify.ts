@@ -673,6 +673,15 @@ export function classify(
     );
     if (!parsedInner) return BROKEN;
     checkMath(token, parsedInner, opts);
+    checkInDevBuild(() => {
+      const [unit] = (fname === 'minmax' && inner.match(/[\d.]+sf\b/)) || [];
+      if (unit && parsedInner.output.includes('minmax('))
+        warnOnceInDevBuild(
+          `nested-minmax:${token}`,
+          `"${token}": the browser can't read a minmax() in another, and ` +
+            `"${unit}" is one. Write "${unit.replace('sf', 'fr')}".`,
+        );
+    });
     // The fallback of `var(--x,)` is empty, which is not the same as none.
     const isEmptyFallback =
       /^(var|env|attr)$/.test(fname) && /,\s*$/.test(inner);

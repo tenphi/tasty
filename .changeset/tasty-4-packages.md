@@ -97,6 +97,7 @@ These changes are less common:
 
 - **Values that did nothing work now:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. In `transition`, `maxHeight` and every other name of a style, such as `svgFill`.
 - **Replace tokens** can have several parts, as in `$ring: '0 0 0 1bw #focus'`, and a custom unit can use tokens and other units.
+- **`units` can change a unit of CSS**, such as `px` to `rem`, and tokens such as `$gap` keep their built-in values.
 - **A hex color as an `initialValue`** in `'@property'`, `useProperty()` and `configure({ properties })` works. Browsers ignored the rule, so the property could not animate.
 - **A type with several options** in a `@function`, such as `'<number> | <percentage>'`, works. Browsers ignored the function.
 - **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.

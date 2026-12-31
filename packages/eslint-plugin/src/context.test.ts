@@ -154,3 +154,31 @@ it('says once that files that import from Tasty 3 are not checked', () => {
   expect(warn.mock.lastCall?.[0]).toContain("'@tenphi/tasty' is Tasty 3");
   warn.mockRestore();
 });
+
+it('reads each variable once when variables take turns', () => {
+  const names = [...'abcdefghij'];
+  // Every variable gets the value of three others, as in a generated parser.
+  const turns = [1, 2, 3].flatMap((step) =>
+    names.map((name, i) => `${name} = ${names[(i + step) % names.length]};`),
+  );
+  const code = `
+    import { mergeStyles } from '@tastyle/react';
+    export function merge() {
+      let ${names.join(', ')};
+      ${turns.join(' ')}
+      a = { fontSize: '14px' };
+      return FINAL;
+    }
+  `;
+  const lint = (final: string) =>
+    new Linter()
+      .verify(code.replace('FINAL', final), {
+        plugins: { tasty: plugin as never },
+        rules: { 'tasty/prefer-shorthand-property': 'error' },
+      })
+      .map(({ message }) => message);
+
+  // With a path for each order of the variables, this took minutes.
+  expect(lint('b')).toEqual([]);
+  expect(lint('mergeStyles(b)')).toEqual([expect.stringContaining('fontSize')]);
+});

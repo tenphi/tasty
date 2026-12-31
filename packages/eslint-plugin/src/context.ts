@@ -464,7 +464,8 @@ export class TastyContext {
   private moduleSources = new Map<string, string>();
   private importSources: Set<string>;
   private mergeFunctions: ReadonlySet<string>;
-  private resolving = new Set<TSESTree.Node>();
+  /** The variables that the running search for a style context has read. */
+  private readVariables = new Set<Scope.Variable>();
   private ownedPatterns: RegExp[] | undefined;
   private externalElements = new WeakMap<TSESTree.Node, boolean>();
   private elementStyleProps = new WeakMap<
@@ -1159,34 +1160,28 @@ export class TastyContext {
    * them as styles all the same.
    */
   getStyleContext(node: TSESTree.Node): StyleContext | null {
-    // While another node is resolved, the answer can depend on that one.
-    if (this.resolving.size > 0) return this.resolveStyleContext(node);
+    // Within a search, a null can come from a variable that was read before.
+    if (this.readVariables.size > 0) return this.resolveStyleContext(node);
 
     let result = this.facts.styleContexts.get(node);
     if (result === undefined) {
       result = this.resolveStyleContext(node);
+      this.readVariables.clear();
       this.facts.styleContexts.set(node, result);
     }
     return result;
   }
 
   private resolveStyleContext(node: TSESTree.Node): StyleContext | null {
-    // A binding can lead back into the object being resolved (`a = { X: a }`).
-    if (this.resolving.has(node)) return null;
-    this.resolving.add(node);
-    try {
-      if (node.type === 'ObjectExpression') {
-        const flow = conditionalFlowRoot(node);
-        if (flow !== node) return this.getStyleContext(flow);
-      }
-      return (
-        this.getDirectStyleContext(node) ??
-        this.getBindingStyleContext(node) ??
-        this.getAssertedStyleContext(node)
-      );
-    } finally {
-      this.resolving.delete(node);
+    if (node.type === 'ObjectExpression') {
+      const flow = conditionalFlowRoot(node);
+      if (flow !== node) return this.getStyleContext(flow);
     }
+    return (
+      this.getDirectStyleContext(node) ??
+      this.getBindingStyleContext(node) ??
+      this.getAssertedStyleContext(node)
+    );
   }
 
   /**
@@ -1217,6 +1212,11 @@ export class TastyContext {
     const variable = this.findVariable(target, target.name);
     if (!variable || /^(?:module|global)$/.test(variable.scope.type))
       return null;
+
+    // A variable can lead back to itself (`a = { X: a }`), and variables that
+    // take turns (`a = b; b = c; c = a`) have too many paths to follow each.
+    if (this.readVariables.has(variable)) return null;
+    this.readVariables.add(variable);
 
     for (const reference of variable.references ?? []) {
       if (!reference.isRead() || reference.identifier === target) continue;

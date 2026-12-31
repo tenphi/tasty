@@ -592,16 +592,17 @@ type ReactStaticKey =
 /**
  * The statics of a component that are components themselves — a `tasty()`
  * base's sub-elements (`Card.Title`) — which its extension keeps.
+ *
+ * `Exclude` also makes it one type for a union: `ComponentType` is one, and from
+ * plain `keyof C` each extension of an extension got twice as many members.
  */
 export type ComponentStatics<C> = {
   [
-    Key in keyof C as Key extends ReactStaticKey
+    Key in Exclude<keyof C, ReactStaticKey> as C[Key] extends string
       ? never
-      : C[Key] extends string
-        ? never
-        : C[Key] extends ElementType
-          ? Key
-          : never
+      : C[Key] extends ElementType
+        ? Key
+        : never
   ]: C[Key];
 };
 

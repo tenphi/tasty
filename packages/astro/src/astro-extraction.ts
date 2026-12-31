@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { readdir, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -206,14 +207,12 @@ export async function extractAstroCSS(options: {
   site?: URL;
 }): Promise<void> {
   const outputDir = fileURLToPath(options.dir);
-  const paths = await findHTMLFiles(outputDir);
-  const pages = (
-    await Promise.all(
-      paths.map(async (path) =>
-        parseExtractablePage(path, await readFile(path, 'utf8')),
-      ),
-    )
-  ).filter((page): page is ExtractablePage => page !== null);
+  const pages: ExtractablePage[] = [];
+  // One by one: a large site has more pages than a process can have open files.
+  for (const path of await findHTMLFiles(outputDir)) {
+    const page = parseExtractablePage(path, readFileSync(path, 'utf8'));
+    if (page) pages.push(page);
+  }
   if (pages.length === 0) return;
   validateExtractedURLs(pages, options.assetsPrefix, options.site);
 

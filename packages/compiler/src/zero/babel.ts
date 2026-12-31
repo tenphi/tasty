@@ -371,6 +371,14 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
   return {
     name: 'tasty-zero',
 
+    // Next.js has one list of parser plugins for all files. But in a `.ts` file,
+    // `<Type>value` and `<T>(value: T) => …` are not JSX.
+    manipulateOptions({ filename }: { filename?: string }, parserOpts) {
+      if (options.cssFile && /\.[cm]?ts$/.test(filename ?? '')) {
+        parserOpts.plugins = parserOpts.plugins?.filter((it) => it !== 'jsx');
+      }
+    },
+
     pre(this: PluginState) {
       // Babel reuses this plugin instance across files, and another build,
       // `withTastyNext()` or `/zero` `configure()` may have replaced the

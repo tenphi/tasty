@@ -48,12 +48,12 @@ function bundlerOptions(options: TastyZeroNextOptions) {
   const [, code, css] = webpack.module.rules;
   expect(code.test.test('app/page.tsx')).toBe(true);
 
+  const turbopack =
+    config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options;
   return {
     turbopack: {
-      babel: config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options,
-      plugin:
-        config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options
-          .plugins[0],
+      babel: turbopack,
+      plugin: turbopack.plugins[0],
       css: config.turbopack.rules['tastyle-static.css'].loaders[0],
       only: 'tastyle-static.css',
     },
@@ -349,6 +349,29 @@ it('tells Turbopack when a package that compiles the styles is new', () => {
   expect(before).toContain(',none,');
   expect(after).toBe(before.replace('none', '10.1.1'));
 });
+
+it.each(['turbopack', 'webpack'] as const)(
+  'reads the syntax of TypeScript with %s',
+  (bundler) => {
+    const { babel, plugin } = bundlerOptions({})[bundler];
+    const read = (file: string, code: string) =>
+      transformSync(code, {
+        parserOpts: babel.parserOpts,
+        plugins: [[babelPlugin, plugin[1]]],
+        babelrc: false,
+        configFile: false,
+        filename: path.join(appDir, file),
+      })!.code;
+
+    // Neither is JSX in a `.ts` file.
+    const generic = 'const id = <T>(value: T) => <string>value;';
+    expect(read('app/id.ts', generic)).toMatch(/=> <string> ?value;/);
+    const element = 'const a = <b>{1 as number}</b>;';
+    expect(read('app/page.tsx', element)).toBe(element);
+    const accessor = 'class A {\n  @field accessor b = 1;\n}';
+    expect(read('app/a.ts', accessor)).toContain('accessor b = 1');
+  },
+);
 
 describe('withTastyZero with each version of Next.js', () => {
   const configFor = (version: string) => {

@@ -1,9 +1,10 @@
+import type * as FileSystem from 'node:fs/promises';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { computeStyles, resetConfig } from '@tastyle/core';
 import { hashAtRule } from '@tastyle/core/src/utils/hash';
@@ -14,6 +15,18 @@ import type {
   ServerStyleArtifact,
   ServerStyleArtifactKind,
 } from '@tastyle/core/src/ssr/collector';
+
+/** How many files are open at once, and the most of them. */
+const reads = vi.hoisted(() => ({ open: 0, most: 0 }));
+
+vi.mock('node:fs/promises', async (load) => {
+  const fs = await load<typeof FileSystem>();
+  const readFile = async (path: string, encoding: 'utf8') => {
+    reads.most = Math.max(reads.most, ++reads.open);
+    return fs.readFile(path, encoding).finally(() => reads.open--);
+  };
+  return { ...fs, readFile };
+});
 
 const tempDirs: string[] = [];
 
@@ -146,6 +159,21 @@ describe('Astro build-wide CSS extraction', () => {
     expect(index).toContain('data-tastyle-ssr nonce="abc"');
     expect(index).not.toContain('<style data-tastyle-ssr');
     expect(index.match(/<link rel="stylesheet"/g)).toHaveLength(2);
+  });
+
+  // A process can have 4,096 or 8,192 of them, and a large site has more pages.
+  it('does not open all pages at once', async () => {
+    const page = html([artifact('a', 'chunk', '.a { color: red; }', 0)]);
+    const root = await makeOutput(
+      Object.fromEntries(
+        Array.from({ length: 20 }, (_, i) => [`${i}/index.html`, page]),
+      ),
+    );
+    reads.most = 0;
+    await runBuild(root, { css: { mode: 'extract' } });
+
+    expect(reads.most).toBeLessThan(2);
+    expect(await read(root, '19/index.html')).toContain('<link ');
   });
 
   it.each(['images/icon.svg', '../fonts/brand.woff2', '#document-filter'])(

@@ -155,7 +155,12 @@ export function findUnsafeCSSResource(
     }
 
     const identifier = readCSSIdentifier(css, index);
-    if (!identifier || css[identifier.end] !== '(') continue;
+    if (!identifier) continue;
+    if (css[identifier.end] !== '(') {
+      // Each letter would start a word again otherwise.
+      index = identifier.end - 1;
+      continue;
+    }
 
     const functionName = identifier.name.toLowerCase();
     if (functionName !== 'url') {

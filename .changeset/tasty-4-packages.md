@@ -74,6 +74,7 @@ These changes are less common:
   - A page without a `<head>` keeps its doctype first, so the browser doesn't render it in quirks mode.
   - A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives.
   - A page keeps its `Astro.response.statusText`.
+  - A site with many pages builds faster with `css: { mode: 'extract' }`: the check of the URLs took most of that step. And thousands of pages no longer stop the build with "too many open files".
   - The first page that you open in `astro dev` after an install no longer gets two copies of Tasty, also with the Cloudflare adapter.
 - **An SVG with its own `<style>`** in a data URL no longer ends the CSS of the page.
 - **With a CSP nonce**, all components keep their styles after a navigation and when the content of a `<Suspense>` boundary arrives. In Next.js, the styles of Server Components need a `TastyRegistry` above them then.
@@ -83,7 +84,13 @@ These changes are less common:
 - **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. It writes the rules of a class in the order that a component has, takes `as const` and `satisfies Styles`, and works in every file of the Pages Router. An error points at the value that is not static.
 - **A counter style or a function of a component** wins over the one with the same name in the configuration, whichever file comes later.
-- **`withTastyZero()`** no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`. With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail. It keeps a Turbopack rule that you have for the same files. Turbopack compiles the app again when you correct a mistake in the `configFile`, install a missing package such as `jiti`, or update Tasty. Before, the error or the old CSS stayed until you deleted `.next`. With both bundlers, a file that extends a base from another file gets its new styles when you edit the base. With webpack, a rule of another wrapper that uses `babel-loader` no longer keeps your calls from being compiled.
+- **`withTastyZero()`:**
+  - It no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`.
+  - When you edit a base, the files that extend it get its new styles, also in a build that keeps `.next/cache`.
+  - Turbopack compiles the app again when you correct a mistake in the `configFile`, install a missing package such as `jiti`, or update Tasty. Before, the error or the old CSS stayed until you deleted `.next`.
+  - A generic arrow function `<T>(value: T) => …` or a cast `<Type>value` in a `.ts` file no longer stops the build.
+  - With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail. It keeps a Turbopack rule that you have for the same files.
+  - With webpack, a rule of another wrapper that uses `babel-loader` no longer keeps your calls from being compiled.
 
 **What gets better in styles**
 
@@ -111,7 +118,7 @@ These changes are less common:
 
 - **Default props:** a component takes a default for the style props, mod props and token props that it lists, as in `tasty({ modProps: ['size'], size: 'large' })`, and for a prop of a `propHandlers` plugin. Before, it became an attribute. In an extension, `styles`, `mods` and `tokens` win over such a default now: `<Title styles={{ preset: 'h2' }} />` for `tasty(Text, { preset: 'h1' })`.
 - **React Aria:** a function as `className` works together with `styles`, and one as `style` with `tokens`.
-- **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function. With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once. A list in `modProps` needs no `as const`. A recipe in `configure()` takes `@keyframes` and the other at-rules. A component whose props are a union, such as `Accordion.Root` of Radix or a calendar with modes, keeps them in `tasty({ as })`: `collapsible` was an error.
+- **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function. With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once. Nor do ten or more extensions in a row take seconds, or give an error. A hundred names in `TastyNamedColors` no longer slow every component down or stop a library from publishing its types: an editor suggests the opacities `.10` to `.90` for each name, and others still work. A list in `modProps` needs no `as const`. A recipe in `configure()` takes `@keyframes` and the other at-rules. A component whose props are a union, such as `Accordion.Root` of Radix or a calendar with modes, keeps them in `tasty({ as })`: `collapsible` was an error.
 - **Batching:** with `batchInjection: true`, a render that React throws away no longer lets a later layout effect measure an element without its styles. The warning about a missing provider doesn't show when the provider is only further down.
 - **Collection of unused styles** no longer takes the styles of a component that is about to come back, as in a `<Suspense>` boundary. `cleanup()` deletes only what an earlier call found unused too.
 - **`useGlobalStyles()`** with an `id` follows a selector that changes while the styles stay the same.

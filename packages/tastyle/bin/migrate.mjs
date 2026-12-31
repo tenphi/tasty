@@ -310,6 +310,11 @@ function collect() {
     skipped: groups.filter((group) => !active.includes(group) && group.inTasty),
     unread: [
       ...unread,
+      ...files.flatMap(([path, { failure }]) =>
+        failure
+          ? [{ path, reason: `skipped by an error: ${messageOf(failure)}` }]
+          : [],
+      ),
       ...linesOf(files, linesIn('unread')).map((item) => ({
         ...item,
         reason: errorIn(item.path),

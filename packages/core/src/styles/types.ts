@@ -54,10 +54,13 @@ export interface TastyPresetNames {}
 type PresetNameKey = Extract<keyof TastyPresetNames, string>;
 type PresetName = [PresetNameKey] extends [never] ? string : PresetNameKey;
 
-type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-type OpaquePercentage = '' | `.${Digit}` | `.${Digit}${Digit}`;
+/**
+ * What an editor suggests after a name. Others work too, but each one here is a
+ * type for each registered color, which slows the check of every component.
+ */
+type Opacity = '' | `.${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}0`;
 type ColorValue =
-  | `#${NamedColor}${OpaquePercentage}`
+  | `#${NamedColor}${Opacity}`
   | `rgb(${string})`
   | `hsl(${string})`
   | `okhsl(${string})`

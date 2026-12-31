@@ -263,6 +263,13 @@ describe('styles that Tasty 4 reads in another way', () => {
     });
   });
 
+  it('leaves a value alone that has no words', () => {
+    const code = inTasty(
+      `tasty({ styles: { borderTop: '(', borderLeft: ',' } });`,
+    );
+    expect(migrate(code).notes).toEqual([]);
+  });
+
   it.each([
     [
       'of its own',
@@ -448,6 +455,22 @@ describe('styles that Tasty 4 reads in another way', () => {
     ['an object with its type', `const a: CSSProperties = { marginTop: 1 };`],
     ['a style of plain CSS', `tasty({ style: { marginTop: 1 } });`],
     ['a test of the CSS', `expect(a).toHaveStyle({ marginTop: '1px' });`],
+    [
+      'an object for a prop of another library',
+      `const cardStyles = { '&::before': {} }; <div css={cardStyles} />;`,
+    ],
+    [
+      'a function of another library',
+      `import { css } from '@emotion/css'; const getStyles = () => ({ card: css({ '&::before': {}, outline: 'thin' }) });`,
+    ],
+    [
+      'a hook of another library',
+      `import { makeStyles } from '@mui/styles'; const useStyles = makeStyles(() => ({ root: { '&::before': {}, marginTop: 1 } }));`,
+    ],
+    [
+      'a component of another library',
+      `import { Box, Input } from '@mantine/core'; const boxStyles = { '&::before': {} }; <Box sx={[boxStyles]}><Input styles={{ '&::before': {} }} /></Box>;`,
+    ],
     ['other objects', `const chart = { marginTop: 1, transition: b };`],
   ])('does not touch %s', (_name, code) => {
     expect(converted(inTasty(code))).toBe(inV4(code));

@@ -199,7 +199,7 @@ describe('custom color function plugin (no core special-casing)', () => {
       );
     });
 
-    it('takes `none`, and any alpha', () => {
+    it('takes `none`, an exponent, and any alpha', () => {
       vi.stubEnv('NODE_ENV', 'development');
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
         /* noop */
@@ -209,6 +209,9 @@ describe('custom color function plugin (no core special-casing)', () => {
         parseStyle('okhsl(0 0% 50% / $alpha)').output,
       );
       parseStyle('okhsl(.5turn 80% 50% / calc(1 / 2))');
+      expect(parseStyle('okhsl(7e-15 8e1% 5e-1)').output).toBe(
+        parseStyle('okhsl(0 80% 50%)').output,
+      );
       expect(warnSpy).not.toHaveBeenCalled();
     });
 

@@ -787,14 +787,9 @@ export function classify(
     return processed ? { bucket: Bucket.Value, processed } : BROKEN;
   }
 
-  // 9b. Unknown numeric+unit → treat as literal value (e.g., 1fr)
-  if (/^[+-]?(?:\d*\.\d+|\d+)[a-z%]+$/.test(token)) {
-    return { bucket: Bucket.Value, processed: token };
-  }
-
-  // 9c. Plain unit-less numbers should be treated as value tokens (e.g.,
-  // numeric arguments in custom style handlers).
-  if (RE_NUMBER.test(token)) {
+  // 9b. A number with a unit of CSS (`1fr`), and one without a unit, such as an
+  // argument of a custom style handler.
+  if (RE_RAW_UNIT.test(token) || RE_NUMBER.test(token)) {
     return { bucket: Bucket.Value, processed: token };
   }
 

@@ -290,6 +290,19 @@ describe('StyleProcessor', () => {
     expect(result.groups[0].values[0]).toBe('6px'); // raw unit: 0.75 * 8px = 6px
   });
 
+  test('parses an exponent, but not the `e` of a unit', () => {
+    const { values } = parser.process('5e-1x -1.5e-7r 2E3x 4e2 1e-7px 1em')
+      .groups[0];
+    expect(values).toEqual([
+      '4px',
+      'calc(-1.5e-7 * var(--radius))',
+      '16000px',
+      '4e2',
+      '1e-7px',
+      '1em',
+    ]);
+  });
+
   test('parses negative unit values', () => {
     const result = parser.process('-2x -.5r');
     expect(result.groups[0].values).toEqual([

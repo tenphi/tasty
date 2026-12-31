@@ -148,11 +148,13 @@ export const RE_STRAY_SIGN = /^[^("'\\]*\$|\$[^()"'\\]*$/;
 /** A value that is a single `name(args)` call: captures the name and the args. */
 export const RE_FUNC_CALL = /^([a-z][a-z0-9-]*)\((.+)\)$/i;
 
-export const RE_UNIT_NUM = /^[+-]?(?:\d*\.\d+|\d+)([a-z][a-z0-9]*)$/;
-export const RE_NUMBER = /^[+-]?(?:\d*\.\d+|\d+)$/;
+/** JavaScript writes what is left of a sum such as `.1 + .2 - .3` as `5.5e-17`. */
+export const NUMBER = String.raw`[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?`;
+export const RE_UNIT_NUM = new RegExp(`^${NUMBER}([a-z][a-z0-9]*)$`);
+export const RE_NUMBER = new RegExp(`^${NUMBER}$`);
 export const RE_HEX = /^(?:[0-9a-f]{3,4}|[0-9a-f]{6}(?:[0-9a-f]{2})?)$/;
 // Matches raw CSS unit values like "8px", "1rem", "0.5em" - captures number and unit separately
-export const RE_RAW_UNIT = /^([+-]?(?:\d*\.\d+|\d+))([a-z%]+)$/;
+export const RE_RAW_UNIT = new RegExp(`^(${NUMBER})([a-z%]+)$`);
 
 const CANONICAL_FUNC_CASE = new Map([
   ['translatex', 'translateX'],

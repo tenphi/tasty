@@ -197,7 +197,7 @@ applyOverrides(base, { fill: { hovered: '#active' } });
 | `argument` | Zero-based argument index, or `'all'` to inspect every argument. |
 | `kind: 'styles'` | The argument itself is a Tasty style object. |
 | `kind: 'options'` | The argument contains `styles` and/or `variants`; each variant is a style object. Other options are ignored. |
-| `partial` | Defaults to `false`. Set to `true` for helpers that merge partial overrides into existing styles. Allows state maps without a default state and disables shorthand fixes that could overwrite a base style. Variants remain independent definitions, like `tasty(Base, options)`. |
+| `partial` | Defaults to `false`. Set to `true` for helpers that merge partial overrides into existing styles. Allows state maps without a default state and disables shorthand fixes that could overwrite a base style. Variants always work this way, as in `tasty()`. |
 
 Signatures are keyed by the **exported name**, so named import aliases work.
 Default imports, namespace calls, local functions, and imports from unlisted

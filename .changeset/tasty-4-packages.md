@@ -30,7 +30,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - `fill` takes one color: `'#surface+#dark.04'`, not `'#surface #dark.04'` or `'#dark 4%, #surface'`.
 - In `transition`, the first time is the duration and the second is the delay: `'fill ease-in 0.1s'` takes 0.1 seconds. `transition: 'fill'` is only the color: for the image, add `image`. In `'border 1s, theme 2s'`, the border takes 2 seconds, but in `'borderTop 1s, theme 2s'`, the top border keeps 1 second: an entry for one property wins over a group.
 - In `border: '2bw dashed, #red top'`, the top side is `2bw dashed` too.
-- A style wins over the one that its name starts with, and a CSS longhand over its shorthand, in any order: `overflowX` over `overflow`, `alignSelf` over `placeSelf`. To drop the `overflowX` of any component below, write `overflowX: null`. In the same way, a plain CSS property and a logical style win over the style that also sets them: `borderRadius` over `radius`, `inlinePadding` over `padding`. So does a variable that `preset` or `color` also sets, such as `$icon-size`.
+- The more exact style wins, in any order: `overflowX` over `overflow`, `alignSelf` over `placeSelf`, a plain CSS property such as `borderRadius` over `radius`, and a logical style such as `inlinePadding` over `padding`. So does a variable that `preset` or `color` also sets, such as `$icon-size`. To drop the `overflowX` of a component that you extend, write `overflowX: null`.
 - A number in `lineHeight` is a ratio. Write `'20px'`, not `20`.
 - Tasty ignores a state key that it can't read, such as `hovered focused` with no operator or `@media(w < 600)` with no unit, and warns. Tasty 3 could apply the value in other states.
 - A word that a style doesn't know gives a warning, not the default of the style. The word `longhand` is gone: write `padding: '2x inherit'`.
@@ -47,7 +47,7 @@ These changes are less common:
 - An alias can't have a name of Tasty or CSS, such as `@layer`, and no preset can have the name `normal`.
 - Call `configure()` before `useGlobalStyles()` and `injectGlobal()`.
 - `useRawCSS()` and `injectRawCSS()` win over every other rule of the same weight. A rule of a component weighs as much as two classes. With an `id`, an empty string removes the CSS.
-- When the styles of a `useGlobalStyles()` or `useRawCSS()` call change, they keep their place on the page. They no longer win over a later call that sets the same style.
+- When the styles of a `useGlobalStyles()` call change, or of `useRawCSS()` with an `id`, they keep their place on the page. They no longer win over a later call that sets the same style.
 - A custom handler for several styles needs `defineHandler()`. One for `fill` no longer replaces `image` and the `background*` styles.
 - With `withTastyZero()`, remove the option `output` and the file `public/tasty.css`, and start each path in `url()` from the root. A page gets only the rules of the files it uses.
 - `tastyStatic()` stops the build when a key is a variable, or when the file in `configFile` has no default export.
@@ -63,14 +63,16 @@ These changes are less common:
 - **`cacheComponents` in Next.js:** the page has the CSS of `configure()` once, not three times, so it no longer wins over the global styles of the page.
 - **`withTastyNext()`:** an edit of the configuration shows in `next dev` without a restart.
 - **The Next.js wrappers** take and return the `NextConfig` type of your version, so a typed `next.config.ts` compiles. A config that is a function or a promise gives an error. Before, it was lost.
-- **Hydration:** the server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same one. The browser no longer writes the global styles and the at-rules of client components again, so a font that can't be cached doesn't load twice. When `useGlobalStyles()`, `useRawCSS()` or a named `useKeyframes()` changes, what the server wrote for it goes away.
+- **Hydration:**
+  - The server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same one.
+  - The browser no longer writes the global styles and the at-rules of client components again, so a font that can't be cached doesn't load twice.
+  - When `useGlobalStyles()`, `useRawCSS()` with an `id` or a named `useKeyframes()` changes, what the server wrote for it goes away.
 - **Raw CSS** comes last on the server too, so a `body { margin: 0 }` no longer moves the page after it loads. An `@import` works in each `useRawCSS()` call.
-- **Your tokens** are on the page also when the server rendered only raw CSS, or no styles.
+- **Your tokens and global styles** are on the page also when the server rendered only raw CSS, or no component.
 - **Global styles for a list** with a pseudo-element that a browser doesn't know, such as `'input::-moz-range-thumb, input::-webkit-slider-thumb'`, work on a page from a server and with `tastyStatic()` too.
 - **Astro:**
   - With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`.
   - Islands keep their styles after a navigation with `<ClientRouter />`.
-  - A page without components has your tokens and global styles too.
   - A page without a `<head>` keeps its doctype first, so the browser doesn't render it in quirks mode.
   - A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives.
   - A page keeps its `Astro.response.statusText`.
@@ -95,12 +97,12 @@ These changes are less common:
 
 **What gets better in styles**
 
-- **Values that did nothing work now:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. In `transition`, `maxHeight` and every other name of a style, such as `svgFill`.
+- **Values that did nothing work now:** `inherit` and `unset` for one side, as in `paddingTop`, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. `transition` takes the name of every style, such as `maxHeight` and `svgFill`.
 - **Replace tokens** can have several parts, as in `$ring: '0 0 0 1bw #focus'`, and a custom unit can use tokens and other units.
 - **A hex color as an `initialValue`** in `'@property'`, `useProperty()` and `configure({ properties })` works. Browsers ignored the rule, so the property could not animate.
-- **A type with several options** in a `@function`, such as `'<number> | <percentage>'`, works. Browsers ignored the function.
+- **A type with several options** in a `@function`, such as `'<number> | <percentage>'`, works. Browsers ignored the function. The functions polyfill inlines a fallback with parentheses, such as `($size, $gap)`, and a default that uses another parameter.
 - **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.
-- **A style handler** can return a selector list in `$`, such as `'&::before, &::after'`. The second selector was not one of the element.
+- **A style handler** can return a selector list in `$`, such as `'&::before, &::after'`. Before, only the first one belonged to the element.
 - **Empty parts of a value stay**, as in `var(--ring,)` and `borderImage: 'url(a.png) 30 / / 1x'`.
 - **`height: 'stretch'`** works in Firefox 146 and later.
 - **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)`, `@($size=2x)` and `[title='a"b']`.
@@ -113,7 +115,7 @@ These changes are less common:
   - A property with values of different types, or with `auto` or `none` next to a length, has no type, so `$h: { _: '0px', open: 'none' }` works.
   - A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it. So does a token that refers to it, in any component.
   - A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components.
-- **Global styles:** a map with `@root()` works in `useGlobalStyles('html .card', …)`, and in `'.compact .card'` with the class on `<html>`. It gave no value there, not even the default.
+- **Global styles:** a map with `@root()` works in `useGlobalStyles('html .card', …)`, and in `'.compact .card'` with the class on `<html>`. It gave no value there, not even the default. With an `id`, `useGlobalStyles()` follows a selector that changes while the styles stay the same.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 
 **What gets better in components and tools**
@@ -129,7 +131,6 @@ These changes are less common:
   - A component whose props are a union, such as `Accordion.Root` of Radix or a calendar with modes, keeps them in `tasty({ as })`: `collapsible` was an error.
 - **Batching:** with `batchInjection: true`, a render that React throws away no longer lets a later layout effect measure an element without its styles. The warning about a missing provider doesn't show when the provider is only further down.
 - **Collection of unused styles** no longer takes the styles of a component that is about to come back, as in a `<Suspense>` boundary. `cleanup()` deletes only what an earlier call found unused too.
-- **`useGlobalStyles()`** with an `id` follows a selector that changes while the styles stay the same.
 - **`getCSSTextForNode()`** returns the right rules in jsdom with `forceTextInjection`. Without that option, a shadow root in jsdom gets its styles too.
 - **`dispose()`** of `inject()` and `keyframes()` works once, so a second call no longer releases the styles of another caller.
 - **Warnings in development** also show in Vite apps. There are new ones:
@@ -142,5 +143,4 @@ These changes are less common:
   - for keys such as `h1` or `WebkitMask`, which are no styles, and for a size in `font`.
   - for two `useGlobalStyles()` calls with one selector on the server.
 - **`tastyle styles`** knows the arguments and variables of a `@function`. With `jiti`, the module in `setup` can have JSX. The commands end when that module leaves a timer running.
-- **The functions polyfill** inlines a fallback with parentheses, such as `($size, $gap)`, and a default that uses another parameter.
 - **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe.

@@ -345,9 +345,9 @@ condition is `TRUE`, Stage 1b `mergeEntriesByValue` already leaves it untouched
 needed.
 
 This exists to fix the _unknown-query hole_: CSS three-valued logic makes
-`not(unknown) = unknown`, so a negated `@supports(...)` / container-query default
-branch silently never applies. A `__` floor sidesteps negation entirely and lets
-the positive override layer on top via the cascade (see Stage 7's `:where()`
+`not(unknown) = unknown`, so next to a container query the default silently
+never applies where there is no such container. A `__` floor sidesteps negation
+entirely and lets the positive override layer on top via the cascade (see Stage 7's `:where()`
 equalization and the ascending-priority post-pass).
 
 Because the floor is **additive** (always emitted, never negated) rather than
@@ -411,7 +411,7 @@ This is the companion to **Stage 2a** (user-OR expansion). The split exists beca
 - **Expanding `!C` first** emits a bare `@container (not scroll-state(...))` rule. In a browser without `scroll-state` support that query is unknown (not false), so it matches nothing and the default `inset` is never applied — a coverage hole.
 - **Expanding `!S` first** yields `!S | (S & !C)`: a bare `@supports (not (container-type: scroll-state))` fallback carrying the default, plus the dependent negation nested inside the supported scope. Full coverage, and the unsupported path never references the guarded query.
 
-Because `!S | (S & !R) ≡ !S | !R` in two-valued logic, this reordering is a no-op for cases without an `@supports` guard. The same ordering is also applied in `makeOrBranchesExclusive` (`materialize.ts`) for ORs that survive nested inside an AND (e.g. `compact & (!S | !C)`).
+Because `!S | (S & !R) ≡ !S | !R` in two-valued logic, this reordering is a no-op for cases without an `@supports` guard. `makeOrBranchesExclusive` (`materialize.ts`) also puts `@supports` first and container queries last, for ORs that survive nested inside an AND (e.g. `compact & (!S | !C)`).
 
 **Container queries last.** A container query is unknown where the element has no such container, and so is each branch that its negation is in. For `{ _: A, 'hovered & @(card, w < 40x)': B }`, the default is `!hovered | !query`. Written as `!hovered` and `hovered & !query`, it applies outside of a card too while the element is not hovered.
 

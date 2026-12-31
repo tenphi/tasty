@@ -196,7 +196,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - In `next dev`, there is no file, and the CSS stays in the page. So an edit of the configuration shows after a reload.
 - The name of the file has a hash of its content: `tasty.shared.1a2b3c4d5e6f.css`. A Next.js server sends it with a cache time of one year. For a static export, set the cache headers at your host.
 - Files of older builds stay in the folder, so pages of the last build work during a deployment. Delete the folder when you don't need them.
-- `url()` in this CSS must be absolute, root-relative or a data URL. The build fails for a URL relative to the page, such as `url(../fonts/brand.woff2)`.
+- `url()` in this CSS must be absolute, root-relative, a data URL or only a fragment, such as `url(#mask)`. The build fails for a URL relative to the page, such as `url(../fonts/brand.woff2)`.
 - If your Next.js config is a function, call the wrapper inside of it: `export default (phase) => withTastyNext({ config })(getConfig(phase))`.
 
 ### How it works
@@ -342,7 +342,7 @@ export default defineConfig({
 - **Files:** what all pages have in common goes to `tasty.shared.<hash>.css`, and the rest of each page to `tasty.page.<hash>.css`, in Astro's `build.assets` folder. The links respect Astro's `base` and `build.assetsPrefix`.
 - **Order:** the shared file comes first, so the styles of a page win over it. `useRawCSS()` comes last, so it is always in the file of the page. In the inline mode, a rule that only one page has can come before a shared one. Use shared styles for defaults, and the styles of a page to override them.
 - **Other pages:** development, and pages that render on demand, keep the inline `<style>`.
-- **URLs in CSS:** use absolute URLs, data URLs, or root-relative ones such as `url(/fonts/brand.woff2)`. The build fails for a URL that is relative to the page or only a fragment, because it would point to another place from a file. With a `build.assetsPrefix` on another origin, it fails for a root-relative URL too. Set Astro's `site`, or Tasty takes every absolute prefix for another origin.
+- **URLs in CSS:** use absolute URLs, data URLs, root-relative ones such as `url(/fonts/brand.woff2)`, or only a fragment, such as `url(#mask)`. The build fails for a URL that is relative to the page, because it would point to another place from a file. With a `build.assetsPrefix` on another origin, it fails for a root-relative URL too. Set Astro's `site`, or Tasty takes every absolute prefix for another origin.
 - **Styles that change, with files on another origin:** the browser can't delete a rule from such a file. When the styles of `useGlobalStyles()` or `useRawCSS()` change in an island, the new ones win, but what only the old ones set stays. Set the same properties each time.
 
 ### Your own middleware

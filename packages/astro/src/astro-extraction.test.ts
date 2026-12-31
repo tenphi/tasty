@@ -148,7 +148,7 @@ describe('Astro build-wide CSS extraction', () => {
     expect(index.match(/<link rel="stylesheet"/g)).toHaveLength(2);
   });
 
-  it.each(['images/icon.svg', '../fonts/brand.woff2', '#document-filter'])(
+  it.each(['images/icon.svg', '../fonts/brand.woff2'])(
     'rejects page-relative extracted CSS URL %s',
     async (url) => {
       const item = artifact(
@@ -301,6 +301,7 @@ describe('Astro build-wide CSS extraction', () => {
         '.absolute { background: url("https://cdn.example.com/image.png"); }',
         '.protocol-relative { background: url(//cdn.example.com/image.png); }',
         '.data { background: url(data:image/png;base64,AA==); }',
+        '.filter { filter: url(#goo); mask: url("#mask"); }',
         '.set { background: image-set("https://cdn.example.com/a.png" 1x); }',
         '.typed-set { background: image-set(url(/a.png) type("image/png") 1x); }',
         '@import url("https://cdn.example.com/theme.css");',

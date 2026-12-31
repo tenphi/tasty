@@ -134,7 +134,7 @@ configure({
 A handler returns a `CSSMap`, an array of them, or nothing:
 
 - Keys are **kebab-case** CSS property names (`'background-color'`, not `backgroundColor`) or `--custom-property` names. A camelCase key warns in development and is emitted verbatim, which the browser ignores.
-- Values are stringified, so numbers are fine (`{ '-webkit-line-clamp': 3 }`).
+- Values are stringified, so numbers are fine (`{ '-webkit-line-clamp': 3 }`). They are not parsed: `parseStyle()` resolves tokens and units, and drops a value that would end the rule.
 - An array value emits one declaration per entry, in order, so the browser keeps the last one it supports: `{ width: ['-moz-available', '-webkit-fill-available', 'stretch'] }` emits three `width` declarations.
 - The reserved `$` key is a **selector suffix**: `{ $: '& > *:not(:last-child)', 'margin-right': gap }` applies the declarations to a nested selector. It accepts a list with commas, or an array, to fan out over several.
 - Return an array of maps to emit several declaration sets, each with its own `$`:

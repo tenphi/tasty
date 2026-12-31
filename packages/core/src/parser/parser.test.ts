@@ -290,6 +290,19 @@ describe('StyleProcessor', () => {
     expect(result.groups[0].values[0]).toBe('6px'); // raw unit: 0.75 * 8px = 6px
   });
 
+  test('parses an exponent, but not the `e` of a unit', () => {
+    const { values } = parser.process('5e-1x -1.5e-7r 2E3x 4e2 1e-7px 1em')
+      .groups[0];
+    expect(values).toEqual([
+      '4px',
+      'calc(-1.5e-7 * var(--radius))',
+      '16000px',
+      '4e2',
+      '1e-7px',
+      '1em',
+    ]);
+  });
+
   test('parses negative unit values', () => {
     const result = parser.process('-2x -.5r');
     expect(result.groups[0].values).toEqual([
@@ -2111,16 +2124,23 @@ describe('a value with a broken token', () => {
     );
   });
 
-  test.each(['2x;', 'red;color:blue', '{2x}', 'red}', 'var(--a);', '"a"b;'])(
-    'a sign that stands only in quotes or in parentheses: %s',
-    (value) => {
-      expect(parse(`1x ${value}`).output).toBe('');
-      expect(warn).toHaveBeenCalledExactlyOnceWith(
-        `[Tasty] "${value}" is ignored: a ";", "{" or "}" stands only in ` +
-          'quotes or in parentheses.',
-      );
-    },
-  );
+  test.each([
+    '2x;',
+    'red;color:blue',
+    '{2x}',
+    'red}',
+    'var(--a);',
+    '"a"b;',
+    '"a"}b{"c"',
+    'url(a.png)}b{c:d}',
+    'url("a.png");b:url(c)',
+  ])('a sign that stands only in quotes or in parentheses: %s', (value) => {
+    expect(parse(`1x ${value}`).output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] "${value}" is ignored: a ";", "{" or "}" stands only in ` +
+        'quotes or in parentheses.',
+    );
+  });
 
   test('`##` calls no function', () => {
     expect(parse('1x ##fn(1x)').output).toBe('');
@@ -2269,10 +2289,16 @@ describe('math without spaces or parentheses', () => {
     ['"→', 'a quote is not closed on its line'],
     ['"a\\"', 'a quote is not closed on its line'],
     ['"a\nb"', 'a quote is not closed on its line'],
-    [`url(it's.png)`, 'a quote is not closed on its line'],
+    ['"a\rb"', 'a quote is not closed on its line'],
+    [`url(it's.png)`, 'write the address in quotes, as in url("a.png")'],
+    ['url(a"b)c")', 'write the address in quotes, as in url("a.png")'],
+    ['url(a', 'a ")" is missing'],
     ['[full-start 1fr', 'a "]" is missing'],
     ['rgb(0 0 [0)', 'a "]" is missing'],
     ['/*', 'a "*/" is missing'],
+    ['calc(1px /*)', 'a "*/" is missing'],
+    ['1px\\', 'a "\\" needs a sign after it'],
+    ['calc(1px\\\n)', 'a "\\" needs a sign after it'],
   ])('%s is not closed', (value, problem) => {
     expect(new StyleParser().process(value).output).toBe('');
     expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -2290,6 +2316,38 @@ describe('math without spaces or parentheses', () => {
   ])('%s is closed', (value) => {
     expect(new StyleParser().process(value).output).toBe(value);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('drops a value that is nested too deep for the stack', () => {
+    const nest = (depth: number) =>
+      new StyleParser().process('('.repeat(depth) + '1px' + ')'.repeat(depth))
+        .output;
+
+    expect(nest(50)).toContain('1px');
+    expect(nest(5000)).toBe('');
+  });
+
+  // It took half a minute, in which a server answers nobody.
+  test('drops a very long value of signs at once', () => {
+    const value = `(${'$'.repeat(150_000)})`;
+    expect(new StyleParser().process(value).output).toBe('');
+  });
+
+  test('takes nothing that each object has for a function or a unit', () => {
+    const parser = new StyleParser();
+    parser.setFunctions({});
+    parser.setUnits({});
+
+    for (const value of ['constructor(1px)', '__proto__(1px)', '2constructor'])
+      expect(parser.process(value).output).toBe(value);
+  });
+
+  test('reads what is in parentheses by itself, whatever came before it', () => {
+    const parser = new StyleParser();
+    parser.process('\x00255 0 0');
+
+    expect(parser.process('rgb(255 0 0)').output).toBe('rgb(255 0 0)');
+    expect(parser.process('\x00255 0 0').output).toBe('\x00255 0 0');
   });
 
   test('keeps what is in brackets, and an escaped space, comma and quote in one token', () => {

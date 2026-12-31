@@ -50,13 +50,13 @@ function warnSpacedCompound(src: string): void {
  * the name has to be in lower case too: `toRem` is called as `toRem(24)`.
  */
 function lowercaseNames<T>(named: Record<string, T>): Record<string, T> {
-  return Object.fromEntries(
-    Object.entries(named).map(([name, value]) => [
-      // The name of a CSS function (`--toRem`) keeps its case.
-      name.startsWith('--') ? name : name.toLowerCase(),
-      value,
-    ]),
-  );
+  // Without a prototype, because a value can be `constructor(1)`.
+  const lowered: Record<string, T> = Object.create(null);
+  for (const [name, value] of Object.entries(named)) {
+    // The name of a CSS function (`--toRem`) keeps its case.
+    lowered[name.startsWith('--') ? name : name.toLowerCase()] = value;
+  }
+  return lowered;
 }
 
 export class StyleParser {
@@ -68,7 +68,11 @@ export class StyleParser {
   /* ---------------- Public API ---------------- */
   process(src: string): ProcessedStyle {
     const text = String(src);
-    return this.cache.get(text) ?? this.parse(text, false, []);
+    // In the cache, a `\0` starts the key of what is in parentheses.
+    const isOwn = text[0] === '\0';
+    return (
+      (!isOwn && this.cache.get(text)) || this.parse(text, false, [], isOwn)
+    );
   }
 
   /* ---------------- Internals ---------------- */

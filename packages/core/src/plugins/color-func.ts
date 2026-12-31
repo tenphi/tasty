@@ -1,3 +1,4 @@
+import { NUMBER } from '../parser/const';
 import { Lru } from '../parser/lru';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 import type { StyleDetails } from '../parser/types';
@@ -5,8 +6,8 @@ import type { StyleDetails } from '../parser/types';
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(Math.min(value, max), min);
 
-const RE_ANGLE = /^([+-]?\d*\.?\d+)(deg|turn|rad)?$/;
-const RE_FACTOR = /^([+-]?\d*\.?\d+)%?$/;
+const RE_ANGLE = new RegExp(`^(${NUMBER})(deg|turn|rad)?$`);
+const RE_FACTOR = new RegExp(`^(${NUMBER})%?$`);
 
 /**
  * Parse an angle value with optional unit.

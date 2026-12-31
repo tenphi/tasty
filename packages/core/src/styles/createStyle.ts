@@ -47,10 +47,12 @@ export function createStyle(
   const key = `${styleName}.${cssStyle ?? ''}`;
 
   if (!CACHE[key]) {
+    // `$a{` would end the rule. `checkTokenKey()` warns about it.
+    const isBroken = !!readSigns(styleName);
     const styleHandler = (styleMap: StyleValueStateMap): CSSMap | null => {
       let styleValue = styleMap[styleName];
 
-      if (styleValue == null || styleValue === false) return null;
+      if (isBroken || styleValue == null || styleValue === false) return null;
 
       let finalCssStyle: string;
       const isColorToken =

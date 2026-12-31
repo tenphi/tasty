@@ -32,6 +32,19 @@ describe('a number', () => {
     ]);
   });
 
+  // Such as `.1 + .2 - .3`, where a drag or a spring ends.
+  it('keeps its place when JavaScript writes it with an exponent', () => {
+    const left = 5e-17;
+
+    expect(declarations({ inset: `${left}px auto auto 20px` })).toEqual([
+      'inset: 5e-17px auto auto 20px;',
+    ]);
+    expect(declarations({ padding: `${left}x 2x` })).toEqual([
+      'padding: 4e-16px 16px;',
+    ]);
+    expect(declarations({ $left: `${left}x` })).toEqual(['--left: 4e-16px;']);
+  });
+
   it('stays as it is in a custom property', () => {
     expect(declarations({ $size: 8 })).toEqual(['--size: 8;']);
   });

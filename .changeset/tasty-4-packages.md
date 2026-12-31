@@ -105,6 +105,8 @@ These changes are less common:
 - **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`. `'#line': '#added'` refers to the token `#added`. Before, it was an invalid hex color.
 - **A style handler** can return a selector list in `$`, such as `'&::before, &::after'`. Before, only the first one belonged to the element.
 - **Empty parts of a value stay**, as in `var(--ring,)` and `borderImage: 'url(a.png) 30 / / 1x'`.
+- **Numbers with an exponent**, which JavaScript writes for what is left of a sum: `` `${top}px 2x` `` keeps both values when `top` is `5.5e-17`, and `5.5e-17x` is a length.
+- **A value from a user of your app**, such as an address in `url()`, can no longer end its CSS rule and add rules to the page.
 - **`height: 'stretch'`** works in Firefox 146 and later.
 - **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)`, `@($size=2x)` and `[title='a"b']`.
 - **At-rules in more places:** `@keyframes`, `@property` and the others work in the styles of a sub-element, also from a recipe, and a variant can replace the ones of the component.

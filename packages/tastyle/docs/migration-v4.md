@@ -571,7 +571,7 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 
 ### Custom handlers and plugins
 
-**A handler for several styles** uses `defineHandler()`. The old list makes `configure()` throw. A handler for one style can stay a function. If one of the styles turns off what another one writes, [reset it in the result](plugins.md#custom-style-handlers) for states with a container query:
+**A handler for several styles** uses `defineHandler()`. The old list makes `configure()` throw. A handler for one style can stay a function:
 
 ```diff
   configure({
@@ -581,6 +581,8 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
     },
   });
 ```
+
+If one of the styles turns off what another one writes, [reset it in the result](plugins.md#custom-style-handlers) for states with a container query.
 
 **A handler for `fill`, `image` or a `background*` style** replaces only the names it lists. Before, it replaced this whole group, so styles that it hid can appear now. In a handler for `fill`, remove the other names from the list, and add `reads`:
 

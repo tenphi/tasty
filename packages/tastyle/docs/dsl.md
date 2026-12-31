@@ -289,7 +289,7 @@ The suffix digits are a decimal fraction: `.5` and `.50` are 50%, `.05` is 5%, a
 
 `#white`, `#black`, `#border`, and `#outline` are registered by default (see [Default properties](#default-properties)), and `#clear` is a built-in alias for `transparent` (see [below](#clear-is-transparent)), so they work before you define any tokens.
 
-A name that is also a hex color is read as a token with the literal as its fallback, in every color style: `color: '#ddd'` emits `var(--ddd-color, #ddd)`, and `#ddd.5` emits `color-mix(in oklab, var(--ddd-color, #ddd) 50%, transparent)`. A `#ddd` token, if you define one, wins over the literal.
+A name that is also a hex color is read as a token with the literal as its fallback, in every color style: `color: '#ddd'` emits `var(--ddd-color, #ddd)`, and `#ddd.5` emits `color-mix(in oklab, var(--ddd-color, #ddd) 50%, transparent)`. A `#ddd` token, if you define one, wins over the literal. The whole value of another token, in `styles` and in `configure()`, is always the literal: to refer to the token there, write `'#line': 'var(--ddd-color)'`.
 
 The suffix mixes the token's color with `transparent`, so it works on every color:
 
@@ -849,7 +849,7 @@ Tasty's adopted-sheet mode for Shadow DOM.
 
 Tasty makes states **mutually exclusive**: a state turns off the ones below it by negation, so exactly one branch applies. This needs every condition to be true or false. In a browser, a condition can also be **unknown**, and then its negation is unknown too. Neither the state nor the default state applies, and the property has no value:
 
-- **A query.** A container query is unknown where there is no such container. A style query, such as `@($compact)`, is also unknown in Safari before 18 and in Firefox before 151. A browser can also support `container-type: scroll-state` and not know a specific `scroll-state(...)` query.
+- **A query.** A container query is unknown where there is no such container. A style query, such as `@($compact)`, is also unknown in Safari before 18 and in Firefox before 151. A media query is unknown in a browser that doesn't have the feature: `@media(prefers-reduced-transparency: reduce)` in Safari and Firefox. A browser can also support `container-type: scroll-state` and not know a specific `scroll-state(...)` query.
 - **A selector.** A browser ignores a selector it doesn't know, also inside a negation. In Chrome the state `:-moz-focusring` never applies, and neither does the default state next to it, `:not(:-moz-focusring)`.
 
 Styles that share a rule are lost together: without a `card` container, `{ padding: '2x', paddingTop: { _: '1x', '@(card, w < 40x)': '3x' } }` has no padding at all.

@@ -1,3 +1,5 @@
+import { renderStyles } from '../pipeline';
+
 import { parseColor } from './styles';
 
 describe('parseColor with a faded color', () => {
@@ -48,4 +50,16 @@ describe('parseColor with a faded color', () => {
     expect(parsed.name).toBeUndefined();
     expect(parsed.opacity).toBeUndefined();
   });
+});
+
+it.each(['#added', '#defaced'])('parseColor reads the token %s', (token) => {
+  const name = token.slice(1);
+
+  expect(parseColor(token)).toMatchObject({
+    color: `var(--${name}-color)`,
+    name,
+  });
+  expect(renderStyles({ '#line': token }, '.t')[0].declarations).toBe(
+    `--line-color: var(--${name}-color);`,
+  );
 });

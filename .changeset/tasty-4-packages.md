@@ -102,7 +102,7 @@ These changes are less common:
 - **`units` can change a unit of CSS**, such as `px` to `rem`, and tokens such as `$gap` keep their built-in values.
 - **A hex color as an `initialValue`** in `'@property'`, `useProperty()` and `configure({ properties })` works. Browsers ignored the rule, so the property could not animate.
 - **A type with several options** in a `@function`, such as `'<number> | <percentage>'`, works. Browsers ignored the function. The functions polyfill inlines a fallback with parentheses, such as `($size, $gap)`, and a default that uses another parameter.
-- **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.
+- **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`. `'#line': '#added'` refers to the token `#added`. Before, it was an invalid hex color.
 - **A style handler** can return a selector list in `$`, such as `'&::before, &::after'`. Before, only the first one belonged to the element.
 - **Empty parts of a value stay**, as in `var(--ring,)` and `borderImage: 'url(a.png) 30 / / 1x'`.
 - **`height: 'stretch'`** works in Firefox 146 and later.

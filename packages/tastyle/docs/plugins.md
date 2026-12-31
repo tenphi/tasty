@@ -81,6 +81,8 @@ A handler **handles** the styles it lists: each style name has one handler that 
 
 `defineHandler` types the props from both lists, so a typo in a name is a type error. The handler it returns has the lists as `handles` and `reads`, as the built-in ones in `styleHandlers` do.
 
+If one style of a handler replaces what another one writes, reset it in the result: a handler for `elevation` and `outlined` returns the border with `'box-shadow': 'none'`. Next to a container query, such as `outlined: { '@(card, w < 40x)': true }`, what the handler writes without that style always applies, and the state only covers it.
+
 ```jsx
 import {
   configure,

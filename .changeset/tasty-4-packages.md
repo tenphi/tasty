@@ -68,7 +68,7 @@ These changes are less common:
   - The browser no longer writes the global styles and the at-rules of client components again, so a font that can't be cached doesn't load twice.
   - When `useGlobalStyles()`, `useRawCSS()` with an `id` or a named `useKeyframes()` changes, what the server wrote for it goes away.
 - **Raw CSS** comes last on the server too, so a `body { margin: 0 }` no longer moves the page after it loads. An `@import` works in each `useRawCSS()` call.
-- **Your tokens and global styles** are on the page also when the server rendered only raw CSS, or no component.
+- **Your tokens and global styles** are on the page also when the server rendered only raw CSS, and in Astro also when it rendered no component.
 - **Global styles for a list** with a pseudo-element that a browser doesn't know, such as `'input::-moz-range-thumb, input::-webkit-slider-thumb'`, work on a page from a server and with `tastyStatic()` too.
 - **Astro:**
   - With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`.

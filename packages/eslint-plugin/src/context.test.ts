@@ -1,3 +1,4 @@
+import * as parser from '@typescript-eslint/parser';
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import { Linter } from 'eslint';
 import plugin from './index.js';
@@ -182,3 +183,26 @@ it('reads each variable once when variables take turns', () => {
   expect(lint('b')).toEqual([]);
   expect(lint('mergeStyles(b)')).toEqual([expect.stringContaining('fontSize')]);
 });
+
+it(
+  'reads the type of a constant once for all of its objects',
+  { timeout: 5000 },
+  () => {
+    const names = Array.from({ length: 1000 }, (_, i) => `item${i}`);
+    const code = `
+    import { tasty } from '@tastyle/react';
+    export const items = {
+      ${names.map((name) => `${name}: { fontSize: 14 },`).join('\n')}
+    } as {
+      ${names.map((name) => `${name}: { fontSize: number };`).join('\n')}
+    };
+  `;
+    // Once for each object, this took half a minute.
+    const messages = new Linter().verify(code, {
+      languageOptions: { parser },
+      plugins: { tasty: plugin as never },
+      rules: plugin.configs.recommended.rules as never,
+    });
+    expect(messages).toEqual([]);
+  },
+);

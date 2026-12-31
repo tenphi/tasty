@@ -28,7 +28,7 @@ import {
 } from './type-aware-jsx.js';
 import {
   isModuleTastyComponent,
-  type ModuleVersions,
+  type ModuleFiles,
 } from './module-components.js';
 import { gateJSXReports } from './jsx-report-gate.js';
 import {
@@ -120,6 +120,11 @@ function referencesStylesType(node: TSESTree.TypeNode): boolean {
   return false;
 }
 
+/** Each object of a value asks about the type of the whole, which can be long. */
+const annotationShapes = new WeakMap<TSESTree.TypeNode, AnnotationShape>();
+
+type AnnotationShape = 'styles' | 'map' | null;
+
 /** Utility types whose result has the same shape as their argument. */
 const SHAPE_PRESERVING_TYPES = new Set([
   'Readonly',
@@ -138,9 +143,16 @@ const SHAPE_PRESERVING_TYPES = new Set([
  * checking the map itself as a style object reports every one of them as an
  * unknown property, while the style objects it holds go unchecked.
  */
-function stylesAnnotationShape(
-  node: TSESTree.TypeNode,
-): 'styles' | 'map' | null {
+function stylesAnnotationShape(node: TSESTree.TypeNode): AnnotationShape {
+  let shape = annotationShapes.get(node);
+  if (shape === undefined) {
+    shape = readAnnotationShape(node);
+    annotationShapes.set(node, shape);
+  }
+  return shape;
+}
+
+function readAnnotationShape(node: TSESTree.TypeNode): AnnotationShape {
   if (node.type === 'TSUnionType' || node.type === 'TSIntersectionType') {
     const shapes = node.types.map(stylesAnnotationShape);
     if (shapes.includes('styles')) return 'styles';
@@ -419,7 +431,7 @@ interface FileFacts {
   /** The answers of `getStyleContext()`, for the imports tracked so far. */
   styleContexts: Map<TSESTree.Node, StyleContext | null>;
   /** The modules on the disk that components can come from. */
-  moduleVersions: ModuleVersions;
+  moduleFiles: ModuleFiles;
   /** The rules that have asked for the facts. */
   rules: Set<string>;
 }
@@ -443,7 +455,7 @@ function fileFacts(context: RuleContext<string, unknown[]>): FileFacts {
       config: loadConfig(context.filename),
       relativeComponents: new Map(),
       styleContexts: new Map(),
-      moduleVersions: new Map(),
+      moduleFiles: { versions: new Map(), paths: new Map() },
       rules: new Set(),
     };
     factsByAst.set(ast, facts);
@@ -582,8 +594,8 @@ export class TastyContext {
     return this.imports.get(localName);
   }
 
-  get moduleVersions(): ModuleVersions {
-    return this.facts.moduleVersions;
+  get moduleFiles(): ModuleFiles {
+    return this.facts.moduleFiles;
   }
 
   /** The built-in and configured `importSources`. */
@@ -940,7 +952,7 @@ export class TastyContext {
           isComponentFactory: (name) =>
             name === 'tasty' ||
             this.config.styleFunctions[name]?.kind === 'options',
-          versions: this.moduleVersions,
+          files: this.moduleFiles,
         },
       );
       this.facts.relativeComponents.set(key, result);

@@ -8,7 +8,7 @@ import fs, {
 } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import path, { dirname, join } from 'node:path';
 import { Linter, type SourceCode } from 'eslint';
 import plugin, { recommended } from './index.js';
 
@@ -69,12 +69,18 @@ describe('calls to the file system', () => {
       'statSync',
     ] as const;
     const spies = names.map((name) => vi.spyOn(fs, name));
+    // To find the file of an import takes time too, without a call.
+    const resolve = vi.spyOn(path, 'resolve');
     syncBuiltinESMExports();
     try {
       lint('src/a/b/file.jsx', code);
-      return spies.flatMap((spy, i) =>
-        spy.mock.calls.map(([path]) => `${names[i]} ${path}`),
-      );
+      const imports = resolve.mock.calls.filter(([, to]) => /^\./.test(to));
+      return [
+        ...spies.flatMap((spy, i) =>
+          spy.mock.calls.map(([file]) => `${names[i]} ${file}`),
+        ),
+        ...imports.map((args) => `resolve ${args.join(' ')}`),
+      ];
     } finally {
       vi.restoreAllMocks();
       syncBuiltinESMExports();

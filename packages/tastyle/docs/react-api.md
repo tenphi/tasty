@@ -335,7 +335,7 @@ const ProgressBar = tasty({
 // Renders style="--progress: 75%"
 ```
 
-Values are parsed like style values (`'2x'` sets `16px`, `'#purple'` sets `var(--purple-color)`). `null` and `false` set nothing, and clear a default token of the same name; `undefined` keeps the default. A state map is not a valid value: it is skipped with a development warning. A custom property in the `style` prop wins over the same token.
+Values are parsed like style values (`'2x'` sets `16px`, `'#purple'` sets `var(--purple-color)`). `null` and `false` set nothing, and clear a default token of the same name; `undefined` keeps the default. A state map is not a valid value: it is skipped with a development warning. A custom property in the `style` prop wins over the same token. A token that `styles` sets too keeps the [type](dsl.md#properties-property) it has there: `'auto'` over a default of `'200px'` gives `0px`.
 
 When to use the `tokens` prop, `tokenProps`, or a configured token: [Methodology — When to use tokens vs other mechanisms](methodology.md#when-to-use-tokens-vs-other-mechanisms).
 

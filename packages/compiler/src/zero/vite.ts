@@ -20,7 +20,7 @@
 import * as path from 'path';
 
 import { transformSync } from '@babel/core';
-import type { Plugin, ViteDevServer } from 'vite';
+import type { DevEnvironment, Plugin } from 'vite';
 
 import babelPlugin from './babel';
 import type { TastyZeroBabelOptions } from './babel';
@@ -58,7 +58,8 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
   const baseFiles = new Map<string, Set<string>>();
   let root: string;
   let buildOptions: BuildOptions;
-  let server: ViteDevServer | undefined;
+  /** Of all dev servers: Nuxt has one for the browser and one for its server. */
+  const environments = new Set<DevEnvironment>();
 
   function setCSS(id: string, css: string): void {
     if (styles.get(id) === css) return;
@@ -67,7 +68,7 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
     // The new time gives the module a new URL, so the browser loads it again.
     // For a page of Astro, only the server compiles the file, and the browser
     // loads only the CSS. So the modules of both have to know.
-    for (const { moduleGraph } of Object.values(server?.environments ?? {})) {
+    for (const { moduleGraph } of environments) {
       for (const module of moduleGraph.getModulesByFile(id) ?? []) {
         module.transformResult = null;
         module.lastHMRTimestamp = Date.now();
@@ -93,8 +94,15 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
       };
     },
 
-    configureServer(devServer) {
-      server = devServer;
+    configureServer(server) {
+      for (const environment of Object.values(server.environments)) {
+        environments.add(environment);
+      }
+    },
+
+    // A dev server calls it for each of its environments when it closes.
+    closeBundle() {
+      environments.delete(this.environment as DevEnvironment);
     },
 
     transform: {

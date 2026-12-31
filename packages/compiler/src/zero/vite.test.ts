@@ -434,4 +434,32 @@ describe('tastyVite in a dev server', () => {
     });
     expect(await inline()).toContain('margin: 20px');
   });
+
+  // As in Nuxt, which gives both the same plugins. The one for the server can
+  // be the first that compiles a file again.
+  it('gives a second server the CSS that the first one made', async () => {
+    const config = viteConfig();
+    await start({}, config);
+    const ssrServer = await createServer({
+      ...config,
+      server: { middlewareMode: true, ws: false, watch: null },
+      optimizeDeps: { noDiscovery: true },
+    });
+    try {
+      await markPage();
+      await ssrServer.ssrLoadModule('/second.ts');
+
+      const second = path.join(appDir, 'second.ts');
+      fs.writeFileSync(second, APP['second.ts'].replace('2px', '20px'));
+      ssrServer.watcher.emit('change', second);
+      await vi.waitFor(async () => {
+        await ssrServer.ssrLoadModule('/second.ts');
+        expect(await markPage('/second.ts.tastyle-static.css')).toEqual({
+          'second.ts': 'margin: 20px',
+        });
+      });
+    } finally {
+      await ssrServer.close();
+    }
+  });
 });

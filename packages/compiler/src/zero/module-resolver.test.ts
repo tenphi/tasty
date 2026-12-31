@@ -313,6 +313,26 @@ describe('resolveImport', () => {
       );
     });
 
+    it('follows tsconfig paths that start with #, before the imports', () => {
+      const dir = project({
+        'tsconfig.json': json({
+          compilerOptions: { paths: { '#/*': ['./src/*'] } },
+        }),
+        'package.json': json({
+          imports: { '#/*': './dist/*.js', '#ui': './src/ui.ts' },
+        }),
+        'src/card.ts': '',
+        'src/ui.ts': '',
+        'dist/card.js': '',
+      });
+      const importer = path.join(dir, 'src/app.ts');
+
+      expect(resolveImport('#/card', importer)).toBe(
+        path.join(dir, 'src/card.ts'),
+      );
+      expect(resolveImport('#ui', importer)).toBe(path.join(dir, 'src/ui.ts'));
+    });
+
     it('leaves path aliases to the project, not to files in node_modules', () => {
       const dir = project({
         'tsconfig.json': json({

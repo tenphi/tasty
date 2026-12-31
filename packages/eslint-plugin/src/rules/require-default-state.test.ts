@@ -155,6 +155,13 @@ tester.run('require-default-state', rule, {
         };
       `,
     },
+    // The default is that of the base, also with a type around the styles.
+    {
+      code: `
+        import { tastyStatic } from '@tastyle/compiler/static';
+        const active = tastyStatic(base, { fill: { hovered: '#blue' } } satisfies Styles);
+      `,
+    },
   ],
   invalid: [
     // A default state that does nothing is none.

@@ -132,7 +132,7 @@ function refuse() {
   }
   if (packages.isUninstalled()) {
     reasons.push(
-      existsSync(join(project.root, '.pnp.cjs'))
+      [...packages.manifests.keys()].some((dir) => hasFile(dir, '.pnp.cjs'))
         ? "This project uses Yarn Plug'n'Play, and only Yarn can read its dependencies. Run it with yarn dlx tastyle migrate."
         : 'The dependencies are not installed, so it cannot tell which of them are built on Tasty. Install them first, still with Tasty 3.',
     );
@@ -388,10 +388,31 @@ function linesIn(list) {
     file[list].map((start) => lineAt(texts.get(path), start));
 }
 
+function hasFile(folder, name) {
+  return existsSync(join(project.root, folder, name));
+}
+
+/**
+ * By the lock file of the packages that changed, which can be in a folder of
+ * the repository. An example in a monorepo can have its own, deeper one.
+ */
 function packageManager() {
-  const has = (file) => existsSync(join(project.root, file));
-  if (has('pnpm-lock.yaml')) return 'pnpm';
-  if (has('yarn.lock')) return 'yarn';
-  if (has('bun.lock') || has('bun.lockb')) return 'bun';
-  return 'npm';
+  const names = {
+    'pnpm-lock.yaml': 'pnpm',
+    'yarn.lock': 'yarn',
+    'bun.lock': 'bun',
+    'bun.lockb': 'bun',
+    'package-lock.json': 'npm',
+  };
+  const lockIn = (folder) =>
+    Object.keys(names).find((file) => hasFile(folder, file));
+  const depth = (folder) => (folder === '.' ? 0 : folder.split('/').length);
+
+  const [folder] = active
+    .flatMap(({ folder }) => {
+      const around = packages.around(posix.join(folder, 'package.json'));
+      return around.find(lockIn) ?? [];
+    })
+    .sort((a, b) => depth(a) - depth(b));
+  return folder === undefined ? 'npm' : names[lockIn(folder)];
 }

@@ -100,6 +100,27 @@ tester.run('style-object detection', rule, {
         { messageId: 'preferShorthand' },
       ],
     },
+    // A type around an argument changes nothing.
+    {
+      code: `
+        import { tasty, useGlobalStyles, useStyles } from '@tastyle/react';
+        import { tastyStatic } from '@tastyle/compiler/static';
+        tasty({ styles: { fontSize: '14px' } } as const);
+        tasty(Base, { variants: { a: { fontSize: '14px' } } } as const);
+        useStyles({ fontSize: '14px' } as const);
+        useGlobalStyles('h1', { fontSize: '14px' } as const);
+        tastyStatic({ fontSize: '14px' } as const);
+        tastyStatic(base, { fontSize: '14px' } as const);
+      `,
+      errors: [
+        { messageId: 'preferShorthand' },
+        { messageId: 'preferShorthandExtending' },
+        { messageId: 'preferShorthand' },
+        { messageId: 'preferShorthand' },
+        { messageId: 'preferShorthand' },
+        { messageId: 'preferShorthandExtending' },
+      ],
+    },
     // Still reported inside a real tasty call.
     {
       code: `

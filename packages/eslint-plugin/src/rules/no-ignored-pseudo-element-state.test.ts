@@ -158,7 +158,7 @@ tester.run('no-ignored-pseudo-element-state', rule, {
     },
     {
       name: 'the items of a selector-mode base list by what they end in',
-      code: `import { useGlobalStyles } from '@tastyle/react'; useGlobalStyles('.b, .a::before, .c:after', { color: { _: 'red', '[data-on]': 'blue' } });`,
+      code: `import { useGlobalStyles } from '@tastyle/react'; useGlobalStyles('.b, .a::before, .c:after', { color: { _: 'red', '[data-on]': 'blue' } } as const);`,
       errors: [error('[data-on]', '.a::before', 'attributes')],
     },
     {

@@ -373,12 +373,12 @@ ${GUIDE}`,
 
   it("names the command for Yarn Plug'n'Play", () => {
     project({
-      'package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
-      '.pnp.cjs': '',
-      'src/Card.tsx': APP,
+      'web/package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'web/.pnp.cjs': '',
+      'web/src/Card.tsx': APP,
     });
     rmSync(join(root, 'node_modules'), { recursive: true });
-    expect(migrate()).toMatchObject({
+    expect(migrate('web')).toMatchObject({
       status: 2,
       output: expect.stringContaining('Run it with yarn dlx tastyle migrate.'),
     });
@@ -894,6 +894,22 @@ catalog:
   tastyle: ^${version}
 `);
     });
+  });
+
+  it('knows the package manager of an app in a folder of the repository', () => {
+    project({
+      // For a Git hook.
+      'package.json': { private: true, devDependencies: { react: '^19.0.0' } },
+      'package-lock.json': '{}',
+      'web/package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'web/pnpm-lock.yaml': '',
+      'web/examples/app/package.json': manifest({ '@tenphi/tasty': '^3.0.0' }),
+      'web/examples/app/yarn.lock': '',
+      'web/src/Card.tsx': APP,
+    });
+    expect(migrate('web').output).toContain('Next: pnpm install,');
+    git('checkout', '-q', '.');
+    expect(migrate().output).toContain('Next: pnpm install,');
   });
 
   it('lists core where pnpm and preserveSymlinks hide it', () => {

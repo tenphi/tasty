@@ -11,7 +11,12 @@ import {
   pseudoElementItems,
   pseudoElementMismatch,
 } from '../pseudo-elements.js';
-import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
+import {
+  getKeyName,
+  getStringValue,
+  outermostExpression,
+  unwrapExpression,
+} from '../utils.js';
 
 /**
  * What a state atom tests that a pseudo-element has none of, or `null`.
@@ -68,11 +73,7 @@ export default createRule<[], 'ignoredState'>({
     function ownerEntry(
       node: TSESTree.ObjectExpression,
     ): { key: string; object: TSESTree.ObjectExpression } | null {
-      let wrapped: TSESTree.Node = node;
-      while (wrapped.parent && unwrapExpression(wrapped.parent) === node) {
-        wrapped = wrapped.parent;
-      }
-      const prop = wrapped.parent;
+      const prop = outermostExpression(node).parent;
       if (prop?.type !== 'Property' || prop.computed) return null;
       if (prop.parent.type !== 'ObjectExpression') return null;
       const key = getKeyName(prop.key);
@@ -82,11 +83,10 @@ export default createRule<[], 'ignoredState'>({
     /** The literal selector of a selector-mode call, such as useGlobalStyles. */
     function baseSelector(node: TSESTree.ObjectExpression): string | null {
       if (!ctx.getStyleContext(node)?.isSelectorMode) return null;
-      const call = node.parent;
-      if (call?.type !== 'CallExpression' || call.arguments[1] !== node) {
-        return null;
-      }
-      return getStringValue(unwrapExpression(call.arguments[0]));
+      const call = outermostExpression(node).parent;
+      if (call?.type !== 'CallExpression') return null;
+      const [selector, styles] = call.arguments.map(unwrapExpression);
+      return styles === node ? getStringValue(selector) : null;
     }
 
     function checkStateMap(

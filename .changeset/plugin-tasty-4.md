@@ -21,7 +21,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - The state key `''` of Tasty 3. The command renames it, not the linter.
 - Two colors in `fill`, as an error. The linter fixes most of them.
 - A second color in `color` and in CSS properties such as `caretColor`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
-- Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, and objects with `satisfies Styles` or `as Styles`.
+- Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, objects with `satisfies Styles` or `as Styles`, and an argument with `as const`, such as `useStyles({ … } as const)`.
 - What Tasty ignores: an object at a key such as `'@media(…)'` or `'@fontFace'`, a keyframes step as a CSS string, a property name such as `--size`, and a preset modifier without a slash, such as `'h1 strong'`.
 - A media feature that CSS doesn't have, such as `'@media(dark)'`, also in a state alias.
 - An unknown property with a state map, a token with a name that CSS can't read, such as `'$$name'`, and more invalid selectors in `tastyStatic()`.
@@ -44,7 +44,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
   - for `'@inherit'` in the states of `preset` and `transition`.
   - in `transition`: `color ($slow, 1s)`, `maxHeight`, `-webkit-mask`, and styles such as `svgFill` and `gridColumns`.
   - for tokens such as `$fill-transition`, tokens in `light-dark()`, those that only keyframes or `'@property'` define, and those that a component in the same file sets with `tokens`, `tokenProps` or an inline `style`.
-  - for a map without a default in `hide`, next to a `recipe`, in a style that `variants` set too, and in a longhand or a logical style next to its shorthand.
+  - for a map without a default in `hide`, next to a `recipe`, in `tastyStatic(base, { … } satisfies Styles)`, in a style that `variants` set too, and in a longhand or a logical style next to its shorthand.
   - for a variable as `recipe`, and for inline styles of React in a variable named `*Styles`.
   - for `@own()` in a prop such as `inputStyles` and in more shared styles, such as `const CELL = mergeStyles(…)`. They can go into a sub-element, where the fix changed the page.
 - A mistake in a value is no longer reported twice, such as an unknown unit.

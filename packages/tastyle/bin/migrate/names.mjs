@@ -27,6 +27,13 @@ const STYLES_TYPE = /Styles$/;
 const STYLES_FUNCTION =
   /^(tasty|tastyStatic|useStyles|useGlobalStyles|renderStyles|computeStyles)$/;
 
+/** Other libraries for styles, which a file can use next to Tasty. */
+const CSS_LIBRARY =
+  /^(@(chakra-ui|compiled|emotion|fluentui|griffel|linaria|mantine|material-ui|mui|pandacss|stitches|stylexjs|theme-ui|vanilla-extract)\/|styled-|(antd|aphrodite|goober|jss|react-jss|react-native|react-select|theme-ui|tss-react)(\/|$))/;
+
+/** Props with plain CSS. */
+const CSS_PROP = /^(css|style|sx)$/;
+
 /** What a sub-element or a selector has as its key in styles. */
 const SELECTOR_KEY = /^[A-Z&.]/;
 
@@ -48,6 +55,8 @@ export function readNames(trees, libraries) {
   const components = new Set();
   /** Local name → the UI library it comes from. */
   const origins = new Map();
+  /** Local names from another library for styles. */
+  const foreign = new Set();
   /** Local name → the entry of Tasty it comes from. */
   const entries = new Map();
   /** What the file takes from Tasty itself: `{ name, entry, node }`. */
@@ -56,7 +65,11 @@ export function readNames(trees, libraries) {
   /** `names` has `{ local, name, node }`, without `local` for `export … from`. */
   const addImport = (source, names) => {
     const fromTasty = isTasty(source);
-    if (!fromTasty && !libraries.has(packageOf(source))) return;
+    if (!fromTasty && !libraries.has(packageOf(source))) {
+      if (!CSS_LIBRARY.test(source)) return;
+      for (const { local } of names) foreign.add(local);
+      return;
+    }
     for (const { local, name, node } of names) {
       if (fromTasty) taken.push({ name, entry: source, node });
       if (!local) continue;
@@ -156,21 +169,33 @@ export function readNames(trees, libraries) {
     });
   }
 
-  /** Whether a value goes to the `style` of an element, which is plain CSS. */
-  function isInlineStyle(node, parents, keys, seen = new Set()) {
+  /** Whether `css(…)`, `styled(A)(…)` or `<Box sx={…}>` is of another library. */
+  function isForeign({ callee }, element) {
+    return foreign.has(rootName(callee ?? element?.name));
+  }
+
+  /**
+   * Whether a value goes to the `style` of an element or to another library,
+   * which take plain CSS. `sx` takes a list too.
+   */
+  function isPlainCss(node, parents, keys, seen = new Set()) {
     let child = node;
-    for (const parent of [...parents].reverse()) {
-      if (keyOf(parent) === 'style') return true;
+    for (let i = parents.length - 1; i >= 0; i--) {
+      const parent = parents[i];
+      if (CSS_PROP.test(keyOf(parent))) return true;
       if (isDeclaration(parent)) {
         if (seen.has(parent)) return false;
         seen.add(parent);
         return follow(parent, keys).some(
-          (use) => use && isInlineStyle(use.node, use.parents, use.keys, seen),
+          (use) => use && isPlainCss(use.node, use.parents, use.keys, seen),
         );
       }
       // Object.assign(element.style, styles)
-      if (!passes(parent, child)) {
-        return lastName(parent.arguments?.[0]) === 'style';
+      if (!passes(parent, child) && parent.type !== 'ArrayExpression') {
+        return (
+          lastName(parent.arguments?.[0]) === 'style' ||
+          isForeign(parent, parents[i - 1])
+        );
       }
       child = parent;
     }
@@ -219,6 +244,7 @@ export function readNames(trees, libraries) {
         const name = lastName(parent.callee);
         // This matcher of tests takes plain CSS.
         if (name === 'toHaveStyle') return false;
+        if (parent.callee !== child && isForeign(parent)) return false;
         if (
           parent.callee !== child &&
           !isInFunction &&
@@ -228,9 +254,10 @@ export function readNames(trees, libraries) {
         }
       } else if (parent.type === 'JSXAttribute') {
         const name = keyOf(parent);
+        const element = parents[i - 1];
         return (
-          isStylesName(name) ||
-          (isStyleName(name) && components.has(rootName(parents[i - 1].name)))
+          (isStylesName(name) && !isForeign(parent, element)) ||
+          (isStyleName(name) && components.has(rootName(element.name)))
         );
       } else if (/^(Object|Class)Property$/.test(parent.type)) {
         if (isStylesName(keyOf(parent))) return true;
@@ -243,9 +270,7 @@ export function readNames(trees, libraries) {
         if (type && isCssType(type)) return false;
         isInFunction ||= !isCast(parent);
         if (isStylesName(parent.id?.name)) {
-          return !(
-            isPart && isInlineStyle(child, parents.slice(0, i + 1), keys)
-          );
+          return !(isPart && isPlainCss(child, parents.slice(0, i + 1), keys));
         }
         if (isPart && isDeclaration(parent) && isUsedInStyles(parent, keys)) {
           return true;
@@ -254,7 +279,7 @@ export function readNames(trees, libraries) {
         const { name, typeAnnotation } = parent.id;
         if (typeAnnotation && isCssType(typeAnnotation)) return false;
         if (typeAnnotation && isStylesType(typeAnnotation)) return true;
-        if (isPart && isInlineStyle(child, parents.slice(0, i + 1), keys)) {
+        if (isPart && isPlainCss(child, parents.slice(0, i + 1), keys)) {
           return false;
         }
         return isStylesName(name) || (isPart && isUsedInStyles(parent, keys));

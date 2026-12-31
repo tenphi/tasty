@@ -21,10 +21,10 @@ catalogs:
   # code. website-bump.yml moves them after each release. While one of them is a
   # snapshot, website.yml doesn't deploy the website.
   website:
-    '@tastyle/compiler': 0.0.0-snapshot.592bd85
-    '@tastyle/eslint-plugin': 0.0.0-snapshot.592bd85
-    '@tastyle/react': 0.0.0-snapshot.592bd85
-    tastyle: 0.0.0-snapshot.592bd85
+    '@tastyle/compiler': 0.0.0-snapshot.876e1d6
+    '@tastyle/eslint-plugin': 0.0.0-snapshot.876e1d6
+    '@tastyle/react': 0.0.0-snapshot.876e1d6
+    tastyle: 0.0.0-snapshot.876e1d6
     '@tenphi/glaze': 3.6.0
 
 # Cookbook, which builds the website's docs, pins its own versions. These keep

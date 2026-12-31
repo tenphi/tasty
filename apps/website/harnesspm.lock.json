@@ -6,11 +6,11 @@
       "plugin": "harnesspm"
     },
     "@tastyle/eslint-plugin": {
-      "version": "0.0.0-snapshot.592bd85",
+      "version": "0.0.0-snapshot.876e1d6",
       "plugin": "tasty-lint"
     },
     "@tastyle/react": {
-      "version": "0.0.0-snapshot.592bd85",
+      "version": "0.0.0-snapshot.876e1d6",
       "plugin": "tasty-react"
     },
     "@tenphi/cookbook": {
@@ -26,7 +26,7 @@
       "plugin": "uniaria"
     },
     "tastyle": {
-      "version": "0.0.0-snapshot.592bd85",
+      "version": "0.0.0-snapshot.876e1d6",
       "plugin": "tasty"
     }
   },
@@ -101,7 +101,7 @@
     },
     "tasty-lint:docs": {
       "kind": "docs",
-      "hash": "f45ca83b5b9428bd"
+      "hash": "d5c2b8ea74448cdd"
     },
     "tasty-lint:hooks/check-edit": {
       "kind": "hooks",
@@ -121,7 +121,7 @@
     },
     "tasty:docs": {
       "kind": "docs",
-      "hash": "fe1813a14fddfcf1"
+      "hash": "4595e8d33a50a95a"
     },
     "tasty:rules/usage": {
       "kind": "rules",

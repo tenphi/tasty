@@ -134,3 +134,33 @@ it.each([
     expect(getComputedStyle(element).color).toBe(expected);
   },
 );
+
+it('a style keeps its value next to a map that needs the container', () => {
+  const card = document.createElement('div');
+  card.style.cssText = 'container: card / inline-size; width: 200px';
+  document.body.append(card);
+
+  const read = (parent: Element, styles: Styles) => {
+    const element = document.createElement('div');
+    element.className = computeStyles(styles).className;
+    element.append(document.createElement('i'), document.createElement('i'));
+    parent.append(element);
+    return getComputedStyle(element);
+  };
+  const query = '@(card, w < 40x)';
+
+  const hidden: Styles = { display: 'flex', hide: { [query]: true } };
+  expect(read(document.body, hidden).display).toBe('flex');
+  expect(read(card, hidden).display).toBe('none');
+
+  const padded: Styles = { padding: '2x', paddingTop: { [query]: '3x' } };
+  expect(read(document.body, padded).padding).toBe('16px');
+  expect(read(card, padded).padding).toBe('24px 16px 16px');
+
+  // `gap` writes margins without `flex`, so these are no floor for it.
+  const spaced: Styles = { gap: '1x', display: { [query]: 'flex' } };
+  const { gap, display } = read(card, spaced);
+  expect([gap, display]).toEqual(['8px', 'flex']);
+  const first = card.lastElementChild!.firstElementChild!;
+  expect(getComputedStyle(first).marginBottom).toBe('0px');
+});

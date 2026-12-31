@@ -253,11 +253,19 @@ export function parseStyleEntries(
  * already cover everything. It is marked `unset`: the style stays absent
  * from the snapshot, as when the map is not set at all.
  *
+ * Where the element has no container for a query of the map, that negation is
+ * unknown. So the entry is a floor then: it stays under the states. That needs
+ * a style that the handler handles: with it, the handler writes all properties
+ * that it writes without it. A style that it only reads can change the
+ * properties, as `display` does for `gap`.
+ *
  * @param entries Parsed entries ordered by priority (highest first)
+ * @param isHandled Whether the handler handles the style, not only reads it
  */
 export function addUnsetRemainder(
   entries: ParsedStyleEntry[],
   styleKey: string,
+  isHandled?: boolean,
 ): ParsedStyleEntry[] {
   // The default state, a floor or a key that always holds covers every state.
   for (const entry of entries) {
@@ -273,6 +281,9 @@ export function addUnsetRemainder(
       condition: trueCondition(),
       priority: 0,
       unset: true,
+      floor:
+        isHandled &&
+        entries.some((entry) => hasContainerQuery(entry.condition)),
     },
   ];
 }

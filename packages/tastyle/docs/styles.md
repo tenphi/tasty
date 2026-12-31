@@ -193,7 +193,7 @@ Element width with min/max control. One, two, or three values set `min-width`, `
 
 | Value       | Effect                                                                                                                                                    |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `"stretch"` | Fill the available space, margins included. Emitted with `-webkit-fill-available` and `-moz-available` fallbacks for engines without the standard keyword |
+| `"stretch"` | Fill the available space, margins included. Emitted with `-moz-available` and `-webkit-fill-available` fallbacks for engines without the standard keyword |
 | `true`      | Reset to `auto` / `initial` / `initial`                                                                                                                   |
 | Number      | Converted to `px`                                                                                                                                         |
 
@@ -201,7 +201,7 @@ Element width with min/max control. One, two, or three values set `min-width`, `
 
 ### `height`
 
-Element height. Same syntax, modifiers, keywords, and positional patterns as `width`, including `stretch`. Firefox does not support `stretch` for a height yet, so give it another height there.
+Element height. Same syntax, modifiers, keywords, and positional patterns as `width`, including `stretch`. Firefox supports `stretch` for a height since version 146.
 
 `minHeight` and `maxHeight` set only their limit, as `minWidth` and `maxWidth` do.
 

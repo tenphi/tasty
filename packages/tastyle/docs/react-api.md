@@ -577,7 +577,8 @@ function Panel({ ref, styles, ...props }) {
   return <PanelElement ref={ref} styles={styles} {...filterBaseProps(props)} />;
 }
 
-// A plain element, for a table with thousands of cells.
+// A plain element, for a table with thousands of cells. In a Server Component,
+// it also has to render the `css` that computeStyles() returns.
 function Cell({ styles, isSelected, children }) {
   const { className } = computeStyles(styles);
 

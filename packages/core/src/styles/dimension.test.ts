@@ -40,8 +40,9 @@ describe('dimensionStyle – width & height helpers', () => {
   });
 
   // A fallback chain, emitted one declaration per entry with the standard
-  // keyword last (see the pipeline's array handling).
-  const STRETCH = ['-webkit-fill-available', '-moz-available', 'stretch'];
+  // keyword last (see the pipeline's array handling). Firefox takes both
+  // prefixed forms, and only `-webkit-fill-available` works for a height.
+  const STRETCH = ['-moz-available', '-webkit-fill-available', 'stretch'];
 
   test('stretch width keyword', () => {
     const res = widthStyle({ width: 'stretch' }) as any;

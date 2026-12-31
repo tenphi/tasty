@@ -19,11 +19,12 @@ const DEFAULT_MAX_SIZE = '100%';
 /**
  * `stretch` as a fallback chain, emitted as one declaration per entry: engines
  * keep the last one they support, so the standard keyword goes last and the
- * prefixed forms cover engines that predate it.
+ * prefixed forms cover engines that predate it. Firefox 146 and later read both
+ * prefixed forms, and `-moz-available` does nothing for a height there.
  */
 const STRETCH_FALLBACKS = [
-  '-webkit-fill-available',
   '-moz-available',
+  '-webkit-fill-available',
   'stretch',
 ];
 

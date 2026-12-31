@@ -478,6 +478,9 @@ Here, the server writes `<html>`. If React renders it, as in React Router, the f
 ```tsx
 let isFirst = true;
 const writePart = () => {
+  // The timer of the last part comes after `res.end()`.
+  if (!chunks.length) return;
+
   const html = Buffer.concat(chunks.splice(0)).toString();
   const index = isFirst ? html.indexOf('</head>') : 0;
   isFirst = false;

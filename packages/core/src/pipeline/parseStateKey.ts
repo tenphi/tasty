@@ -251,6 +251,13 @@ function describeText(
       return `Tasty has no state "${call}(…)", and an alias can't have parentheses`;
     }
 
+    const pseudoElement = /::[\w-]+(?:\([^)]*\))?/.exec(source)?.[0];
+    if (pseudoElement) {
+      return (
+        `a pseudo-element is a sub-element: ` +
+        `${pseudoElementName(pseudoElement)}: { $: '&${pseudoElement}', … }`
+      );
+    }
     // A selector, as nested CSS has it.
     if (/^&[:.[]/.test(source) && tokens[1]) {
       const state = tokens[1].value;
@@ -269,13 +276,6 @@ function describeText(
       return /\d[a-z%]/i.test(source)
         ? 'a query goes in @media(…) or @(…)'
         : `a modifier has no "${sign}". Write each value: size=3 | size=4`;
-    }
-    const pseudoElement = /::[\w-]+(?:\([^)]*\))?/.exec(source)?.[0];
-    if (pseudoElement) {
-      return (
-        `a pseudo-element is a sub-element: ` +
-        `${pseudoElementName(pseudoElement)}: { $: '&${pseudoElement}', … }`
-      );
     }
     return unread && `cannot read "${excerpt(unread)}"`;
   });

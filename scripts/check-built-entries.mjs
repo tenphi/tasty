@@ -287,11 +287,12 @@ for (const [file, imports] of [
   imports.forEach((name, i) => assert.match(found[i], name));
 }
 
-// `withTastyZero()` gives Next.js the paths of these two files.
+// `withTastyZero()` gives Next.js the paths of these files.
 const compilerDir = packages.find(
   ({ name }) => name === '@tastyle/compiler',
 ).dir;
 assert(existsSync(join(compilerDir, 'tastyle-static.css')));
+assert(require(join(compilerDir, 'tastyle-babel-hooks.cjs'))().config);
 assert.match(
   await require(join(compilerDir, 'tastyle-static-loader.cjs')).call({
     resourceQuery: '',

@@ -207,6 +207,8 @@ export default withTastyZero({
 
 **Turbopack**, the default bundler of Next.js 16, needs Next.js 15.3 or newer here. It passes options to `babel-loader` as JSON, so use `configFile` when the config has a function or a plugin.
 
+**What the config imports:** Next.js keeps the compiled files between builds. So list each file that the config imports in `configDeps`. For a package, list its `package.json`, such as `'./node_modules/@acme/tokens/package.json'`. Otherwise an update of the package doesn't change the CSS until you delete `.next`.
+
 **The CSS:** every file with `tastyStatic()` imports its own CSS, so you import none yourself. Next.js bundles it like any other CSS that a file imports:
 
 - A page loads the CSS of the files it uses. So put rules for every page, such as `tastyStatic('.heading', …)`, in a file that the root layout imports.
@@ -251,7 +253,7 @@ const tastyOptions = {
 
 When the plugin can't resolve an import, can't find the export, or finds something other than a `StaticStyle`, the build fails with an error that names the file and line. It never falls back to a style with the same name somewhere else.
 
-**Cached transforms:** `tastyVite()` compiles a file again when its base changes. Other bundlers cache each file's transform in dev mode, and some keep it between builds (webpack's filesystem cache, babel-loader's `cacheDirectory`, Turbopack's cache). Babel can't tell them that a file depends on the module its base comes from. So after you edit a base, files in other modules that extend it keep the old styles until they're transformed again: save them, or restart the dev server or clear the cache.
+**Cached transforms:** `tastyVite()` and `withTastyZero()` compile a file again when its base changes. With the Babel plugin alone, bundlers cache each file's transform in dev mode, and some keep it between builds (webpack's filesystem cache, babel-loader's `cacheDirectory`). Babel can't tell them that a file depends on the module its base comes from. So after you edit a base, files in other modules that extend it keep the old styles until they're transformed again: save them, or restart the dev server or clear the cache.
 
 ---
 

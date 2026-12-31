@@ -1,9 +1,10 @@
 import * as fs from 'fs';
+import { createRequire } from 'module';
 import * as os from 'os';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 
-import { transformSync } from '@babel/core';
+import { loadPartialConfigSync, transformSync } from '@babel/core';
 
 import { resetConfig } from '@tastyle/core/src/config';
 
@@ -49,6 +50,7 @@ function bundlerOptions(options: TastyZeroNextOptions) {
 
   return {
     turbopack: {
+      babel: config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options,
       plugin:
         config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options
           .plugins[0],
@@ -56,6 +58,7 @@ function bundlerOptions(options: TastyZeroNextOptions) {
       only: 'tastyle-static.css',
     },
     webpack: {
+      babel: code.use[0].options,
       plugin: code.use[0].options.plugins[0],
       css: css.use[0],
       only: css.test,
@@ -164,6 +167,62 @@ describe.each(['turbopack', 'webpack'] as const)(
       },
     );
 
+    // Both keep a result until a file changes that they know of. Turbopack also
+    // keeps an error.
+    it('names the files that decide what a module compiles to', () => {
+      const write = (file: string, code: string) => {
+        fs.writeFileSync(path.join(appDir, file), code);
+        return path.join(appDir, file);
+      };
+      const configFile = write('config.ts', 'export default {};');
+      const options = { configFile, configDeps: [path.join(appDir, 'theme')] };
+      const { babel, plugin } = bundlerOptions(options)[bundler];
+      const code = `
+        import { tastyStatic } from '@tastyle/compiler/static';
+        import { base } from './base';
+        tastyStatic(base, { color: 'red' });
+      `;
+      // What `babel-loader` does with the hooks.
+      const hooks = createRequire(import.meta.url)(babel.customize)();
+      const load = () => {
+        const addDependency = vi.fn();
+        const config = loadPartialConfigSync({
+          filename: path.join(appDir, 'a.js'),
+          plugins: [[babelPlugin, plugin[1]]],
+          babelrc: false,
+          configFile: false,
+        });
+        const babelOptions = hooks.config.call({ addDependency }, config);
+        let error;
+        try {
+          transformSync(code, babelOptions);
+        } catch (e) {
+          error = e;
+        }
+        return { error, files: addDependency.mock.calls.flat() };
+      };
+
+      const base = write(
+        'base.js',
+        part('x', '1px') + 'export const base = 1;',
+      );
+      const files = [configFile, options.configDeps[0], base];
+      expect(load()).toEqual({ error: expect.any(Error), files });
+
+      write(
+        'base.js',
+        `import { tastyStatic } from '@tastyle/compiler/static';
+         export const base = tastyStatic({ margin: '1px' });`,
+      );
+      expect(load()).toEqual({ error: undefined, files });
+
+      write('config.ts', 'throw new Error();');
+      expect(load()).toEqual({
+        error: expect.any(Error),
+        files: files.slice(0, 2),
+      });
+    });
+
     it('puts the CSS of a module after its imports', () => {
       const { plugin } = bundlerOptions({})[bundler];
       const imports = Array.from(
@@ -260,6 +319,35 @@ describe('withTastyZero in the dev server of webpack', () => {
     expect(isInFile(path.join(appDir, 'app.css'))).toBe(false);
     expect(isInFile(cssFile, 'javascript/auto')).toBe(false);
   });
+});
+
+// Turbopack keeps a result, or an error, also after a restart and between builds.
+it('tells Turbopack when a package that compiles the styles is new', () => {
+  vi.spyOn(process, 'cwd').mockReturnValue(appDir);
+  const getOptions = () => {
+    const { rules } = (withTastyZero()() as any).turbopack;
+    const { loaders } = rules['*.{tsx,ts,jsx,js}'];
+    const [, plugin] = loaders[0].options.plugins[0];
+    const css = rules['tastyle-static.css'].loaders[0].options;
+    expect(css.toolVersions).toBe(plugin.toolVersions);
+    return plugin.toolVersions;
+  };
+  const { version } = JSON.parse(
+    fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8'),
+  );
+  const babelLoader = path.join(appDir, 'node_modules/babel-loader');
+
+  const before = getOptions();
+  fs.writeFileSync(
+    path.join(babelLoader, 'package.json'),
+    JSON.stringify({ version: '10.1.1' }),
+  );
+  const after = getOptions();
+  vi.restoreAllMocks();
+
+  expect(before).toContain(`${version},`);
+  expect(before).toContain(',none,');
+  expect(after).toBe(before.replace('none', '10.1.1'));
 });
 
 describe('withTastyZero with each version of Next.js', () => {

@@ -77,6 +77,14 @@ const CASES: [key: string, problem: string][] = [
     '&:hover',
     'write ":hover", or "@own(:hover)" in a sub-element, instead of "&:hover"',
   ],
+  [
+    '&::placeholder',
+    `a pseudo-element is a sub-element: Placeholder: { $: '&::placeholder', … }`,
+  ],
+  [
+    '&:hover::before',
+    `a pseudo-element is a sub-element: Before: { $: '&::before', … }`,
+  ],
   // Operators
   ['alpha &', 'a state is missing at the end'],
   ['& alpha', 'a state is missing before "&"'],

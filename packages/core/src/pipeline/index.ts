@@ -141,7 +141,8 @@ interface ComputedRule {
    */
   order: number;
   /**
-   * How many of the contributing entries are `__` floors. Rules overlap only
+   * How many of the contributing entries are floors: `__`, or what a map with
+   * a container query leaves unset. Rules with different values overlap only
    * through floors, and of the rules that match in a state, the one to win
    * carries the fewest: a floor stands in only where its style has no state
    * that holds. So a handler emits its rules with more floors first

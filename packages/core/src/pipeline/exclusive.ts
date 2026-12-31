@@ -3,7 +3,7 @@
  *
  * Transforms parsed style entries into exclusive conditions.
  * Each entry's condition is ANDed with the negation of all higher-priority conditions,
- * ensuring exactly one condition matches at any given time.
+ * ensuring exactly one value applies at any given time.
  */
 
 import { isMisusedReservedState } from '../parser/state-key';
@@ -70,7 +70,8 @@ export interface ExclusiveStyleEntry extends ParsedStyleEntry {
  * For each entry, we compute:
  *   exclusiveCondition = condition & !prior[0] & !prior[1] & ...
  *
- * This ensures exactly one condition matches at any time.
+ * This ensures exactly one value applies at any time. Only entries with the
+ * same value can both match, next to a container query.
  *
  * Example:
  *   Input (ordered highest to lowest priority):
@@ -677,7 +678,8 @@ function splitTopLevelAnd(key: string): string[] | null {
  *   - condition: C & !A & !B
  *
  * This ensures OR branches are mutually exclusive BEFORE the main
- * exclusive condition building pass.
+ * exclusive condition building pass, except next to a container query: see
+ * `excludeEarlierBranches()`.
  *
  * @param entries Parsed entries (may contain OR conditions)
  * @returns Expanded entries with OR branches made exclusive

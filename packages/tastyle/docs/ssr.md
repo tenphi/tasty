@@ -416,7 +416,7 @@ hydrateTastyClasses(); // reads window.__TASTY__
 hydrateRoot(document.getElementById('root')!, <App />);
 ```
 
-These names need no escaping. If you use a [CSP nonce](configuration.md#options), add it to each of these tags.
+These names need no escaping. If you use a [CSP nonce](configuration.md#options), add it to each `<style>` and `<script>` tag, here and in the examples below.
 
 In a module that the browser loads too, import from `@tastyle/react/ssr/client`, which has no server code. `@tastyle/react/ssr` also works in a browser bundle, but `runWithCollector()` throws there.
 

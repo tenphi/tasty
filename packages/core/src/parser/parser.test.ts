@@ -2125,20 +2125,20 @@ describe('a value with a broken token', () => {
   });
 
   test.each([
-    '2x;',
-    'red;color:blue',
-    '{2x}',
-    'red}',
-    'var(--a);',
-    '"a"b;',
-    '"a"}b{"c"',
-    'url(a.png)}b{c:d}',
-    'url("a.png");b:url(c)',
-  ])('a sign that stands only in quotes or in parentheses: %s', (value) => {
+    ['2x;', '";" stands only in quotes or in parentheses'],
+    ['red;color:blue', '";" stands only in quotes or in parentheses'],
+    ['{2x}', '"{" stands only in quotes'],
+    ['calc({2x})', '"{" stands only in quotes'],
+    ['red}', '"}" stands only in quotes or in parentheses'],
+    ['var(--a);', '";" stands only in quotes or in parentheses'],
+    ['"a"b;', '";" stands only in quotes or in parentheses'],
+    ['"a"}b{"c"', '"}" stands only in quotes or in parentheses'],
+    ['url(a.png)}b{c:d}', '"}" stands only in quotes or in parentheses'],
+    ['url("a.png");b:url(c)', '";" stands only in quotes or in parentheses'],
+  ])('a sign that would end the rule or start one: %s', (value, problem) => {
     expect(parse(`1x ${value}`).output).toBe('');
     expect(warn).toHaveBeenCalledExactlyOnceWith(
-      `[Tasty] "${value}" is ignored: a ";", "{" or "}" stands only in ` +
-        'quotes or in parentheses.',
+      `[Tasty] "${value}" is ignored: a ${problem}.`,
     );
   });
 

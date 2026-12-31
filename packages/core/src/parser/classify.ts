@@ -389,7 +389,8 @@ export function breaksCSS(value: string): string {
           (/["']/.test(end)
             ? 'a quote is not closed on its line.'
             : /[;{}]/.test(end)
-              ? 'a ";", "{" or "}" stands only in quotes or in parentheses.'
+              ? `a "${end}" stands only in quotes` +
+                (end === '{' ? '.' : ' or in parentheses.')
               : end === '\\'
                 ? 'a "\\" needs a sign after it.'
                 : end === '(' && value.includes(')')

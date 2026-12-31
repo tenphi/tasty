@@ -139,6 +139,30 @@ it('publishes an extension of an extension in a few lines', () => {
   expect(declarations.length).toBeLessThan(5_000);
 }, 60_000);
 
+// TypeScript writes the props out here, and a list of their names has only the
+// ones that the library knows.
+it('lets an app add props to the components of a library', () => {
+  const { errors, declarations } = compile(`
+    import { tasty } from '@tastyle/react';
+    import { type ComponentProps, forwardRef } from 'react';
+    const Root = tasty({ as: 'button' });
+    export const Field = forwardRef<
+      HTMLButtonElement,
+      Omit<ComponentProps<typeof Root>, 'ref'>
+    >((props, ref) => <Root {...props} ref={ref} />);
+  `);
+  expect(errors).toEqual([]);
+
+  const app = compile(`${declarations}
+    declare module '@tastyle/react' {
+      interface TastyCustomProps { tone: 'soft' | 'strong' }
+      interface TastyBaseStylePropNames { margin: true }
+    }
+    export const field = <Field tone="soft" margin="1x" />;
+  `);
+  expect(app.errors).toEqual([]);
+}, 60_000);
+
 it('suggests the names in the options of tasty()', () => {
   const [styleProps, element, component, extension] = suggest([
     `{ styleProps: ['fill', '|'] }`,

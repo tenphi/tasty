@@ -228,11 +228,16 @@ type OmitEach<T, Keys extends PropertyKey> = T extends unknown
  * apart when it goes through a generic function, as in `[Small, Large].map()`.
  * With a plain `Omit`, it compares each name with the props of every tag then,
  * and stops with an error after 40 seconds.
+ *
+ * It ends in an `Omit`, which the types of a library can have in them. A `Pick`
+ * would list the props of the library there, without the ones that an app adds
+ * to `TastyCustomProps`.
  */
-type OmitNames<T, Keys extends PropertyKey> =
-  Exclude<keyof T, Keys> extends infer Names extends keyof T
-    ? Pick<T, Names>
-    : never;
+type OmitNames<T, Keys extends PropertyKey> = [Keys] extends [
+  infer Names extends PropertyKey,
+]
+  ? Omit<T, Names>
+  : never;
 
 /** The names in every member of a union. `keyof` has only the shared ones. */
 type KeyOfEach<T> = T extends unknown ? keyof T : never;

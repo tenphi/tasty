@@ -271,10 +271,17 @@ export const componentCases: ComponentCase[] = [
   {
     name: 'mods over default props, and attributes over both',
     options: [
-      { 'data-size': 'a', 'data-tone': 'a', mods: { size: 'b', tone: 'b' } },
+      {
+        'data-size': 'a',
+        'data-tone': 'a',
+        'data-part': 'a',
+        mods: { size: 'b', tone: 'b' },
+      },
     ],
-    props: { 'data-tone': 'c' },
-    out: { attributes: { 'data-size': 'b', 'data-tone': 'c' } },
+    props: { 'data-tone': 'c', 'data-part': undefined },
+    out: {
+      attributes: { 'data-size': 'b', 'data-tone': 'c', 'data-part': 'a' },
+    },
   },
   {
     name: 'defaults of style props, mod props and token props',
@@ -399,13 +406,15 @@ export const componentCases: ComponentCase[] = [
     name: 'a default of an extension for a mod or token prop of its base',
     options: [
       { modProps: ['size', 'hide'], tokenProps: ['gap', 'opacity'] },
-      { size: 'large', hide: true, gap: '2px', opacity: 0.5 },
-      { mods: { size: 'small' } },
+      { modProps: ['tone'] },
+      { size: 'large', tone: 'warm', hide: true, gap: '2px', opacity: 0.5 },
+      { mods: { size: 'small', tone: 'cold' } },
     ],
     props: { tokens: { $gap: '1px' } },
     out: {
       attributes: {
         'data-size': 'small',
+        'data-tone': 'cold',
         'data-hide': '',
         style: '--gap:1px;--opacity:0.5',
       },

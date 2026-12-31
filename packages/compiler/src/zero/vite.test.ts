@@ -119,6 +119,17 @@ describe('tastyVite in a build', () => {
     expect(fs.readdirSync(appDir).sort()).toEqual(Object.keys(APP).sort());
   });
 
+  // Astro turns it into JavaScript first.
+  it('compiles an `.astro` file', async () => {
+    writeFiles({
+      'page.astro': APP['lazy.js'],
+      'main.ts': "import './page.astro';",
+    });
+    const files = await buildApp();
+
+    expect(marks(files['index.css'])).toContain('margin: 3px');
+  });
+
   // Rollup, in Vite 6 and 7, needs this for a base that is in the build too.
   // `wide.ts` uses only the class of `base.ts`, which is in its own CSS then.
   it('keeps a base in a package without side effects', async () => {

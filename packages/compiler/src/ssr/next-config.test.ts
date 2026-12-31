@@ -273,7 +273,7 @@ describe('withTastyNext', () => {
     );
   });
 
-  it.each(['images/icon.svg', '../fonts/brand.woff2', '#document-filter'])(
+  it.each(['images/icon.svg', '../fonts/brand.woff2'])(
     'rejects page-relative CSS URL %s',
     async (url) => {
       const outputDir = await makeTempDir();

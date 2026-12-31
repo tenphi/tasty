@@ -56,6 +56,9 @@ describe('tokenizeStateKey', () => {
     '[title="a (b], c"]',
     ':is([title=")"], .a)',
     'title="a, b"',
+    "title='a, b'",
+    'open=""',
+    String.raw`.sm\:flex`,
   ])('keeps %s whole', (state) => {
     expect(tokens(state)).toEqual([state]);
   });

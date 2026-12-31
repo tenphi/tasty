@@ -15,18 +15,29 @@ describe('Font Face Utilities', () => {
     });
 
     it('should include all specified descriptors', () => {
-      const desc: FontFaceDescriptors = {
+      const desc: Required<FontFaceDescriptors> = {
         src: 'url("/fonts/brand.woff2") format("woff2")',
         fontWeight: '400 700',
         fontStyle: 'normal',
+        fontStretch: '75% 125%',
         fontDisplay: 'swap',
         unicodeRange: 'U+0000-00FF',
+        ascentOverride: '90%',
+        descentOverride: '20%',
+        lineGapOverride: '0%',
+        sizeAdjust: '110%',
+        fontFeatureSettings: '"kern"',
+        fontVariationSettings: '"wght" 400',
       };
-      const css = formatFontFaceRule('Brand Sans', desc);
-      expect(css).toContain('font-weight: 400 700');
-      expect(css).toContain('font-style: normal');
-      expect(css).toContain('font-display: swap');
-      expect(css).toContain('unicode-range: U+0000-00FF');
+      expect(formatFontFaceRule('Brand Sans', desc)).toBe(
+        '@font-face { font-family: "Brand Sans"; ' +
+          'src: url("/fonts/brand.woff2") format("woff2"); ' +
+          'font-weight: 400 700; font-style: normal; font-stretch: 75% 125%; ' +
+          'font-display: swap; unicode-range: U+0000-00FF; ' +
+          'ascent-override: 90%; descent-override: 20%; ' +
+          'line-gap-override: 0%; size-adjust: 110%; ' +
+          'font-feature-settings: "kern"; font-variation-settings: "wght" 400; }',
+      );
     });
 
     it('should omit undefined descriptors', () => {

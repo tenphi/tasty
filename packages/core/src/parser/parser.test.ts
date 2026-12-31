@@ -2380,6 +2380,7 @@ describe('broken color values', () => {
     ['url(a+#b.png)', 'url(a+#b.png)'],
     [String.raw`url(a\)+#b.png)`, String.raw`url(a\)+#b.png)`],
     ['"+#b (#a.5)"', '"+#b (#a.5)"'],
+    [`"(" '(' 1px`, `"(" '(' 1px`],
     ['counter(n)"+#b"', 'counter(n)"+#b"'],
     [String.raw`"\\" "a +#b c"`, String.raw`"\\" "a +#b c"`],
     ['counter(n)"."counter(m)', 'counter(n)"."counter(m)'],

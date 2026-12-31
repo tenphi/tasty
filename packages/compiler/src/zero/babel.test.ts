@@ -200,6 +200,26 @@ export const a = [tastyStatic(${STYLES}), ui.tastyStatic(${STYLES}), gap];`;
       expect(compile(code, { injectImport: false })).not.toContain('out.css');
     });
 
+    // `.styles/out.css` would be the name of a package.
+    it.each([
+      ['src/.styles/out.css', './.styles/out.css'],
+      ['src/out.css', './out.css'],
+      ['.styles/out.css', '../.styles/out.css'],
+      ['../out.css', '../../out.css'],
+    ])('imports %s from a module in src', (file, expected) => {
+      const root = path.join(path.dirname(output), 'app');
+      const result = transformCode(
+        `import { tastyStatic } from '${ENTRY}';
+export const a = tastyStatic(${STYLES});`,
+        {
+          output: path.join(root, file),
+        },
+        path.join(root, 'src/App.tsx'),
+      );
+
+      expect(result).toContain(`import "${expected}"`);
+    });
+
     it('leaves a module alone that passes on what another one re-exports', () => {
       const code = `import { tastyStatic } from './tasty';
 export { tastyStatic };`;
@@ -1319,7 +1339,10 @@ tastyStatic('.card', { padding: { _: '2u', '@narrow': '1u' } });
           )!;
         const code = [
           compile(
-            `tastyStatic({ '@counter-style': { mark: ${JSON.stringify(mark("'OWN'"))} } });`,
+            `tastyStatic({
+              '@font-face': { Own: { src: 'url(/own.woff2)' } },
+              '@counter-style': { mark: ${JSON.stringify(mark("'OWN'"))} },
+            });`,
           ),
           compile(`tastyStatic({ padding: '1px' });`),
         ];
@@ -1342,6 +1365,7 @@ tastyStatic('.card', { padding: { _: '2u', '@narrow': '1u' } });
           expect.stringMatching(/^@font-face \{.*Brand/),
           "@layer tastyle { @counter-style mark { system: cyclic; symbols: 'C';",
           expect.stringMatching(/^@layer tastyle \{ @function --double/),
+          expect.stringMatching(/^@font-face \{.*Own/),
           "@counter-style mark { system: cyclic; symbols: 'OWN';",
         ]);
       },

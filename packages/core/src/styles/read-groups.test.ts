@@ -326,6 +326,7 @@ describe('a part that a style does not read', () => {
     [{ letterSpacing: '1px 2px' }, '', 'takes one value'],
     // A property that Tasty defines with a type.
     [{ $transition: '300ms ease-out' }, '', 'takes one <time>'],
+    [{ $transition: 0 }, '', 'takes one <time>'],
     [{ $gap: 'auto' }, '', 'takes one <length>'],
     [{ $gap: '1x, 2x' }, '', 'takes one <length>'],
     [{ $gap: '5' }, '', 'takes one <length>'],

@@ -23,6 +23,7 @@ describe('Counter Style Utilities', () => {
         additiveSymbols: '5 V, 4 IV, 1 I',
         prefix: '"("',
         suffix: '")"',
+        negative: '"-"',
         range: '1 100',
         pad: '3 "0"',
         fallback: 'decimal',
@@ -33,6 +34,7 @@ describe('Counter Style Utilities', () => {
       expect(css).toContain('additive-symbols: 5 V, 4 IV, 1 I');
       expect(css).toContain('prefix: "("');
       expect(css).toContain('suffix: ")"');
+      expect(css).toContain('negative: "-"');
       expect(css).toContain('range: 1 100');
       expect(css).toContain('pad: 3 "0"');
       expect(css).toContain('fallback: decimal');

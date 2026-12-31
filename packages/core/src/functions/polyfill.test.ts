@@ -174,6 +174,12 @@ describe('functions unification + @function polyfill', () => {
         '3px calc(2 * 3px)',
       ],
       [
+        'an argument in place of a default',
+        { args: { $v: { default: '1px' } }, result: '$v' },
+        '$$fn(3px)',
+        '3px',
+      ],
+      [
         'a local variable that uses a later one',
         { args: ['$v'], $a: '($b, $gap)', $b: '(2 * $v)', result: '$a' },
         '$$fn($b)',

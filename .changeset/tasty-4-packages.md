@@ -82,8 +82,9 @@ These changes are less common:
 **What gets better at build time**
 
 - **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro.
-- **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. It writes the rules of a class in the order that a component has, takes `as const` and `satisfies Styles`, and works in every file of the Pages Router. An error points at the value that is not static.
+- **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. It writes the rules of a class in the order that a component has, takes `as const` and `satisfies Styles`, and works in every file of the Pages Router. An error points at the value that is not static. A base can come from a path alias such as `#/*`, and `output` can be in a folder such as `.styles` next to your file.
 - **A counter style or a function of a component** wins over the one with the same name in the configuration, whichever file comes later.
+- **A URL that is only a fragment**, such as `filter: 'url(#goo)'`, no longer stops a build that extracts CSS in Astro or Next.js.
 - **`withTastyZero()`:**
   - It no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`.
   - When you edit a base, the files that extend it get its new styles, also in a build that keeps `.next/cache`.

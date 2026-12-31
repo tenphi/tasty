@@ -103,15 +103,16 @@ export function resolveImport(
     return resolveFile(path.resolve(dir, source));
   }
 
-  if (source.startsWith('#')) {
-    return resolvePackageImports(source, dir);
-  }
-
-  // Path aliases are the project's: files from a package keep their own.
+  // Path aliases are the project's: files from a package keep their own. As in
+  // TypeScript, they come before the imports, because one can be `#/*`.
   if (!isInNodeModules(importer)) {
     const file = resolveWithTsconfig(source, dir);
 
     if (file) return file;
+  }
+
+  if (source.startsWith('#')) {
+    return resolvePackageImports(source, dir);
   }
 
   return resolvePackage(source, dir) ?? resolveWithRequire(source, importer);

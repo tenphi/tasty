@@ -14,15 +14,26 @@ import { emitRawCSS } from './raw-css';
 import type { Styles } from '../styles/types';
 import { resetStyleWarnings } from '../utils/warnings';
 
+const EMITTERS: Record<string, () => void> = {
+  emitGlobalStyles: () => emitGlobalStyles('.page', { margin: '1x' }),
+  emitRawCSS: () => emitRawCSS('.raw { top: 0; }'),
+  emitKeyframes: () =>
+    void emitKeyframes({ from: { opacity: 0 } }, { name: 'fade' }),
+  emitProperty: () =>
+    emitProperty('$turn', { syntax: '<angle>', initialValue: '0deg' }),
+  emitFontFace: () => emitFontFace('Brand', { src: 'url(/brand.woff2)' }),
+  emitCounterStyle: () =>
+    void emitCounterStyle(
+      { system: 'cyclic', symbols: '"-"' },
+      { name: 'dash' },
+    ),
+  emitFunction: () =>
+    emitFunction('$$double', { args: ['$value'], result: '(2 * $value)' }),
+};
+
 /** Calls every function as a framework without a request cache does. */
 function emitAll(): void {
-  emitGlobalStyles('.page', { margin: '1x' });
-  emitRawCSS('.raw { top: 0; }');
-  emitKeyframes({ from: { opacity: 0 } }, { name: 'fade' });
-  emitProperty('$turn', { syntax: '<angle>', initialValue: '0deg' });
-  emitFontFace('Brand', { src: 'url(/brand.woff2)' });
-  emitCounterStyle({ system: 'cyclic', symbols: '"-"' }, { name: 'dash' });
-  emitFunction('$$double', { args: ['$value'], result: '(2 * $value)' });
+  for (const emit of Object.values(EMITTERS)) emit();
 }
 
 describe('style functions without a request cache', () => {
@@ -46,6 +57,21 @@ describe('style functions without a request cache', () => {
       expect(css.split(piece), piece).toHaveLength(2);
     }
   });
+
+  // A page can have a component that styles nothing with `tasty()`.
+  it.each(Object.entries(EMITTERS))(
+    '%s() alone brings the configured styles to a page',
+    (_, emit) => {
+      configure({ tokens: { $size: '1px' } });
+      try {
+        const collector = createServerStyleCollector();
+        runWithCollector(collector, emit);
+        expect(collector.getCSS()).toContain(':root { --size: 1px; }');
+      } finally {
+        resetConfig();
+      }
+    },
+  );
 
   it('leave nothing behind for a later render when there is no collector', () => {
     emitAll();
@@ -250,6 +276,29 @@ describe('two rules with one name in Server Components', () => {
 
     expect(css).toEqual(['@keyframes pulse { to { opacity: 0.1 } }']);
     expect(warnings).toEqual([]);
+  });
+
+  it('the last CSS with one `id`', () => {
+    const write = (scope: RequestScope, value: number) => {
+      const css = `.raw { top: ${value}px; }`;
+      emitRawCSS(css, { id: 'one' }, undefined, scope);
+      emitGlobalStyles('.card', { order: value }, { id: 'one' }, scope);
+    };
+    const { css } = render([
+      (scope) => {
+        write(scope, 1);
+        write(scope, 2);
+      },
+      // The one before is on the page already, so this one comes after it.
+      (scope) => write(scope, 3),
+    ]);
+
+    expect(css).toEqual([
+      '.raw { top: 2px; }',
+      '.card { order: 2; }',
+      '.raw { top: 3px; }',
+      '.card { order: 3; }',
+    ]);
   });
 
   it('the first CSS of a useRawCSS() factory with equal deps', () => {

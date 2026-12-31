@@ -85,9 +85,8 @@ function classifyCSSResource(
   rejectRootRelative: boolean,
 ): UnsafeCSSResource | null {
   const url = decodeCSSEscapes(rawURL).trim();
-  if (!url || url.startsWith('//') || /^[a-z][a-z\d+.-]*:/i.test(url)) {
-    return null;
-  }
+  // A fragment alone always means the page, also in a CSS file.
+  if (!url || /^(?:#|\/\/|[a-z][a-z\d+.-]*:)/i.test(url)) return null;
   if (url.startsWith('/')) {
     return rejectRootRelative ? { url: rawURL, rootRelative: true } : null;
   }

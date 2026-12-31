@@ -571,7 +571,7 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 
 ### Custom handlers and plugins
 
-**A handler for several styles** uses `defineHandler()`. The old list makes `configure()` throw. A handler for one style can stay a function:
+**A handler for several styles** uses `defineHandler()`. The old list makes `configure()` throw. A handler for one style can stay a function. If one of the styles turns off what another one writes, [reset it in the result](plugins.md#custom-style-handlers) for states with a container query:
 
 ```diff
   configure({

@@ -279,7 +279,7 @@ const LoadingButton = tasty(Button, {
 
 - **From Tailwind**: keep the utilities in the markup of your apps at first, and replace the shared components below them.
 - **From a CSS-in-JS library**: start with shared components such as `Box`, `Text`, and `Button`, and keep their props.
-- **From CSS Modules or plain CSS**: move the tokens and the repeated patterns first, then one component at a time.
+- **From CSS Modules or plain CSS**: move the tokens and the repeated patterns first, then one component at a time. If your CSS has a `--transition`, `--gap`, `--radius`, `--border-width` or `--outline-width` that is not one time or length, such as `--transition: all .3s ease`, rename it first. Tasty [registers these names](dsl.md#default-properties), so the browser ignores such a value.
 
 ---
 

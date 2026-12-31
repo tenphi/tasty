@@ -41,20 +41,20 @@ catalogs:
       version: 5.1.2
   website:
     '@tastyle/compiler':
-      specifier: 0.0.0-snapshot.e42c89f
-      version: 0.0.0-snapshot.e42c89f
+      specifier: 0.0.0-snapshot.592bd85
+      version: 0.0.0-snapshot.592bd85
     '@tastyle/eslint-plugin':
-      specifier: 0.0.0-snapshot.e42c89f
-      version: 0.0.0-snapshot.e42c89f
+      specifier: 0.0.0-snapshot.592bd85
+      version: 0.0.0-snapshot.592bd85
     '@tastyle/react':
-      specifier: 0.0.0-snapshot.e42c89f
-      version: 0.0.0-snapshot.e42c89f
+      specifier: 0.0.0-snapshot.592bd85
+      version: 0.0.0-snapshot.592bd85
     '@tenphi/glaze':
       specifier: 3.6.0
       version: 3.6.0
     tastyle:
-      specifier: 0.0.0-snapshot.e42c89f
-      version: 0.0.0-snapshot.e42c89f
+      specifier: 0.0.0-snapshot.592bd85
+      version: 0.0.0-snapshot.592bd85
 
 overrides:
   '@tenphi/cookbook>@tenphi/glaze': 3.6.0
@@ -210,10 +210,10 @@ importers:
         version: 3.56.0(react@19.3.0)
       '@tastyle/compiler':
         specifier: catalog:website
-        version: 0.0.0-snapshot.e42c89f(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.0.0-snapshot.592bd85(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@tastyle/react':
         specifier: catalog:website
-        version: 0.0.0-snapshot.e42c89f(@types/react@19.3.0)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+        version: 0.0.0-snapshot.592bd85(@types/react@19.3.0)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       '@tenphi/cookbook':
         specifier: 0.35.3
         version: 0.35.3(@astrojs/markdown-satteri@0.4.10)(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0))(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(typescript@5.9.3)(yaml@2.9.1)
@@ -265,7 +265,7 @@ importers:
         version: 16.5.1(eslint@10.15.0(jiti@2.7.0))
       '@tastyle/eslint-plugin':
         specifier: catalog:website
-        version: 0.0.0-snapshot.e42c89f(@tastyle/core@0.0.0-snapshot.e42c89f)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
+        version: 0.0.0-snapshot.592bd85(@tastyle/core@0.0.0-snapshot.592bd85)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.1
@@ -295,7 +295,7 @@ importers:
         version: 3.10.1
       tastyle:
         specifier: catalog:website
-        version: 0.0.0-snapshot.e42c89f(jiti@2.7.0)
+        version: 0.0.0-snapshot.592bd85(jiti@2.7.0)
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -2683,8 +2683,8 @@ packages:
   '@tabler/icons@3.56.0':
     resolution: {integrity: sha512-kQ5lou/qy7PxE6DekLxGWC/DV9F2OXEwDBQ/RhSc7NbB/XvZijZBLFGLHvPJRcKabqjKgCkR3VhbasZe1eaM9w==}
 
-  '@tastyle/compiler@0.0.0-snapshot.e42c89f':
-    resolution: {integrity: sha512-/ohbdcX1r1zPxnfDK0iikhHzUnR/G0n1kj2u0JN0Uij8GQqvawyBg8caTjszFe5lFdgYGDqpIuaPW8tHLC393g==}
+  '@tastyle/compiler@0.0.0-snapshot.592bd85':
+    resolution: {integrity: sha512-AZpduDJmKHyQ0kExNtHV/+sHkVUFXBLPHvx0ZMfwDk+1sJlv64Bw3V1NoK2+gOPy77+pVEkcPgeEdC1RLgdu+Q==}
     engines: {node: '>=22'}
     peerDependencies:
       '@babel/core': ^7.24.0 || ^8.0.0
@@ -2707,15 +2707,15 @@ packages:
       vite:
         optional: true
 
-  '@tastyle/core@0.0.0-snapshot.e42c89f':
-    resolution: {integrity: sha512-+5SL0pxSF/EJz/vKRwDXPs8PuAE84wJrUnU5Qcj7ELqrhes6exx+y4FFyWQuOrVAEdKuGcTKeccpqe4CZLzSxw==}
+  '@tastyle/core@0.0.0-snapshot.592bd85':
+    resolution: {integrity: sha512-WO9vLc+CUf4aK6Sp189GO0UkHhGyZ7elRZ21c1rzkiINzFi6A9VDVGSQS41pTpBciWy/j6PUEd5e6uZscKIDlg==}
     engines: {node: '>=22'}
 
-  '@tastyle/eslint-plugin@0.0.0-snapshot.e42c89f':
-    resolution: {integrity: sha512-HdizOuqyV2RrXsVj+6REJRHlp1WIs4JjQ2SZwWJ4IMnb5/lIMNwQJaEwfdl3veiQKsnALz+HDf+XrXZAK7YLfw==}
+  '@tastyle/eslint-plugin@0.0.0-snapshot.592bd85':
+    resolution: {integrity: sha512-vcoOn3xFC0c8vxzijF8FRpBcgMiWOHkTio/cbj+JeBDGOxUgN2aAO87iRxrMfGlAseV85R81X+HJ7QwPJd8bWw==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@tastyle/core': 0.0.0-snapshot.e42c89f
+      '@tastyle/core': 0.0.0-snapshot.592bd85
       eslint: '>=9.0.0'
       typescript: '>=5.6.3'
     peerDependenciesMeta:
@@ -2724,8 +2724,8 @@ packages:
       typescript:
         optional: true
 
-  '@tastyle/react@0.0.0-snapshot.e42c89f':
-    resolution: {integrity: sha512-l/ylwwcwqpdP68c7ixdlOq1dvZAk24xhoj6sq+IzossQxp2JyBzrU7Cv4UahVJljrq5ZpBiGZhZe20ORYP6LhQ==}
+  '@tastyle/react@0.0.0-snapshot.592bd85':
+    resolution: {integrity: sha512-tdZSiIiybvYNHUKS/Bze6DYuWwBkgYMfik0zQPJkrQw5H4+aFh02yuep+HCb/Lge5S4F0J3bTnNjU/aDUzks5A==}
     engines: {node: '>=22'}
     peerDependencies:
       '@types/react': ^19.0.0
@@ -5236,8 +5236,8 @@ packages:
     resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
     engines: {node: '>=18'}
 
-  tastyle@0.0.0-snapshot.e42c89f:
-    resolution: {integrity: sha512-mUSzT9Z8+5PMhTtRPBJKH3Bw9gKdra0SrQIlSpz/jYkVbgOh9pf4nCvx1oNthzGyU1KW9SQ9bglozrGM3NitMA==}
+  tastyle@0.0.0-snapshot.592bd85:
+    resolution: {integrity: sha512-Z3aLa67Dr8bABWMfPo3ayuM9MzTCiIdqGvIIdStZMRbi9QeCn8/7wmqWd07295Up9dZZU57M4qECilp0qGjCjA==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -7635,9 +7635,9 @@ snapshots:
 
   '@tabler/icons@3.56.0': {}
 
-  '@tastyle/compiler@0.0.0-snapshot.e42c89f(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@tastyle/compiler@0.0.0-snapshot.592bd85(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
-      '@tastyle/core': 0.0.0-snapshot.e42c89f
+      '@tastyle/core': 0.0.0-snapshot.592bd85
     optionalDependencies:
       '@babel/core': 7.29.17
       '@babel/helper-plugin-utils': 8.0.1(@babel/core@7.29.17)
@@ -7646,27 +7646,27 @@ snapshots:
       next: 16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       vite: 8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
-  '@tastyle/core@0.0.0-snapshot.e42c89f':
+  '@tastyle/core@0.0.0-snapshot.592bd85':
     dependencies:
       csstype: 3.2.4
 
-  '@tastyle/eslint-plugin@0.0.0-snapshot.e42c89f(@tastyle/core@0.0.0-snapshot.e42c89f)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)':
+  '@tastyle/eslint-plugin@0.0.0-snapshot.592bd85(@tastyle/core@0.0.0-snapshot.592bd85)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)':
     dependencies:
       eslint: 10.15.0(jiti@2.7.0)
       jiti: 2.7.0
       postcss-selector-parser: 7.2.1
       semver: 7.8.6
     optionalDependencies:
-      '@tastyle/core': 0.0.0-snapshot.e42c89f
+      '@tastyle/core': 0.0.0-snapshot.592bd85
       '@typescript-eslint/scope-manager': 8.75.0
       oxc-parser: 0.159.0
       typescript: 5.9.3
 
-  '@tastyle/react@0.0.0-snapshot.e42c89f(@types/react@19.3.0)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
+  '@tastyle/react@0.0.0-snapshot.592bd85(@types/react@19.3.0)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tastyle/core': 0.0.0-snapshot.e42c89f
+      '@tastyle/core': 0.0.0-snapshot.592bd85
       react: 19.3.0
-      tastyle: 0.0.0-snapshot.e42c89f(jiti@2.7.0)
+      tastyle: 0.0.0-snapshot.592bd85(jiti@2.7.0)
     optionalDependencies:
       '@types/react': 19.3.0
       next: 16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -11001,10 +11001,10 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  tastyle@0.0.0-snapshot.e42c89f(jiti@2.7.0):
+  tastyle@0.0.0-snapshot.592bd85(jiti@2.7.0):
     dependencies:
       '@babel/parser': 7.29.18
-      '@tastyle/core': 0.0.0-snapshot.e42c89f
+      '@tastyle/core': 0.0.0-snapshot.592bd85
     optionalDependencies:
       jiti: 2.7.0
 

@@ -421,14 +421,16 @@ export type TastyProps<
  * Resolves the props of a polymorphic `as` value (intrinsic tag or component).
  * - For intrinsic tags (`'div'`, `'button'`, ...): returns `JSX.IntrinsicElements[Tag]`.
  * - For React component types: returns the component's own props.
- * - Falls back to an empty record for anything else.
+ * - When TypeScript can't tell its props, as for Mantine's generic `Button`:
+ *   any props. `Button<'button'>` has the exact ones.
  */
 export type ResolveAsProps<AsType extends ElementType> =
   AsType extends keyof JSX.IntrinsicElements
     ? JSX.IntrinsicElements[AsType]
     : AsType extends ComponentType<infer P>
       ? P
-      : Record<string, never>;
+      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Record<string, any>;
 
 /**
  * The prop names of a polymorphic `as` value, and its props without some names.

@@ -129,6 +129,7 @@ These changes are less common:
   - The types that a library publishes are much shorter for a component that extends another one. Before, TypeScript stopped with an error after six or seven steps.
   - With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once.
   - Ten or more components that extend each other, or a hundred names in `TastyNamedColors`, no longer make the check slow or stop it with an error. For each of these names, an editor suggests the opacities `.10` to `.90`. The others still work.
+  - A generic component in `as`, such as the `Button` of Mantine or React Bootstrap, takes its props. Before, each of them was an error.
   - `<Card.Title>` is an error when `Card` has no `elements`. Before, it only failed when it rendered. To add a component to another one, use `Object.assign(Card, { Title })`.
   - A list of components, as in `[Small, Large].map((Text) => <Text />)`, type-checks. Before, it took up to a minute and gave an error.
   - A component from `tasty(Base, …)` fits the type `FunctionComponent<Props>` of React.

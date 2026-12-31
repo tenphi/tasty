@@ -180,7 +180,12 @@ export function createElementResolver(
     restoreDefaultProps(props, defaultAttributes, defaultAttributeKeys);
 
     const type = as ?? typeOption;
-    handleIsProperties(props, typeof type !== 'string');
+    const isComponent = typeof type !== 'string';
+    handleIsProperties(props, isComponent);
+    // Without `variants`, it is a prop of the component in `as`.
+    if (isComponent && !variants && (variant || variantOption)) {
+      props.variant = variant || variantOption;
+    }
 
     return { type, props, inlineStyles };
   };

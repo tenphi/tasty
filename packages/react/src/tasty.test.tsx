@@ -227,6 +227,25 @@ describe('tasty() API', () => {
     expect(container).toMatchTastySnapshot();
   });
 
+  it('should leave `variant` to a component in `as` without `variants`', () => {
+    const Lib = (props: { variant?: 'text' | 'contained' }) => (
+      <b>{props.variant}</b>
+    );
+    const Plain = tasty({ as: Lib });
+    const Contained = tasty({ as: Lib, variant: 'contained' });
+    const Styled = tasty({ as: Lib, variants: { big: { padding: '4x' } } });
+    const textOf = (element: ReactNode) =>
+      render(element).container.textContent;
+
+    expect(textOf(<Plain variant="contained" />)).toBe('contained');
+    expect(textOf(<Contained />)).toBe('contained');
+    expect(textOf(<Contained variant="text" />)).toBe('text');
+    expect(textOf(<Styled variant="big" />)).toBe('');
+    expect(render(<BaseButton variant="contained" />).container.innerHTML).toBe(
+      '<button></button>',
+    );
+  });
+
   it('should fallback to default variant', () => {
     const StyledBlock = tasty({
       styles: { color: '#clear' },

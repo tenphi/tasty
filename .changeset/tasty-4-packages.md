@@ -122,6 +122,7 @@ These changes are less common:
 **What gets better in components and tools**
 
 - **Default props:** a component takes a default for the style props, mod props and token props that it lists, as in `tasty({ modProps: ['size'], size: 'large' })`, and for a prop of a `propHandlers` plugin. Before, it became an attribute. In an extension, `styles`, `mods` and `tokens` win over such a default now: `<Title styles={{ preset: 'h2' }} />` for `tasty(Text, { preset: 'h1' })`.
+- **A component in `as` with a `variant` of its own**, such as a button of MUI, gets that prop when you define no `variants`. Before, Tasty dropped it.
 - **React Aria:** a function as `className` works together with `styles`, and one as `style` with `tokens`.
 - **TypeScript:**
   - The types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.

@@ -321,6 +321,27 @@ describe('extension options', () => {
     ).toBe('32px');
   });
 
+  it("selects its own variants or the ones of the component in the base's `as`", () => {
+    const Lib = ({
+      variant = 'text',
+      className,
+    }: {
+      variant?: 'text' | 'contained';
+      className?: string;
+    }) => <b className={className}>{variant}</b>;
+    const Button = tasty({ as: Lib, styles: { padding: '1x' } });
+    const Wide = tasty(Button, { variants: { roomy: { padding: '4x' } } });
+    const { container, rerender } = render(<Wide variant="contained" />);
+    const el = () => rendered(container.firstElementChild);
+
+    expect(el().textContent).toBe('contained');
+    expect(getComputedStyle(el()).paddingTop).toBe('8px');
+
+    rerender(<Wide variant="roomy" />);
+    expect(el().textContent).toBe('text');
+    expect(getComputedStyle(el()).paddingTop).toBe('32px');
+  });
+
   it("adds its elements and keeps the base's", () => {
     const Card = tasty(Base, { elements: { Icon: 'span' } });
 

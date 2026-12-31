@@ -95,6 +95,11 @@ export function createExtensionResolver(
     variantOption,
   );
 
+  // The variants that only the extension knows. Without any of its own, `Base`
+  // gives `variant` to the component in its `as`.
+  const ownVariants =
+    (bases?.every((base) => !base.variants) && variants) || {};
+
   const propsWithStyles = ['styles'];
   // Options passed on as default props. The others merge with the instance's
   // values below.
@@ -149,7 +154,9 @@ export function createExtensionResolver(
     if (ref) baseProps.ref = ref;
 
     restoreDefaultProps(baseProps, defaultProps, defaultPropKeys);
-    if (variant !== undefined) baseProps.variant = variant;
+    if (variant !== undefined) {
+      baseProps.variant = variant in ownVariants ? undefined : variant;
+    }
     // Like `styles`, the `mods` and `tokens` options merge under the instance's,
     // key by key, and mod and token props go on top.
     if (defaultMods || propMods) {

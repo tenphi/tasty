@@ -45,6 +45,8 @@ export const STYLE_NOTES = {
     "'& h1' in $ is an h1 inside of the root now. Before, it matched nothing.",
   selectorKey:
     "Write the styles of a pseudo-element as a sub-element, with a name that is free: Before: { $: '&::before', … }.",
+  selectorUse:
+    "The styles of a pseudo-element have a name now, and nothing is left under the old key. If these are styles of Tasty, use the name: base.Before for base['&::before'].",
   rawStateValue:
     'The value in @($name=…) is one of Tasty now: 2x is 16px. Before, it was a text. If you compare with the text, write @($name="2x").',
   recipeList:
@@ -272,20 +274,10 @@ export function createStyleVisitor(file, elements, out) {
    */
   function readSelectorKey(prop, keys) {
     const key = keyOf(prop);
-    const items = splitSelectorsSafely(key);
-    const [first] = items;
     // Tasty warns about the others, and says what to write.
-    if (
-      pseudoElementIndex(first) === first.length ||
-      items.some((item) => item.lastIndexOf('&') !== 0)
-    ) {
-      return;
-    }
+    if (!isPseudoElement(key)) return;
 
-    // Another element can have that name, also in a file with a part of these
-    // styles. So all files take the same other name then.
-    const ownName = pseudoElementName(key);
-    const name = elements.has(ownName) ? `Pseudo${ownName}` : ownName;
+    const name = elementNameOf(key);
     const value = unwrap(prop.value);
     const isReady =
       value.type === 'ObjectExpression' &&
@@ -305,6 +297,22 @@ export function createStyleVisitor(file, elements, out) {
     const start = value.start + 1;
     const space = /\s*/y.exec(text.slice(start))[0] || ' ';
     edits.push({ start, end: start, text: `${space}$: ${selector},` });
+  }
+
+  /**
+   * The name of a pseudo-element. Another element can have it, also in a file
+   * with a part of these styles. So all files take the same other name then.
+   */
+  function elementNameOf(key) {
+    const name = pseudoElementName(key);
+    return elements.has(name) ? `Pseudo${name}` : name;
+  }
+
+  /** Reports code that reads the old key: `base['&::before']`. */
+  function readSelectorUse(key, node) {
+    if (!key?.startsWith('&') || !isPseudoElement(key)) return;
+    const detail = `'${key}' → ${elementNameOf(key)}`;
+    notes.push({ kind: 'selectorUse', start: node.start, node, detail });
   }
 
   const endOfKey = (prop) => text.indexOf(']', prop.key.end) + 1;
@@ -443,12 +451,26 @@ export function createStyleVisitor(file, elements, out) {
       if (!values.has(name)) values.set(name, []);
       values.get(name).push(node.init);
       if (/recipes$/i.test(name)) readRecipes(node.init);
+    } else if (/MemberExpression$/.test(type) && node.computed) {
+      readSelectorUse(keyOf({ key: node.property, computed: true }), node);
+    } else if (type === 'ObjectPattern') {
+      for (const prop of node.properties) readSelectorUse(keyOf(prop), prop);
     } else if (type === 'StringLiteral' && RAW_STATE_VALUE.test(node.value)) {
       note('rawStateValue', node);
     }
   }
 
   return { visit, finish: () => open.forEach(readOpen) };
+}
+
+/** Whether a key is a pseudo-element of the element itself: `&:hover::before`. */
+function isPseudoElement(key) {
+  const items = splitSelectorsSafely(key);
+  const [first] = items;
+  return (
+    pseudoElementIndex(first) < first.length &&
+    items.every((item) => item.lastIndexOf('&') === 0)
+  );
 }
 
 /** The note for a value of a style that is not a literal. */

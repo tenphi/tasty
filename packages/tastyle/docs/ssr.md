@@ -478,7 +478,7 @@ Here, the server writes `<html>`. If React renders it, as in React Router, the f
 ```tsx
 let isFirst = true;
 const writePart = () => {
-  // The timer of the last part comes after `res.end()`.
+  // The last `setImmediate()` runs after `res.end()`, and has nothing to write.
   if (!chunks.length) return;
 
   const html = Buffer.concat(chunks.splice(0)).toString();

@@ -25,8 +25,8 @@ it('the streaming example for a page that React renders writes nothing after the
       '<style></style></body></html>',
   );
 
-  // The timer of the last part. `res` throws then, unless a fast client has
-  // everything, and the server stops.
+  // The last `setImmediate()` runs after `res.end()`. A write would stop the
+  // server then, unless the client has received everything.
   written.length = 0;
   writePart();
   expect(written).toEqual([]);

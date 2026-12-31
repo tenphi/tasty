@@ -382,8 +382,9 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
 
       this.sourcePath = this.filename ?? path.resolve('unknown.js');
       this.staticBase = {
-        // The Vite plugin reads it: these files change what this one compiles to.
-        files: (this.file.metadata.tastyBaseFiles = new Set<string>()),
+        // These files change what this one compiles to. The Vite plugin reads
+        // them, and in Next.js `tastyle-babel-hooks.cjs` gets each one.
+        files: (this.file.metadata.tastyBaseFiles ??= new Set<string>()),
         written: new WeakMap(),
         resolve: options.resolve,
         parse: createModuleParser(

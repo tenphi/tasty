@@ -202,7 +202,7 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     const packageDir = path.resolve(__dirname, '../..');
     const cssFile = path.join(packageDir, CSS_FILE);
     const cssLoaderPath = path.join(packageDir, 'tastyle-static-loader.cjs');
-    const configLoaderPath = path.join(packageDir, 'tastyle-config-loader.cjs');
+    const babelHooksPath = path.join(packageDir, 'tastyle-babel-hooks.cjs');
 
     const absoluteConfigFile = configFile
       ? path.resolve(projectDir, configFile)
@@ -234,6 +234,7 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     const turbopackBabelOptions: Record<string, unknown> = {
       babelrc: false,
       configFile: false,
+      customize: babelHooksPath,
       parserOpts: {
         plugins: ['typescript', 'jsx', 'decorators-legacy'],
       },
@@ -250,10 +251,6 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
         loader: isNext16 ? 'babel-loader' : findBabelLoader(projectRequire),
         options: turbopackBabelOptions,
       },
-      // The last one runs first.
-      ...(allDeps.length > 0
-        ? [{ loader: configLoaderPath, options: { files: allDeps } }]
-        : []),
     ];
 
     const existingTurbopack = nextConfig.turbopack || {};
@@ -354,6 +351,7 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
                 options: {
                   babelrc: false,
                   configFile: false,
+                  customize: babelHooksPath,
                   parserOpts: {
                     plugins: ['typescript', 'jsx', 'decorators-legacy'],
                   },

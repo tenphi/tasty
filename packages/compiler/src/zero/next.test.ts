@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 
-import { transformSync } from '@babel/core';
+import { loadPartialConfigSync, transformSync } from '@babel/core';
 
 import { resetConfig } from '@tastyle/core/src/config';
 
@@ -50,6 +50,7 @@ function bundlerOptions(options: TastyZeroNextOptions) {
 
   return {
     turbopack: {
+      babel: config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options,
       plugin:
         config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options
           .plugins[0],
@@ -57,6 +58,7 @@ function bundlerOptions(options: TastyZeroNextOptions) {
       only: 'tastyle-static.css',
     },
     webpack: {
+      babel: code.use[0].options,
       plugin: code.use[0].options.plugins[0],
       css: css.use[0],
       only: css.test,
@@ -165,6 +167,62 @@ describe.each(['turbopack', 'webpack'] as const)(
       },
     );
 
+    // Both keep a result until a file changes that they know of. Turbopack also
+    // keeps an error.
+    it('names the files that decide what a module compiles to', () => {
+      const write = (file: string, code: string) => {
+        fs.writeFileSync(path.join(appDir, file), code);
+        return path.join(appDir, file);
+      };
+      const configFile = write('config.ts', 'export default {};');
+      const options = { configFile, configDeps: [path.join(appDir, 'theme')] };
+      const { babel, plugin } = bundlerOptions(options)[bundler];
+      const code = `
+        import { tastyStatic } from '@tastyle/compiler/static';
+        import { base } from './base';
+        tastyStatic(base, { color: 'red' });
+      `;
+      // What `babel-loader` does with the hooks.
+      const hooks = createRequire(import.meta.url)(babel.customize)();
+      const load = () => {
+        const addDependency = vi.fn();
+        const config = loadPartialConfigSync({
+          filename: path.join(appDir, 'a.js'),
+          plugins: [[babelPlugin, plugin[1]]],
+          babelrc: false,
+          configFile: false,
+        });
+        const babelOptions = hooks.config.call({ addDependency }, config);
+        let error;
+        try {
+          transformSync(code, babelOptions);
+        } catch (e) {
+          error = e;
+        }
+        return { error, files: addDependency.mock.calls.flat() };
+      };
+
+      const base = write(
+        'base.js',
+        part('x', '1px') + 'export const base = 1;',
+      );
+      const files = [configFile, options.configDeps[0], base];
+      expect(load()).toEqual({ error: expect.any(Error), files });
+
+      write(
+        'base.js',
+        `import { tastyStatic } from '@tastyle/compiler/static';
+         export const base = tastyStatic({ margin: '1px' });`,
+      );
+      expect(load()).toEqual({ error: undefined, files });
+
+      write('config.ts', 'throw new Error();');
+      expect(load()).toEqual({
+        error: expect.any(Error),
+        files: files.slice(0, 2),
+      });
+    });
+
     it('puts the CSS of a module after its imports', () => {
       const { plugin } = bundlerOptions({})[bundler];
       const imports = Array.from(
@@ -261,30 +319,6 @@ describe('withTastyZero in the dev server of webpack', () => {
     expect(isInFile(path.join(appDir, 'app.css'))).toBe(false);
     expect(isInFile(cssFile, 'javascript/auto')).toBe(false);
   });
-});
-
-// `babel-loader` names them only when it could compile a file. Turbopack would
-// keep an error of the configuration, also when it is right again.
-it('names the files of the configuration to Turbopack before Babel runs', () => {
-  const { turbopack } = withTastyZero({
-    configFile: './zero.config.ts',
-    configDeps: ['./theme.ts'],
-  })() as any;
-  const { loaders } = turbopack.rules['*.{tsx,ts,jsx,js}'];
-  // The last one runs first.
-  const { loader, options } = loaders.at(-1);
-  const context = {
-    getOptions: () => options,
-    addDependency: vi.fn(),
-    callback: vi.fn(),
-  };
-  createRequire(import.meta.url)(loader).call(context, 'code', 'map');
-
-  expect(context.addDependency.mock.calls).toEqual([
-    [path.resolve('zero.config.ts')],
-    [path.resolve('theme.ts')],
-  ]);
-  expect(context.callback).toHaveBeenCalledWith(null, 'code', 'map');
 });
 
 // Turbopack keeps a result, or an error, also after a restart and between builds.

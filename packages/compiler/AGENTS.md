@@ -38,6 +38,7 @@ src/
     vite.ts             tastyVite()
   ssr/next-config.ts    withTastyNext()
 tastyle-static.css      The file that those modules import, and its loader
+tastyle-babel-hooks.cjs Names the files that a module depends on to Next.js
 ```
 
 ## Rules
@@ -46,9 +47,10 @@ tastyle-static.css      The file that those modules import, and its loader
 - **The same CSS as `tasty()`.** The styles go through the pipeline of core, so change what they give there, not here. Only the class names differ: they start with `ts`, not `t`, so extracted and injected styles can be on one page.
 - **One process, many builds.** The engine keeps its configuration for the whole process, and Babel uses one plugin for many files. So `zero/config.ts` applies the configuration of a build again before each file. A dev server of Vite also renders the app in this process, with `tasty()`. So `tastyVite()` puts back what the app configured after each file.
 - **In Next.js, one process never has all the CSS.** Turbopack compiles files in several processes, both bundlers keep results between builds, and both read a CSS file before the last file is compiled. So `withTastyZero()` writes no file. Each module imports `tastyle-static.css` as it is, for the CSS of the configuration, and with its own CSS in the query. After a change here, also edit a style in `next dev`, with Turbopack and with `--webpack`: each one finds changed CSS in its own way.
+- **Turbopack keeps results and errors,** also after a restart and between builds, until an option or a file changes that it knows of. So `tastyle-babel-hooks.cjs` names each file before the plugin reads it, and the options have the versions of the packages that compile. After a change here, also break a config and a base in `next dev` and repair them.
 - **In Vite, the id of a CSS module has the name of the file, not its CSS.** The import has the CSS in the query, as in Next.js, and `resolveId` takes it out. So the dev server puts new CSS in the place of the old, and the order of the rules stays. A module of the client and one of the server share this CSS: after an edit, tell the module graph of each environment, in every dev server that has the plugin. Nuxt runs two. After a change here, also edit a style in `vite` and in `astro dev`, with Vite 6 and with the newest one. In Astro, edit one of a component that a page has in an island and outside of it: for its server, Astro drops the modules that the browser has too.
 - **Peers are optional.** An app installs Babel, `jiti`, `next` or `vite` only for the entry that needs it. The types of `/zero/vite` don't import Vite. Load `jiti` when a `configFile` is set, not on import.
-- **`zero/next.ts` finds the plugin as `babel.js` next to itself**, so both stay entries of the same folder. It finds `tastyle-static.css` and its loader in the folder of the package. `sideEffects` in `package.json` lists the CSS file, or webpack drops its imports.
+- **`zero/next.ts` finds the plugin as `babel.js` next to itself**, so both stay entries of the same folder. It finds `tastyle-static.css`, its loader and the hooks for Babel in the folder of the package. `sideEffects` in `package.json` lists the CSS file, or webpack drops its imports.
 
 ## Tests
 

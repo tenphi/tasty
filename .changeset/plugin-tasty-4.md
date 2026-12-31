@@ -45,7 +45,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
   - in `transition`: `color ($slow, 1s)`, `maxHeight`, `-webkit-mask`, and styles such as `svgFill` and `gridColumns`.
   - for tokens such as `$fill-transition`, tokens in `light-dark()`, those that only keyframes or `'@property'` define, and those that a component in the same file sets with `tokens`, `tokenProps` or an inline `style`.
   - for a map without a default in `hide`, next to a `recipe`, in `tastyStatic(base, { … } satisfies Styles)`, in a style that `variants` set too, and in a longhand or a logical style next to its shorthand.
-  - for a variable as `recipe`, and for inline styles of React in a variable named `*Styles`.
+  - for a variable as `recipe`, and for plain CSS in a variable named `*Styles`: inline styles of React, and styles for a library such as Emotion, MUI or Ant Design. The fixes rewrote them too.
   - for `@own()` in a prop such as `inputStyles` and in more shared styles, such as `const CELL = mergeStyles(…)`. They can go into a sub-element, where the fix changed the page.
 - A mistake in a value is no longer reported twice, such as an unknown unit.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.

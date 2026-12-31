@@ -4,6 +4,7 @@ import type { ResolvedConfig, StyleFunctionConfig } from './types.js';
 import { loadConfig, warnOnce } from './config.js';
 import {
   BASE_STYLES,
+  CSS_LIBRARY,
   DEFAULT_IMPORT_SOURCES,
   KNOWN_CSS_PROPERTIES,
   KNOWN_TASTY_PROPERTIES,
@@ -419,6 +420,9 @@ export const TASTY_FUNCTION_NAMES = new Set([
   'useProperty',
   ...KEYFRAMES_FUNCTIONS,
 ]);
+
+/** Props that take plain CSS: `style`, `css`, `sx`, and such as `contentStyle`. */
+const PLAIN_CSS_PROP = /^(?:css|sx)$|style$/i;
 
 /** Tasty 3, with its subpaths. */
 const RE_TASTY_3 = /^@tenphi\/tasty(?:\/|$)/;
@@ -1426,7 +1430,7 @@ export class TastyContext {
       // tasty.
       return !(
         targetNode.type === 'ObjectExpression' &&
-        (isNamedCssBlockMap(targetNode) || this.isInlineStyle(current.id))
+        (isNamedCssBlockMap(targetNode) || this.isPlainCSS(current.id))
       );
     }
 
@@ -1504,19 +1508,57 @@ export class TastyContext {
     return value && assertedStylesShape(value);
   }
 
-  /** Whether a variable is read in a `style` attribute, which takes plain CSS. */
-  private isInlineStyle(id: TSESTree.Identifier): boolean {
-    return !!this.findVariable(id, id.name)?.references.some(
-      ({ identifier }) => {
-        let node: TSESTree.Node | undefined = identifier;
-        while (
-          node &&
-          node.type !== 'JSXAttribute' &&
-          !/Function/.test(node.type)
-        )
-          node = node.parent;
-        return node?.type === 'JSXAttribute' && node.name.name === 'style';
-      },
+  /**
+   * Whether the file gives a variable to something that takes plain CSS: a prop
+   * such as `style`, the `style` of an element, or another library for styles.
+   */
+  private isPlainCSS(id: TSESTree.Identifier): boolean {
+    return !!this.findVariable(id, id.name)?.references.some((reference) => {
+      if (!reference.isRead()) return false;
+
+      let node: TSESTree.Node = reference.identifier;
+      while (node.parent) {
+        const { parent }: TSESTree.Node = node;
+        if (parent.type === 'JSXAttribute') {
+          return (
+            PLAIN_CSS_PROP.test(String(parent.name.name)) ||
+            this.isFromCSSLibrary(parent.parent.name)
+          );
+        }
+        if (parent.type === 'Property' && !parent.computed) {
+          if (PLAIN_CSS_PROP.test(getKeyName(parent.key) ?? '')) return true;
+        }
+        if (parent.type === 'CallExpression' && parent.callee !== node) {
+          if (this.isTastyCall(parent)) return false;
+          // Object.assign(element.style, styles)
+          const [target] = parent.arguments;
+          if (
+            this.isFromCSSLibrary(parent.callee) ||
+            // Without one in `useRef<typeof styles>()`.
+            (target?.type === 'MemberExpression' &&
+              getKeyName(target.property) === 'style')
+          ) {
+            return true;
+          }
+        }
+        node = parent;
+      }
+      return false;
+    });
+  }
+
+  /** Whether `css`, `styled.div`, `styled(A)` or a tag is of another library. */
+  private isFromCSSLibrary(node: TSESTree.Node): boolean {
+    let root = node;
+    for (;;) {
+      if (root.type === 'CallExpression') root = root.callee;
+      else if (/^(?:JSX)?MemberExpression$/.test(root.type))
+        root = (root as TSESTree.MemberExpression).object;
+      else break;
+    }
+    return (
+      (root.type === 'Identifier' || root.type === 'JSXIdentifier') &&
+      CSS_LIBRARY.test(this.moduleSources.get(root.name) ?? '')
     );
   }
 
@@ -1729,7 +1771,8 @@ export class TastyContext {
         attribute?.type === 'JSXAttribute' &&
         attribute.name.type === 'JSXIdentifier' &&
         (attribute.name.name === 'styles' ||
-          attribute.name.name.endsWith('Styles'))
+          attribute.name.name.endsWith('Styles')) &&
+        !this.isFromCSSLibrary(attribute.parent.name)
       );
     }
 

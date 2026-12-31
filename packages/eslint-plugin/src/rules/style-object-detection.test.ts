@@ -56,6 +56,19 @@ tester.run('valid-directional-modifier (detection)', rule, {
     `const styles = { ${BAD} }; const a = <div style={{ ...styles, top: 0 }} />;`,
     `const styles = { ${BAD}, content: {} }; const A = () => <Modal style={wide ? styles.content : null} />;`,
     `function A() { const boxStyles = { ${BAD} }; return <div style={boxStyles} />; }`,
+    `const activeStyles = { ${BAD} }; const a = <NavLink style={({ isActive }) => (isActive ? activeStyles : undefined)} />;`,
+    `const tooltipStyles = { ${BAD} }; const a = <Tooltip contentStyle={tooltipStyles} />;`,
+    `const rowStyles = { ${BAD} }; const getRowProps = () => ({ style: rowStyles });`,
+    `const rowStyles = { ${BAD} }; Object.assign(element.style, rowStyles);`,
+    `const boxStyles = { ${BAD} }; const a = <Box sx={[boxStyles, { top: 0 }]} />;`,
+    `const boxStyles = { ${BAD} }; const a = <div css={boxStyles} />;`,
+
+    // So does another library for styles.
+    `import { css } from '@emotion/react'; const boxStyles = { ${BAD} }; css(boxStyles);`,
+    `import styled from 'styled-components'; const boxStyles = { ${BAD} }; styled.div(boxStyles);`,
+    `import { styled } from '@mui/material/styles'; const boxStyles = { ${BAD} }; styled(Box)(boxStyles);`,
+    `import { Modal } from 'antd'; const boxStyles = { ${BAD} }; const a = <Modal styles={{ body: boxStyles }} />;`,
+    `import * as M from '@mantine/core'; const a = <M.Modal styles={{ Root: { ${BAD} } }} bodyStyles={{ ${BAD} }} />;`,
 
     // Block-map coverage lives in `prefer-custom-property-syntax.test.ts`: this rule
     // does not traverse into nested objects out of a variable, so a case written here
@@ -133,6 +146,17 @@ tester.run('valid-directional-modifier (detection)', rule, {
     ].map((type) => ({
       name: `\`${type}\` leaves it styles`,
       code: `const styles = { ${BAD} } ${type};`,
+      errors: [{ messageId: 'tastyWarning' as const }],
+    })),
+    ...[
+      'const a = <Card styles={boxStyles} />;',
+      'const a = <Row style={{ top: 0 }} getCell={() => <Card styles={boxStyles} />} />;',
+      'const a = <Row style={computeStyles(boxStyles).style} />;',
+      'register(boxStyles, { style: 1 });',
+      'useRef<typeof boxStyles>();',
+    ].map((use) => ({
+      name: `styles in \`${use}\``,
+      code: `import { computeStyles } from '@tastyle/react'; const boxStyles = { ${BAD} }; ${use}`,
       errors: [{ messageId: 'tastyWarning' as const }],
     })),
     {

@@ -71,7 +71,7 @@ The plugin should validate style values in these JSX attribute positions:
 
 | Pattern | Style object location |
 |---|---|
-| `<Component styles={{ ... }} />` | JSX `styles` attribute (full style object) |
+| `<Component styles={{ ... }} />` | JSX `styles` attribute (full style object), except on a component of a library in `CSS_LIBRARY` |
 | `<Component tabListStyles={{ ... }} />` | Any JSX attribute ending in `Styles` (full style object) |
 | `<Component fill="#purple" padding="2x" />` | Individual style props (string values only) |
 
@@ -105,7 +105,7 @@ An object outside a Tasty call is a style object when the code next to it says s
 | `const s: Styles = { ... }` | Variable with a `Styles` type annotation, whatever its name |
 | `const m: Record<K, Styles> = { a: { ... } }` | Values of a map of styles (also `{ [k: string]: Styles }`); the map itself is not a style object |
 | `obj satisfies Styles`, `obj as Styles` | The object, wherever it stands |
-| `const styles = { ... }`, `const cardStyles = { ... }` | Variable without a type, named `styles` or `*Styles`, that no `style` attribute in the file reads |
+| `const styles = { ... }`, `const cardStyles = { ... }` | Variable without a type, named `styles` or `*Styles`, that the file does not use as plain CSS: in a prop such as `style`, `contentStyle`, `css` or `sx`, in `Object.assign(element.style, …)`, or in a library such as Emotion or MUI (`CSS_LIBRARY` in `src/constants.ts`) |
 
 A type wins over the name: `const styles: Record<string, CSSProperties>` is not a style object, and nor is `const styles = { ... } satisfies CSSProperties`. An object that only a type checker could tell is styles is not found, such as an argument for a `styles: Styles` parameter, the return value of a function or an item of `Styles[]`.
 

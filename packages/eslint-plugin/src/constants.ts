@@ -1778,6 +1778,13 @@ export const PRESET_MODIFIERS = new Set([
 ]);
 
 /**
+ * Libraries whose functions and `styles` props take plain CSS, which a file can
+ * use next to Tasty. `tastyle migrate` has the same list.
+ */
+export const CSS_LIBRARY =
+  /^(?:@(?:chakra-ui|compiled|emotion|fluentui|griffel|linaria|mantine|material-ui|mui|pandacss|stitches|stylexjs|theme-ui|vanilla-extract)\/|styled-|(?:antd|aphrodite|goober|jss|react-jss|react-native|react-select|theme-ui|tss-react)(?:\/|$))/;
+
+/**
  * The entries of Tasty's packages that export a function which takes styles.
  */
 export const DEFAULT_IMPORT_SOURCES = [

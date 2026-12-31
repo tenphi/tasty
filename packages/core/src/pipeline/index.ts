@@ -742,13 +742,17 @@ export { isSelector } from '../utils/is-selector';
 
 /**
  * The suffixes in one `$` of a handler. Each selector of a list is one, or only
- * the first would belong to the element. A space at the start of a single one
- * stays: it is the combinator of ` .child`.
+ * the first would belong to the element. A space at the start is the combinator
+ * of ` .child`, and of every selector of the list ` .a, .b`.
  */
 function readSelectorSuffixes(selector: string): string[] {
   const text = String(selector);
-  const items = text.includes(',') ? splitSelectorsSafely(text) : [text];
-  return items.map((item) => item.replace(/^&/, ''));
+  if (!text.includes(',')) return [text.replace(/^&/, '')];
+
+  const space = /^\s/.test(text) ? ' ' : '';
+  return splitSelectorsSafely(text).map((item) =>
+    (space + item).replace(/^ ?&/, ''),
+  );
 }
 
 /**

@@ -543,6 +543,8 @@ describe('custom handler registration', () => {
       ['&:hover, & > :is(a, b)', ['.t.t:hover', '.t.t > :is(a, b)']],
       ['::before, ::after', ['.t.t::before', '.t.t::after']],
       [' .child', ['.t.t .child']],
+      [' :is(h1, h2)', ['.t.t :is(h1, h2)']],
+      [' h1, h2, & > p', ['.t.t h1', '.t.t h2', '.t.t > p']],
       [
         ['', '& > a, & > b'],
         ['.t.t', '.t.t > a', '.t.t > b'],

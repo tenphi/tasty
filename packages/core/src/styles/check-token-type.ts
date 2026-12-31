@@ -35,6 +35,8 @@ export function checkTokenType(
       groups[0].all.length > (css === output ? 1 : 2) ||
       (shown && !shown.includes(type)) ||
       (type === 'length' && css.endsWith('%')) ||
+      // Only a length can be a zero without a unit.
+      ((type === 'time' || type === 'angle') && +css === 0) ||
       (/^[a-z-]+$/i.test(css) && !CSS_WIDE_KEYWORDS.has(css))
     ) {
       warnValue(

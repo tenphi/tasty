@@ -2327,6 +2327,12 @@ describe('math without spaces or parentheses', () => {
     expect(nest(5000)).toBe('');
   });
 
+  // It took half a minute, in which a server answers nobody.
+  test('drops a very long value of signs at once', () => {
+    const value = `(${'$'.repeat(150_000)})`;
+    expect(new StyleParser().process(value).output).toBe('');
+  });
+
   test('takes nothing that each object has for a function or a unit', () => {
     const parser = new StyleParser();
     parser.setFunctions({});

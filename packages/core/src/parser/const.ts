@@ -143,7 +143,7 @@ export const RE_FALLBACK = new RegExp(
  * A `$` outside parentheses and quotes. A token that is no `$name` and has one
  * means nothing in CSS.
  */
-export const RE_STRAY_SIGN = /^[^("'\\]*\$|\$[^()"'\\]*$/;
+export const RE_STRAY_SIGN = /^[^("'\\]*\$|\$[^$()"'\\]*$/;
 
 /** A value that is a single `name(args)` call: captures the name and the args. */
 export const RE_FUNC_CALL = /^([a-z][a-z0-9-]*)\((.+)\)$/i;

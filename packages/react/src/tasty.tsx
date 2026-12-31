@@ -421,14 +421,16 @@ export type TastyProps<
  * Resolves the props of a polymorphic `as` value (intrinsic tag or component).
  * - For intrinsic tags (`'div'`, `'button'`, ...): returns `JSX.IntrinsicElements[Tag]`.
  * - For React component types: returns the component's own props.
- * - Falls back to an empty record for anything else.
+ * - When TypeScript can't tell its props, as for Mantine's generic `Button`:
+ *   any props. `Button<'button'>` has the exact ones.
  */
 export type ResolveAsProps<AsType extends ElementType> =
   AsType extends keyof JSX.IntrinsicElements
     ? JSX.IntrinsicElements[AsType]
     : AsType extends ComponentType<infer P>
       ? P
-      : Record<string, never>;
+      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Record<string, any>;
 
 /**
  * The prop names of a polymorphic `as` value, and its props without some names.
@@ -542,12 +544,19 @@ type ListedKeys<L extends ModPropsInput | TokenPropsInput> =
       : K & string
     : keyof L & string;
 
+/** `variant` is a prop of Tasty only with `variants`. */
+type VariantKey<V extends VariantMap> = string extends keyof V
+  ? never
+  : 'variant';
+
 /** The props whose types come from Tasty, not from the `as` props. */
 type TastyKeys<
   K extends StyleList,
+  V extends VariantMap,
   M extends ModPropsInput,
   TP extends TokenPropsInput,
 > =
+  | VariantKey<V>
   | TastySpecificKeys
   | keyof TastyCustomProps
   | keyof ExtraBaseStyleProps
@@ -585,7 +594,7 @@ export type TastyElementProps<
   TP extends TokenPropsInput = readonly never[],
 > = OmitNames<
   AllBasePropsWithMods<K>,
-  Exclude<AsPropName<AsType>, TastyKeys<K, M, TP>> | 'style'
+  Exclude<AsPropName<AsType>, TastyKeys<K, V, M, TP>> | 'style'
 > &
   // A function too, where the component in `as` takes one.
   { style?: BaseProps['style'] | AsProp<AsType, 'style'> } &
@@ -596,9 +605,9 @@ export type TastyElementProps<
   WithVariant<V> &
   OmitNames<
     AllHTMLAttributes<HTMLElement>,
-    AsPropName<AsType> | TastyKeys<K, M, TP>
+    AsPropName<AsType> | TastyKeys<K, V, M, TP>
   > &
-  OmitAsProps<AsType, TastyKeys<K, M, TP>> &
+  OmitAsProps<AsType, TastyKeys<K, V, M, TP>> &
   RefAttributes<unknown>;
 
 /** Statics React itself reads, as a type (see `REACT_STATICS`). */
@@ -639,11 +648,7 @@ type ExtensionClaimedKeys<
   V extends VariantMap,
   M extends ModPropsInput,
   TP extends TokenPropsInput,
-> =
-  | K[number]
-  | ListedKeys<M>
-  | ListedKeys<TP>
-  | (string extends keyof V ? never : 'variant');
+> = K[number] | ListedKeys<M> | ListedKeys<TP> | VariantKey<V>;
 
 /**
  * Props of a `tasty(Component, options)` extension: the base's props, plus

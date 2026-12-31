@@ -99,10 +99,12 @@ const Span = tasty({
 
 The component in `as` has to pass `className` to its DOM node, and `style` when you use tokens. What it gets:
 
-- **Not Tasty's own props:** `styles`, `mods`, `tokens`, `qa`, `qaVal`, `theme`, `element`, and the props you list in `styleProps`, `modProps` and `tokenProps`. Mods, `qa`, `qaVal`, `theme` and `element` become `data-*` attributes, and tokens become inline custom properties.
+- **Not Tasty's own props:** `as`, `styles`, `mods`, `tokens`, `qa`, `qaVal`, `theme`, `element`, and the props you list in `styleProps`, `modProps` and `tokenProps`. Mods, `qa`, `qaVal`, `theme` and `element` become `data-*` attributes, and tokens become inline custom properties. With [`variants`](#variants), also not `variant`. Without them, a `variant` of its own, as MUI's `Button` has it, reaches the component.
 - **Not the [always-available style props](#always-available-style-props)** either, such as `display` and `hide`. A prop of your component with one of these names never reaches it.
 - **The `is*` props:** `isDisabled`, `isHidden` and `isChecked` set `disabled`, `hidden` and `checked`, and their `data-*` attributes. A component also gets them under their own names, because React Aria's components read `isDisabled`.
 - **Every other prop**, with its own type. A component with `position: 'top-right' | 'bottom-left'` gets that `position`, and `styles.position` still sets the CSS.
+
+TypeScript can't tell the props of some generic components, such as the `Button` of Mantine or React Bootstrap. Then any prop passes, unchecked. To check them, give the component its type argument: `as: Button<'button'>`.
 
 ### The `ref` prop
 

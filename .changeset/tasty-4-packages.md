@@ -124,12 +124,14 @@ These changes are less common:
 **What gets better in components and tools**
 
 - **Default props:** a component takes a default for the style props, mod props and token props that it lists, as in `tasty({ modProps: ['size'], size: 'large' })`, and for a prop of a `propHandlers` plugin. Before, it became an attribute. In an extension, `styles`, `mods` and `tokens` win over such a default now: `<Title styles={{ preset: 'h2' }} />` for `tasty(Text, { preset: 'h1' })`.
+- **A component in `as` with a `variant` of its own**, such as a button of MUI, gets that prop when you define no `variants`. Before, Tasty dropped it. The same for a custom element, and for a mod prop with the name `variant`.
 - **React Aria:** a function as `className` works together with `styles`, and one as `style` with `tokens`.
 - **TypeScript:**
   - The types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.
   - The types that a library publishes are much shorter for a component that extends another one. Before, TypeScript stopped with an error after six or seven steps.
   - With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once.
   - Ten or more components that extend each other, or a hundred names in `TastyNamedColors`, no longer make the check slow or stop it with an error. For each of these names, an editor suggests the opacities `.10` to `.90`. The others still work.
+  - A generic component in `as`, such as the `Button` of Mantine or React Bootstrap, takes its props. Before, each of them was an error.
   - `<Card.Title>` is an error when `Card` has no `elements`. Before, it only failed when it rendered. To add a component to another one, use `Object.assign(Card, { Title })`.
   - A list of components, as in `[Small, Large].map((Text) => <Text />)`, type-checks. Before, it took up to a minute and gave an error.
   - A component from `tasty(Base, …)` fits the type `FunctionComponent<Props>` of React.

@@ -166,6 +166,36 @@ export const componentCases: ComponentCase[] = [
     out: { styles: { fill: '#a', margin: '1x' } },
   },
   {
+    name: 'a mod prop with the name `variant`',
+    options: [{ modProps: { variant: ['solid', 'plain'] }, variant: 'solid' }],
+    out: { attributes: { 'data-variant': 'solid' } },
+  },
+  {
+    name: 'a mod prop with the name `variant`, of an instance',
+    options: [{ modProps: ['variant'], variant: 'solid' }],
+    props: { variant: 'plain' },
+    out: { attributes: { 'data-variant': 'plain' } },
+  },
+  {
+    name: 'a mod prop with the name `variant`, in an extension',
+    options: [{}, { modProps: ['variant'], variant: 'solid' }],
+    out: { attributes: { 'data-variant': 'solid' } },
+  },
+  {
+    name: 'a mod prop with the name `variant`, with a default of an extension',
+    options: [
+      { modProps: ['variant'], variant: 'solid' },
+      { variant: 'plain' },
+    ],
+    out: { attributes: { 'data-variant': 'plain' } },
+  },
+  {
+    name: 'the `variant` of a custom element',
+    options: [{ as: 'x-button' }],
+    props: { variant: 'plain' },
+    out: { tag: 'x-button', attributes: { variant: 'plain' } },
+  },
+  {
     name: 'a variant with other styles for a sub-element',
     options: [
       {
@@ -775,6 +805,11 @@ export const componentCases: ComponentCase[] = [
       { variants: { danger: { border: true } }, variant: 'danger' },
     ],
     out: { styles: { color: '#text', fill: '#b', border: true } },
+  },
+  {
+    name: 'the variant of an extension over a mod prop with that name',
+    options: [{ modProps: ['variant'] }, { variants, variant: 'danger' }],
+    out: { styles: { fill: '#b' } },
   },
   {
     name: 'a variant that only the base of an extension has',

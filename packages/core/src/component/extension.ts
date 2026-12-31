@@ -61,6 +61,8 @@ export function createExtensionResolver(
     ref: _ref,
     ...defaultProps
   } = options;
+  // Without `variants`, it can be a default for a mod prop.
+  if (!variants && variantOption) defaultProps.variant = variantOption;
 
   const takeModProps = createModProps(modProps);
   const takeTokenProps = createTokenProps(tokenProps);
@@ -89,11 +91,19 @@ export function createExtensionResolver(
     }
   }
 
+  const defaultVariant = variants
+    ? variantOption
+    : (defaultProps.variant as string | undefined);
   const getVariantStyles = createVariants(
     defaultProps.styles,
     variants,
     variantOption,
   );
+
+  // The variants that only the extension knows. Without any of its own, `Base`
+  // gives `variant` to the component in its `as`.
+  const ownVariants =
+    (bases?.every((base) => !base.variants) && variants) || {};
 
   const propsWithStyles = ['styles'];
   // Options passed on as default props. The others merge with the instance's
@@ -114,7 +124,7 @@ export function createExtensionResolver(
     const propMods = takeModProps(ownProps);
     const propTokens = takeTokenProps(ownProps);
 
-    const variant = ownProps.variant ?? variantOption;
+    const variant = ownProps.variant ?? defaultVariant;
 
     // Unchanged instance styles keep the merged object stable across renders,
     // so the base can answer from its class name cache.
@@ -149,7 +159,9 @@ export function createExtensionResolver(
     if (ref) baseProps.ref = ref;
 
     restoreDefaultProps(baseProps, defaultProps, defaultPropKeys);
-    if (variant !== undefined) baseProps.variant = variant;
+    if (variant !== undefined) {
+      baseProps.variant = variant in ownVariants ? undefined : variant;
+    }
     // Like `styles`, the `mods` and `tokens` options merge under the instance's,
     // key by key, and mod and token props go on top.
     if (defaultMods || propMods) {

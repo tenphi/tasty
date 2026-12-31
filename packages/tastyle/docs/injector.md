@@ -156,6 +156,7 @@ configure({
 - Global styles, raw CSS and permanent at-rules stay until you call `dispose()` or `destroy()`.
 - The CSS that the server rendered is never deleted. A style function can replace its own part of it, and `destroy()` puts that back.
 - A component whose styles were deleted writes them again in its next render. After `destroy()`, that render also writes the configured styles. A class name of `computeStyles()` that you keep between renders, also through `useMemo()` or the React Compiler, stays without styles: [use `useStyles()` or `inject()`](react-api.md#computestyles).
+- A library component in `as` can add its element to the page later, when only the library renders: a popup that opens, or the mark of a checkbox. If its styles were deleted while it was closed, it opens without them. So with `gc`, put the styles on an element inside it: `<Select.Content asChild><Panel /></Select.Content>` in Radix, `<Popover><Panel>…</Panel></Popover>` in React Aria.
 - `gc()`, `cleanup()` and `destroy()` work on the document. For a shadow root, call `gc({ root })`, `cleanup(root)` or `destroy(root)`. Automatic collection covers every root.
 
 ---

@@ -223,6 +223,17 @@ type OmitEach<T, Keys extends PropertyKey> = T extends unknown
   ? Omit<T, Keys>
   : never;
 
+/**
+ * `Omit` that finds the names first. TypeScript takes the type of a component
+ * apart when it goes through a generic function, as in `[Small, Large].map()`.
+ * With a plain `Omit`, it compares each name with the props of every tag then,
+ * and stops with an error after 40 seconds.
+ */
+type OmitNames<T, Keys extends PropertyKey> =
+  Exclude<keyof T, Keys> extends infer Names extends keyof T
+    ? Pick<T, Names>
+    : never;
+
 /** The names in every member of a union. `keyof` has only the shared ones. */
 type KeyOfEach<T> = T extends unknown ? keyof T : never;
 
@@ -567,7 +578,7 @@ export type TastyElementProps<
   AsType extends ElementType = 'div',
   M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
-> = Omit<
+> = OmitNames<
   AllBasePropsWithMods<K>,
   Exclude<AsPropName<AsType>, TastyKeys<K, M, TP>> | 'style'
 > &
@@ -578,7 +589,7 @@ export type TastyElementProps<
   ResolveModProps<M> &
   ResolveTokenProps<TP> &
   WithVariant<V> &
-  Omit<
+  OmitNames<
     AllHTMLAttributes<HTMLElement>,
     AsPropName<AsType> | TastyKeys<K, M, TP>
   > &

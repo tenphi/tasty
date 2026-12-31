@@ -52,6 +52,6 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.
 - The linter no longer hangs on code in which variables take turns (`a = b; b = c; c = a`), such as a generated parser.
 - A constant with a long inline type, and an `index` that has `export *` from hundreds of files, no longer slow down the linter.
-- An editor sees an edit of each file that `tasty.config` imports, also through an import on several lines, a re-export or another file.
+- An editor sees an edit of each file that `tasty.config` imports, also through an import on several lines, a re-export or another file. It also sees an edit of a CommonJS config, and of a JSON file that the config imports.
 - `extends` in `tasty.config` finds packages with Yarn Plug'n'Play, and those that a package linked by pnpm extends.
 - A CommonJS config can load the plugin with `require('@tastyle/eslint-plugin').default`.
